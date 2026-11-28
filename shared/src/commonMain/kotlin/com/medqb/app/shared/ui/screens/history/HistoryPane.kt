@@ -49,9 +49,8 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.domain.SnackbarMessage
-import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.platform.PlatformBackHandler
 import com.medqb.app.shared.platform.setPlainText
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo

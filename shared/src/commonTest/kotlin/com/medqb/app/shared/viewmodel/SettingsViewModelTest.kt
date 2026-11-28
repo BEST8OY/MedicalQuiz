@@ -1,5 +1,8 @@
 package com.medqb.app.shared.viewmodel
 
+import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
+import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
+import com.medqb.app.shared.model.SubmissionMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -8,10 +11,15 @@ import kotlin.test.assertTrue
 
 class SettingsViewModelTest {
 
+    private fun createViewModel(fakeRepo: FakeSettingsRepository) = SettingsViewModel(
+        observeSettingsUseCase = ObserveSettingsUseCase(fakeRepo),
+        updateSettingUseCase = UpdateSettingUseCase(fakeRepo),
+    )
+
     @Test
     fun reflectsDisabledShowMetadataImmediatelyWithoutFlash() {
         val fakeRepo = FakeSettingsRepository(showMetadata = false)
-        val viewModel = SettingsViewModel(fakeRepo)
+        val viewModel = createViewModel(fakeRepo)
 
         // Must be false immediately on creation — no flash of default true
         assertFalse(viewModel.showMetadata.value)
@@ -20,7 +28,7 @@ class SettingsViewModelTest {
     @Test
     fun togglingShowMetadataUpdatesRepositoryAndState() {
         val fakeRepo = FakeSettingsRepository(showMetadata = true)
-        val viewModel = SettingsViewModel(fakeRepo)
+        val viewModel = createViewModel(fakeRepo)
 
         assertTrue(viewModel.showMetadata.value)
 
@@ -36,7 +44,7 @@ class SettingsViewModelTest {
     @Test
     fun fontScalePreferenceReflectsStoredValueAndUpdates() {
         val fakeRepo = FakeSettingsRepository(fontScalePreference = 1.25f)
-        val viewModel = SettingsViewModel(fakeRepo)
+        val viewModel = createViewModel(fakeRepo)
 
         assertEquals(1.25f, viewModel.fontScalePreference.value)
 
@@ -52,7 +60,7 @@ class SettingsViewModelTest {
     @Test
     fun loggingEnabledReflectsStoredValueAndUpdates() {
         val fakeRepo = FakeSettingsRepository(isLoggingEnabled = true)
-        val viewModel = SettingsViewModel(fakeRepo)
+        val viewModel = createViewModel(fakeRepo)
 
         assertTrue(viewModel.isLoggingEnabled.value)
 
@@ -63,13 +71,13 @@ class SettingsViewModelTest {
 
     @Test
     fun submissionModeReflectsStoredValueAndUpdates() {
-        val fakeRepo = FakeSettingsRepository(submissionMode = com.medqb.app.shared.model.SubmissionMode.INSTANT)
-        val viewModel = SettingsViewModel(fakeRepo)
+        val fakeRepo = FakeSettingsRepository(submissionMode = SubmissionMode.INSTANT)
+        val viewModel = createViewModel(fakeRepo)
 
-        assertEquals(com.medqb.app.shared.model.SubmissionMode.INSTANT, viewModel.submissionMode.value)
+        assertEquals(SubmissionMode.INSTANT, viewModel.submissionMode.value)
 
-        viewModel.setSubmissionMode(com.medqb.app.shared.model.SubmissionMode.MANUAL)
-        assertEquals(com.medqb.app.shared.model.SubmissionMode.MANUAL, viewModel.submissionMode.value)
-        assertEquals(com.medqb.app.shared.model.SubmissionMode.MANUAL, fakeRepo.submissionMode.value)
+        viewModel.setSubmissionMode(SubmissionMode.MANUAL)
+        assertEquals(SubmissionMode.MANUAL, viewModel.submissionMode.value)
+        assertEquals(SubmissionMode.MANUAL, fakeRepo.submissionMode.value)
     }
 }

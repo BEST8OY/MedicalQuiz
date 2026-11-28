@@ -3,20 +3,22 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.medqb.app.shared.data.ActiveDatabase
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.database.DatabaseProvider
-import com.medqb.app.shared.domain.ApplyFiltersUseCase
-import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.domain.SnackbarSink
+import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
+import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
-import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
+import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionFilter
 import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.orchestration.AppHistoryCoordinator
@@ -53,7 +55,9 @@ import kotlinx.coroutines.withContext
 class FilterHubViewModel(
     private val activeDatabaseHolder: ActiveDatabaseHolder,
     private val applyFiltersUseCase: ApplyFiltersUseCase,
-    private val settingsRepository: SettingsRepository,
+    private val normalizeSystemSelectionUseCase: NormalizeSystemSelectionUseCase,
+    private val observeSettingsUseCase: ObserveSettingsUseCase,
+    private val updateSettingUseCase: UpdateSettingUseCase,
     private val snackbarSink: SnackbarSink,
     private val filterStateHolder: FilterStateHolder,
     private val savedStateHandle: SavedStateHandle,
@@ -75,12 +79,12 @@ class FilterHubViewModel(
 
         private data class PreviewFilterParameters(
             val filter: QuestionFilter,
-            val db: DatabaseProvider?,
+            val active: ActiveDatabase?,
             val markedIdsTrigger: Set<Long> = emptySet(),
         )
 
         private data class DifficultyFilterParameters(
-            val db: DatabaseProvider?,
+            val active: ActiveDatabase?,
             val filter: QuestionFilter,
             val markedIdsTrigger: Set<Long> = emptySet(),
         )
@@ -123,7 +127,7 @@ class FilterHubViewModel(
                 _state.update {
                     it.copy(
                         databaseName = active.name,
-                        isDifficultyAvailable = active.provider.isDifficultyAvailable(),
+                        isDifficultyAvailable = applyFiltersUseCase.isDifficultyAvailable(),
                     )
                 }
             }
@@ -195,7 +199,7 @@ class FilterHubViewModel(
 
     private fun setupDifficultyTracking() {
         activeDatabaseHolder.activeDatabase
-            .map { it?.provider?.isDifficultyAvailable() }
+            .map { active -> active?.let { applyFiltersUseCase.isDifficultyAvailable() } }
             .distinctUntilChanged()
             .onEach { isAvail ->
                 _state.update { it.copy(isDifficultyAvailable = isAvail) }
@@ -208,7 +212,7 @@ class FilterHubViewModel(
             markedQuestionIdsState,
         ) { active, filter, markedIds ->
             DifficultyFilterParameters(
-                db = active?.provider,
+                active = active,
                 filter = filter.copy(selectedDifficultyTiers = emptySet()),
                 markedIdsTrigger = if (QuestionStatus.MARKED in filter.statusFilter.statuses) markedIds else emptySet(),
             )
@@ -216,16 +220,12 @@ class FilterHubViewModel(
             .distinctUntilChanged()
             .flatMapLatest { params ->
                 flow {
-                    val db = params.db
-                    if (db == null || !db.isDifficultyAvailable()) {
+                    if (params.active == null || applyFiltersUseCase.isDifficultyAvailable() != true) {
                         emit(emptyMap())
                     } else {
                         val counts = withContext(ioDispatcher) {
                             try {
-                                applyFiltersUseCase.getDifficultyCounts(
-                                    db = db,
-                                    filter = params.filter,
-                                )
+                                applyFiltersUseCase.getDifficultyCounts(params.filter)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -247,16 +247,16 @@ class FilterHubViewModel(
         combine(
             activeDatabaseHolder.activeDatabase,
             _subjectsRetry.onStart { emit(Unit) },
-        ) { active, _ -> active?.provider }
-            .flatMapLatest { db ->
+        ) { active, _ -> active }
+            .flatMapLatest { active ->
                 flow {
-                    if (db == null) {
+                    if (active == null) {
                         emit(Resource.Success(emptyList()))
                         return@flow
                     }
                     emit(Resource.Loading)
                     try {
-                        val subjects = withContext(ioDispatcher) { db.getSubjects() }
+                        val subjects = withContext(ioDispatcher) { applyFiltersUseCase.getSubjects() }
                         emit(Resource.Success(subjects))
                     } catch (e: CancellationException) {
                         throw e
@@ -276,17 +276,17 @@ class FilterHubViewModel(
             activeDatabaseHolder.activeDatabase,
             filterStateHolder.filter.map { it.selectedSubjectIds }.distinctUntilChanged(),
             _systemsRetry.onStart { emit(Unit) },
-        ) { active, subjectIds, _ -> (active?.provider) to subjectIds }
-            .flatMapLatest { (db, subjectIds) ->
+        ) { active, subjectIds, _ -> active to subjectIds }
+            .flatMapLatest { (active, subjectIds) ->
                 flow {
-                    if (db == null) {
+                    if (active == null) {
                         emit(Resource.Success(emptyList()))
                         return@flow
                     }
                     emit(Resource.Loading)
                     try {
                         val systems = withContext(ioDispatcher) {
-                            db.getSystems(subjectIds.takeIf { it.isNotEmpty() }?.toList())
+                            applyFiltersUseCase.getSystems(subjectIds)
                         }
                         emit(Resource.Success(systems))
                     } catch (e: CancellationException) {
@@ -310,27 +310,28 @@ class FilterHubViewModel(
         ) { filter, active, markedIds ->
             PreviewFilterParameters(
                 filter = filter,
-                db = active?.provider,
+                active = active,
                 markedIdsTrigger = if (QuestionStatus.MARKED in filter.statusFilter.statuses) markedIds else emptySet(),
             )
         }
             .distinctUntilChanged()
             .flatMapLatest { params ->
                 flow {
-                    val count = withContext(ioDispatcher) {
-                        try {
-                            applyFiltersUseCase.previewQuestionCount(
-                                db = params.db,
-                                filter = params.filter,
-                            )
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Logger.e("FilterHubViewModel", "Error computing preview question count", e)
-                            0
+                    if (params.active == null) {
+                        emit(0)
+                    } else {
+                        val count = withContext(ioDispatcher) {
+                            try {
+                                applyFiltersUseCase.previewQuestionCount(params.filter)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Logger.e("FilterHubViewModel", "Error computing preview question count", e)
+                                0
+                            }
                         }
+                        emit(count)
                     }
-                    emit(count)
                 }
             }
             .onEach { count -> _state.update { it.copy(previewQuestionCount = count) } }
@@ -359,12 +360,8 @@ class FilterHubViewModel(
     }
 
     private fun setupSettingsCollectors() {
-        combine(
-            settingsRepository.isLoggingEnabled,
-            settingsRepository.submissionMode,
-        ) { isLoggingEnabled, submissionMode ->
-            isLoggingEnabled to submissionMode
-        }
+        observeSettingsUseCase.observeAll()
+            .map { it.isLoggingEnabled to it.submissionMode }
             .distinctUntilChanged()
             .onEach { (isLoggingEnabled, submissionMode) ->
                 _state.update {
@@ -445,11 +442,9 @@ class FilterHubViewModel(
         applySystemsJob?.cancel()
         applySubjectsJob = viewModelScope.launch {
             try {
-                val db = activeDatabaseHolder.activeDatabase.value?.provider
                 val currentFilter = filterStateHolder.filter.value
                 val (prunedSelectedSystems, prunedExcludedSystems) = withContext(ioDispatcher) {
-                    applyFiltersUseCase.pruneSystemsForSubjects(
-                        db = db,
+                    normalizeSystemSelectionUseCase.pruneSystemsForSubjects(
                         newSubjectIds = newSubjectIds,
                         selectedSystems = currentFilter.selectedSystemIds,
                         excludedSystems = currentFilter.excludedSystemIds,
@@ -473,11 +468,9 @@ class FilterHubViewModel(
         applySystemsJob?.cancel()
         applySystemsJob = viewModelScope.launch {
             try {
-                val db = activeDatabaseHolder.activeDatabase.value?.provider
                 val selectedSubjectIds = filterStateHolder.filter.value.selectedSubjectIds
                 val (normalizedSelection, normalizedExcluded) = withContext(ioDispatcher) {
-                    applyFiltersUseCase.normalizeSelectedSystems(
-                        db = db,
+                    normalizeSystemSelectionUseCase.normalizeSelectedSystems(
                         selectedSubjectIds = selectedSubjectIds,
                         selectedSystems = newSystemIds,
                         excludedSystems = excludedSystemIds,
@@ -506,13 +499,13 @@ class FilterHubViewModel(
 
     fun setLoggingEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            settingsRepository.setLoggingEnabled(enabled)
+            updateSettingUseCase.setLoggingEnabled(enabled)
         }
     }
 
     fun setSubmissionMode(mode: SubmissionMode) {
         viewModelScope.launch {
-            settingsRepository.setSubmissionMode(mode)
+            updateSettingUseCase.setSubmissionMode(mode)
         }
     }
 

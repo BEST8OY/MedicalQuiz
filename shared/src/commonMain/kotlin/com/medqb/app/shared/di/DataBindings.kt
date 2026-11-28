@@ -6,12 +6,14 @@ import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.data.MarkedQuestionsRepositoryImpl
 import com.medqb.app.shared.data.MediaDescriptionRepositoryImpl
 import com.medqb.app.shared.data.QuizSessionRepositoryImpl
+import com.medqb.app.shared.data.QuestionBankRepositoryImpl
 import com.medqb.app.shared.data.SettingsRepositoryImpl
 import com.medqb.app.shared.data.TextHighlightsRepositoryImpl
 import com.medqb.app.shared.data.UserDataManager
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
 import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.domain.repository.TextHighlightsRepository
@@ -66,4 +68,10 @@ object DataBindings {
     @SingleIn(AppScope::class)
     fun provideLocalContentRepository(): LocalContentRepository =
         LocalContentRepositoryImpl()
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideQuestionBankRepository(
+        activeDatabaseHolder: ActiveDatabaseHolder,
+    ): QuestionBankRepository = QuestionBankRepositoryImpl(activeDatabaseHolder)
 }

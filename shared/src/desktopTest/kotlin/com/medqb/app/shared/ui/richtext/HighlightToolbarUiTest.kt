@@ -38,9 +38,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.ui.richtext.toolbar.HighlightFloatingToolbar
 import com.medqb.app.shared.ui.richtext.toolbar.HighlightToolbarMode

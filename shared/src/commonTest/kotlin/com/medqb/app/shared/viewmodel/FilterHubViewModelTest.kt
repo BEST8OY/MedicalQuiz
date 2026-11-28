@@ -4,8 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
 import com.medqb.app.shared.data.LocalContentRepositoryImpl
-import com.medqb.app.shared.domain.ApplyFiltersUseCase
+import com.medqb.app.shared.data.QuestionBankRepositoryImpl
+import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
+import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
 import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
+import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.QuizSession
@@ -60,10 +64,14 @@ class FilterHubViewModelTest {
         markedQuestionsRepository: FakeMarkedQuestionsRepository = FakeMarkedQuestionsRepository(),
     ): FilterHubViewModel {
         val sessionRepository = FakeQuizSessionRepository()
+        val questionBankRepository = QuestionBankRepositoryImpl(holder)
+        val settingsRepository = FakeSettingsRepository(isLoggingEnabled = true)
         return FilterHubViewModel(
             activeDatabaseHolder = holder,
-            applyFiltersUseCase = ApplyFiltersUseCase(),
-            settingsRepository = FakeSettingsRepository(isLoggingEnabled = true),
+            applyFiltersUseCase = ApplyFiltersUseCase(questionBankRepository),
+            normalizeSystemSelectionUseCase = NormalizeSystemSelectionUseCase(questionBankRepository),
+            observeSettingsUseCase = ObserveSettingsUseCase(settingsRepository),
+            updateSettingUseCase = UpdateSettingUseCase(settingsRepository),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = filterStateHolder,
             savedStateHandle = savedStateHandle,

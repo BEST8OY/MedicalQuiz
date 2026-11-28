@@ -6,21 +6,29 @@ import androidx.lifecycle.viewModelScope
 import com.medqb.app.shared.data.ActiveDatabase
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.domain.LoadQuestionUseCase
-import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.domain.SnackbarSink
-import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
-import com.medqb.app.shared.domain.repository.QuizSessionRepository
-import com.medqb.app.shared.domain.repository.SettingsRepository
-import com.medqb.app.shared.domain.repository.TextHighlightsRepository
+import com.medqb.app.shared.domain.highlight.AddHighlightUseCase
+import com.medqb.app.shared.domain.highlight.ChangeHighlightColorUseCase
+import com.medqb.app.shared.domain.highlight.RemoveHighlightUseCase
+import com.medqb.app.shared.domain.highlight.SectionedHighlights
+import com.medqb.app.shared.domain.marks.MarkUpdateResult
+import com.medqb.app.shared.domain.marks.ToggleMarkUseCase
+import com.medqb.app.shared.domain.question.LoadFilteredQuestionsUseCase
+import com.medqb.app.shared.domain.question.LoadQuestionUseCase
+import com.medqb.app.shared.domain.quiz.ClearQuestionLogResult
+import com.medqb.app.shared.domain.quiz.ClearQuestionLogUseCase
+import com.medqb.app.shared.domain.quiz.RecordHistoryUseCase
+import com.medqb.app.shared.domain.quiz.RestoreQuizSessionUseCase
+import com.medqb.app.shared.domain.quiz.SubmitAnswerResult
+import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
+import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.model.QuestionFilter
-import com.medqb.app.shared.model.QuestionPerformance
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.SubmissionMode
-import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.platform.Logger
@@ -38,7 +46,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.launchIn
@@ -57,13 +64,19 @@ import kotlinx.coroutines.withContext
 @Inject
 class QuizViewModel(
     private val route: MedQBRoutes.Quiz = MedQBRoutes.Quiz(),
-    private val settingsRepository: SettingsRepository,
-    private val textHighlightsRepository: TextHighlightsRepository,
-    private val markedQuestionsRepository: MarkedQuestionsRepository,
-    private val sessionRepository: QuizSessionRepository,
     private val savedStateHandle: SavedStateHandle,
     private val activeDatabaseHolder: ActiveDatabaseHolder,
     private val loadQuestionUseCase: LoadQuestionUseCase,
+    private val loadFilteredQuestionsUseCase: LoadFilteredQuestionsUseCase,
+    private val submitAnswerUseCase: SubmitAnswerUseCase,
+    private val clearQuestionLogUseCase: ClearQuestionLogUseCase,
+    private val restoreQuizSessionUseCase: RestoreQuizSessionUseCase,
+    private val recordHistoryUseCase: RecordHistoryUseCase,
+    private val toggleMarkUseCase: ToggleMarkUseCase,
+    private val addHighlightUseCase: AddHighlightUseCase,
+    private val removeHighlightUseCase: RemoveHighlightUseCase,
+    private val changeHighlightColorUseCase: ChangeHighlightColorUseCase,
+    private val observeSettingsUseCase: ObserveSettingsUseCase,
     private val snackbarSink: SnackbarSink,
     private val filterStateHolder: FilterStateHolder,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -219,6 +232,7 @@ class QuizViewModel(
                 expectedDatabaseName = null
                 savedStateHandle[KEY_DATABASE_NAME] = canonicalDbName
 
+                val settingsSnapshot = observeSettingsUseCase.currentSnapshot()
                 if (isDifferentDatabase) {
                     updateSessionId("")
                     currentQuestionId = null
@@ -230,16 +244,16 @@ class QuizViewModel(
                     savedStateHandle[KEY_LOCK_LOGGING_SETTING] = false
                     savedStateHandle[KEY_LOCK_SUBMISSION_MODE] = false
                     savedStateHandle[KEY_ENTRY_NAME] = ""
-                    savedStateHandle[KEY_IS_LOGGING_ENABLED] = settingsRepository.isLoggingEnabled.value
-                    savedStateHandle[KEY_SUBMISSION_MODE] = settingsRepository.submissionMode.value.name
+                    savedStateHandle[KEY_IS_LOGGING_ENABLED] = settingsSnapshot.isLoggingEnabled
+                    savedStateHandle[KEY_SUBMISSION_MODE] = settingsSnapshot.submissionMode.name
                 }
 
                 _state.update {
                     it.copy(
                         databaseName = canonicalDbName,
                         entryName = if (isDifferentDatabase) "" else it.entryName,
-                        isLoggingEnabled = if (isDifferentDatabase) settingsRepository.isLoggingEnabled.value else it.isLoggingEnabled,
-                        submissionMode = if (isDifferentDatabase) settingsRepository.submissionMode.value else it.submissionMode,
+                        isLoggingEnabled = if (isDifferentDatabase) settingsSnapshot.isLoggingEnabled else it.isLoggingEnabled,
+                        submissionMode = if (isDifferentDatabase) settingsSnapshot.submissionMode else it.submissionMode,
                         questionIds = emptyList(),
                         isCurrentQuestionMarked = false,
                         markedQuestionIds = emptySet(),
@@ -257,22 +271,15 @@ class QuizViewModel(
     }
 
     private fun enqueueHistoryWrite(snapshot: QuizUiState, questionId: Long?) {
-        val activeSessionId = sessionId
-        if (activeSessionId.isBlank() || snapshot.databaseName.isBlank()) return
-        sessionRepository.enqueueHistoryUpdate(
+        recordHistoryUseCase.enqueueUpdate(
+            sessionId = sessionId,
             databaseName = snapshot.databaseName,
-            selectedSubjectIds = sessionFilter.selectedSubjectIds,
-            excludedSubjectIds = sessionFilter.excludedSubjectIds,
-            selectedSystemIds = sessionFilter.selectedSystemIds,
-            excludedSystemIds = sessionFilter.excludedSystemIds,
-            statusFilter = sessionFilter.statusFilter,
+            filter = sessionFilter,
             currentQuestionIndex = snapshot.currentQuestionIndex,
             currentQuestionId = questionId,
             isLoggingEnabled = snapshot.isLoggingEnabled,
             submissionMode = snapshot.submissionMode,
-            currentSessionId = activeSessionId,
             entryName = snapshot.entryName,
-            selectedDifficultyTiers = sessionFilter.selectedDifficultyTiers,
         )
     }
 
@@ -327,6 +334,7 @@ class QuizViewModel(
     }
 
     private fun restoreInitialState(): QuizUiState {
+        val settingsSnapshot = observeSettingsUseCase.currentSnapshot()
         val savedDatabaseName = savedStateHandle.get<String>(KEY_DATABASE_NAME)
             ?.let(::canonicalizeDbName)
             .orEmpty()
@@ -334,12 +342,12 @@ class QuizViewModel(
         val savedQuestionIndex = savedStateHandle.get<Int>(KEY_CURRENT_QUESTION_INDEX) ?: route.initialQuestionIndex
         val savedIsLoggingEnabled = savedStateHandle.get<Boolean>(KEY_IS_LOGGING_ENABLED)
             ?: route.isLoggingEnabled
-            ?: settingsRepository.isLoggingEnabled.value
+            ?: settingsSnapshot.isLoggingEnabled
         val savedSubmissionModeStr = savedStateHandle.get<String>(KEY_SUBMISSION_MODE)
         val savedSubmissionMode = savedSubmissionModeStr
             ?.let { runCatching { SubmissionMode.valueOf(it) }.getOrNull() }
             ?: route.submissionMode
-            ?: settingsRepository.submissionMode.value
+            ?: settingsSnapshot.submissionMode
 
         return QuizUiState.EMPTY.copy(
             databaseName = savedDatabaseName,
@@ -374,7 +382,7 @@ class QuizViewModel(
         color: HighlightColor = HighlightColor.YELLOW,
     ) {
         mutateHighlights { dbName, questionId ->
-            textHighlightsRepository.addHighlight(
+            addHighlightUseCase(
                 dbName = dbName,
                 questionId = questionId,
                 section = section,
@@ -389,18 +397,18 @@ class QuizViewModel(
 
     fun removeHighlight(highlightId: Long) {
         mutateHighlights { dbName, questionId ->
-            textHighlightsRepository.removeHighlight(dbName, questionId, highlightId)
+            removeHighlightUseCase(dbName, questionId, highlightId)
         }
     }
 
     fun changeHighlightColor(highlightId: Long, color: HighlightColor) {
         mutateHighlights { dbName, questionId ->
-            textHighlightsRepository.updateHighlightColor(dbName, questionId, highlightId, color)
+            changeHighlightColorUseCase(dbName, questionId, highlightId, color)
         }
     }
 
     private fun mutateHighlights(
-        block: suspend (dbName: String, questionId: Long) -> List<TextHighlight>
+        block: suspend (dbName: String, questionId: Long) -> SectionedHighlights
     ) {
         val snapshot = state.value
         val dbName = snapshot.databaseName
@@ -420,7 +428,7 @@ class QuizViewModel(
         }
     }
 
-    private fun publishHighlights(dbName: String, questionId: Long, updated: List<TextHighlight>) {
+    private fun publishHighlights(dbName: String, questionId: Long, updated: SectionedHighlights) {
         _state.update { current ->
             // The user navigated away mid-write — this result belongs to another
             // question than the one now displayed.
@@ -428,8 +436,8 @@ class QuizViewModel(
                 current
             } else {
                 current.copy(
-                    questionHighlights = updated.filter { it.section == HighlightSection.QUESTION },
-                    explanationHighlights = updated.filter { it.section == HighlightSection.EXPLANATION },
+                    questionHighlights = updated.questionHighlights,
+                    explanationHighlights = updated.explanationHighlights,
                 )
             }
         }
@@ -446,14 +454,12 @@ class QuizViewModel(
         loadQuestionJob?.cancel()
         loadQuestionJob = viewModelScope.launch {
             val active = activeDatabaseHolder.activeDatabase.value
-            val db = active?.provider
             val activeDbName = active?.name?.let(::canonicalizeDbName).orEmpty()
             val isLogging = state.value.isLoggingEnabled
             _state.update { it.copy(isLoading = true, errorMessage = null, currentPerformance = null) }
             try {
                 val result = withContext(ioDispatcher) {
                     loadQuestionUseCase(
-                        db = db,
                         dbName = activeDbName,
                         questionId = questionId,
                         isLoggingEnabled = isLogging,
@@ -467,8 +473,11 @@ class QuizViewModel(
                 }
                 if (result.question != null) {
                     questionDisplayedMark = timeSource.markNow()
-                    if (appendToHistory && sessionId.isBlank() && activeDbName.isNotBlank()) {
-                        updateSessionId(sessionRepository.generateSessionId(activeDbName))
+                    if (appendToHistory && activeDbName.isNotBlank()) {
+                        val resolvedSessionId = recordHistoryUseCase.ensureSessionId(sessionId, activeDbName)
+                        if (resolvedSessionId != sessionId) {
+                            updateSessionId(resolvedSessionId)
+                        }
                     }
                     currentQuestionId = result.question.id
                     savedStateHandle[KEY_CURRENT_QUESTION_ID] = result.question.id
@@ -579,74 +588,70 @@ class QuizViewModel(
             return
         }
 
-        val db = active!!.provider
+        val dbName = canonicalizeDbName(active!!.name)
         viewModelScope.launch {
-            try {
-                withContext(ioDispatcher) {
-                    db.logAnswer(
-                        qid = question.id,
-                        selectedAnswer = selectedAnswerId,
-                        corrAnswer = correctAnswerId,
-                        time = elapsedSeconds,
-                        sessionId = targetSessionId,
-                    )
+            val result = withContext(ioDispatcher) {
+                submitAnswerUseCase(
+                    dbName = dbName,
+                    questionId = question.id,
+                    selectedAnswerId = selectedAnswerId,
+                    correctAnswerId = correctAnswerId,
+                    isLoggingEnabled = isLoggingEnabled,
+                    elapsedSeconds = elapsedSeconds,
+                    sessionId = targetSessionId,
+                )
+            }
+            when (result) {
+                SubmitAnswerResult.SkippedNotLogging -> Unit
+                SubmitAnswerResult.MissingAnswerKey -> {
+                    emitSnackbar("Question has no valid answer key — result not saved")
                 }
-                // Only merge performance into the UI while the user is still on the
-                // same question of the same database — otherwise the stats would be
-                // attributed to whatever is now displayed.
-                val stillOnSameQuestion =
-                    activeDatabaseHolder.activeDatabase.value === active &&
-                        state.value.currentQuestion?.id == question.id
-                if (stillOnSameQuestion) {
-                    updatePerformanceState(question.id, correctAnswerId, selectedAnswerId)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (activeDatabaseHolder.activeDatabase.value === active) {
-                    _state.update { current ->
-                        if (current.currentQuestion?.id == question.id) {
-                            current.copy(answerSubmitted = false)
-                        } else {
-                            current
+                is SubmitAnswerResult.Logged -> {
+                    // Only merge performance into the UI while the user is still on the
+                    // same question of the same database — otherwise the stats would be
+                    // attributed to whatever is now displayed.
+                    val stillOnSameQuestion =
+                        activeDatabaseHolder.activeDatabase.value === active &&
+                            state.value.currentQuestion?.id == question.id
+                    if (stillOnSameQuestion) {
+                        _state.update { current ->
+                            if (current.currentQuestion?.id != question.id) return@update current
+                            current.copy(
+                                currentPerformance = submitAnswerUseCase.computeUpdatedPerformance(
+                                    previous = current.currentPerformance,
+                                    questionId = question.id,
+                                    correctAnswerId = correctAnswerId,
+                                    selectedAnswerId = selectedAnswerId,
+                                ),
+                            )
                         }
                     }
                 }
-                emitSnackbar("Error saving answer: ${e.message}")
+                SubmitAnswerResult.DatabaseUnavailable -> {
+                    if (activeDatabaseHolder.activeDatabase.value === active) {
+                        _state.update { current ->
+                            if (current.currentQuestion?.id == question.id) {
+                                current.copy(answerSubmitted = false)
+                            } else {
+                                current
+                            }
+                        }
+                    }
+                    emitSnackbar("Database not available — answer not saved")
+                }
+                is SubmitAnswerResult.Failed -> {
+                    if (activeDatabaseHolder.activeDatabase.value === active) {
+                        _state.update { current ->
+                            if (current.currentQuestion?.id == question.id) {
+                                current.copy(answerSubmitted = false)
+                            } else {
+                                current
+                            }
+                        }
+                    }
+                    emitSnackbar("Error saving answer: ${result.message}")
+                }
             }
-        }
-    }
-
-    private fun updatePerformanceState(
-        questionId: Long,
-        correctAnswerId: Int,
-        selectedAnswerId: Int
-    ) {
-        val wasCorrect = correctAnswerId == selectedAnswerId
-        _state.update { current ->
-            if (current.currentQuestion?.id != questionId) return@update current
-            val previous = current.currentPerformance
-            val updated = if (previous != null) {
-                previous.copy(
-                    lastCorrect = wasCorrect,
-                    everCorrect = previous.everCorrect || wasCorrect,
-                    everIncorrect = previous.everIncorrect || !wasCorrect,
-                    attempts = previous.attempts + 1,
-                    correctCount = previous.correctCount + (if (wasCorrect) 1 else 0),
-                    incorrectCount = previous.incorrectCount + (if (!wasCorrect) 1 else 0)
-                )
-            } else {
-                QuestionPerformance(
-                    qid = questionId,
-                    lastCorrect = wasCorrect,
-                    everCorrect = wasCorrect,
-                    everIncorrect = !wasCorrect,
-                    attempts = 1,
-                    correctCount = if (wasCorrect) 1 else 0,
-                    incorrectCount = if (!wasCorrect) 1 else 0
-                )
-            }
-            current.copy(currentPerformance = updated)
         }
     }
 
@@ -677,25 +682,17 @@ class QuizViewModel(
         filteredIdsJob?.cancel()
         filteredIdsJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, errorMessage = null) }
-            val db = active.provider
             val canonicalDbName = canonicalizeDbName(active.name)
             try {
                 if (!startFromBeginning && sessionId.isNotBlank() && savedStateHandle.get<Boolean>(KEY_FILTER_INITIALIZED) != true) {
                     val restoredSession = withContext(ioDispatcher) {
-                        sessionRepository.restoreHistoryEntry(sessionId)
+                        restoreQuizSessionUseCase(sessionId)
                     }
                     if (activeDatabaseHolder.activeDatabase.value !== active) {
                         return@launch
                     }
                     if (restoredSession != null) {
-                        sessionFilter = QuestionFilter.create(
-                            selectedSubjectIds = restoredSession.selectedSubjectIds.toSet(),
-                            excludedSubjectIds = restoredSession.excludedSubjectIds.toSet(),
-                            selectedSystemIds = restoredSession.selectedSystemIds.toSet(),
-                            excludedSystemIds = restoredSession.excludedSystemIds.toSet(),
-                            statusFilter = restoredSession.statusFilter,
-                            selectedDifficultyTiers = restoredSession.selectedDifficultyTiers,
-                        )
+                        sessionFilter = restoredSession.filter
                         if (currentQuestionId == null && restoredSession.currentQuestionId != null) {
                             currentQuestionId = restoredSession.currentQuestionId
                             savedStateHandle[KEY_CURRENT_QUESTION_ID] = restoredSession.currentQuestionId
@@ -708,24 +705,8 @@ class QuizViewModel(
 
                 val filterSnapshot = sessionFilter
                 val currentState = state.value
-                val (markedIds, ids) = withContext(ioDispatcher) {
-                    val marks = try {
-                        markedQuestionsRepository.getMarkedQuestionIds(canonicalDbName)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Logger.e("QuizViewModel", "Error loading marked question ids", e)
-                        emptySet()
-                    }
-                    val questionIds = db.getQuestionIds(
-                        subjectIds = filterSnapshot.selectedSubjectIds.toList(),
-                        excludedSubjectIds = filterSnapshot.excludedSubjectIds.toList(),
-                        systemIds = filterSnapshot.selectedSystemIds.toList(),
-                        excludedSystemIds = filterSnapshot.excludedSystemIds.toList(),
-                        statusFilter = filterSnapshot.statusFilter,
-                        difficultyFilters = filterSnapshot.selectedDifficultyTiers,
-                    )
-                    marks to questionIds
+                val (ids, markedIds) = withContext(ioDispatcher) {
+                    loadFilteredQuestionsUseCase(canonicalDbName, filterSnapshot)
                 }
 
                 // Database switched mid-query — a newer load for the new database is
@@ -757,12 +738,12 @@ class QuizViewModel(
                     return@launch
                 }
 
-                val newIndex = if (startFromBeginning) {
-                    0
-                } else {
-                    val matchedIndex = currentQuestionId?.let { targetId -> ids.indexOf(targetId) }?.takeIf { it >= 0 }
-                    matchedIndex ?: currentState.currentQuestionIndex.coerceIn(0, ids.lastIndex)
-                }
+                val newIndex = loadFilteredQuestionsUseCase.resolveInitialIndex(
+                    questionIds = ids,
+                    startFromBeginning = startFromBeginning,
+                    currentQuestionId = currentQuestionId,
+                    fallbackIndex = currentState.currentQuestionIndex,
+                )
                 _state.update {
                     it.copy(
                         questionIds = ids,
@@ -790,26 +771,31 @@ class QuizViewModel(
             emitSnackbar("Database not available")
             return
         }
+        val dbName = canonicalizeDbName(active.name)
         viewModelScope.launch {
-            try {
-                withContext(ioDispatcher) {
-                    active.provider.clearLogForQuestion(questionId)
-                }
-                if (activeDatabaseHolder.activeDatabase.value !== active) {
-                    return@launch
-                }
-                _state.update { current ->
-                    if (current.currentQuestion?.id == questionId) {
-                        current.copy(currentPerformance = null)
-                    } else {
-                        current
+            val result = withContext(ioDispatcher) {
+                clearQuestionLogUseCase(dbName, questionId)
+            }
+            if (activeDatabaseHolder.activeDatabase.value !== active) {
+                return@launch
+            }
+            when (result) {
+                ClearQuestionLogResult.Cleared -> {
+                    _state.update { current ->
+                        if (current.currentQuestion?.id == questionId) {
+                            current.copy(currentPerformance = null)
+                        } else {
+                            current
+                        }
                     }
+                    emitSnackbar("Log cleared for current question")
                 }
-                emitSnackbar("Log cleared for current question")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                emitSnackbar("Failed to clear log: ${e.message}")
+                ClearQuestionLogResult.DatabaseUnavailable -> {
+                    emitSnackbar("Database not available")
+                }
+                is ClearQuestionLogResult.Failed -> {
+                    emitSnackbar("Failed to clear log: ${result.message}")
+                }
             }
         }
     }
@@ -847,44 +833,38 @@ class QuizViewModel(
             markWriteMutex.withLock {
                 // Drop superseded writes before hitting SQLite
                 if (latestMarkSeqByQuestion[key] != seq) return@withLock
-                try {
-                    val persisted = withContext(ioDispatcher) {
-                        markedQuestionsRepository.setMarked(dbName, questionId, targetMarked)
-                    }
-                    if (latestMarkSeqByQuestion[key] != seq) return@withLock
-                    _state.update { current ->
-                        if (current.databaseName != dbName) return@update current
-                        val updatedIds = if (persisted) {
-                            current.markedQuestionIds + questionId
-                        } else {
-                            current.markedQuestionIds - questionId
-                        }
-                        current.copy(
-                            markedQuestionIds = updatedIds,
-                            isCurrentQuestionMarked = if (current.currentQuestion?.id == questionId) {
-                                persisted
-                            } else {
-                                current.isCurrentQuestionMarked
-                            }
-                        )
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Logger.e("QuizViewModel", "Error updating mark for question $questionId", e)
-                    if (latestMarkSeqByQuestion[key] == seq) {
-                        val fallbackMarked = try {
-                            withContext(ioDispatcher) {
-                                markedQuestionsRepository.isMarked(dbName, questionId)
-                            }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            previousMarked
-                        }
+                val result = withContext(ioDispatcher) {
+                    toggleMarkUseCase(
+                        dbName = dbName,
+                        questionId = questionId,
+                        targetMarked = targetMarked,
+                        previousMarked = previousMarked,
+                    )
+                }
+                if (latestMarkSeqByQuestion[key] != seq) return@withLock
+                when (result) {
+                    is MarkUpdateResult.Persisted -> {
                         _state.update { current ->
                             if (current.databaseName != dbName) return@update current
-                            val revertedIds = if (fallbackMarked) {
+                            val updatedIds = if (result.isMarked) {
+                                current.markedQuestionIds + questionId
+                            } else {
+                                current.markedQuestionIds - questionId
+                            }
+                            current.copy(
+                                markedQuestionIds = updatedIds,
+                                isCurrentQuestionMarked = if (current.currentQuestion?.id == questionId) {
+                                    result.isMarked
+                                } else {
+                                    current.isCurrentQuestionMarked
+                                }
+                            )
+                        }
+                    }
+                    is MarkUpdateResult.Failed -> {
+                        _state.update { current ->
+                            if (current.databaseName != dbName) return@update current
+                            val revertedIds = if (result.fallbackMarked) {
                                 current.markedQuestionIds + questionId
                             } else {
                                 current.markedQuestionIds - questionId
@@ -892,29 +872,21 @@ class QuizViewModel(
                             current.copy(
                                 markedQuestionIds = revertedIds,
                                 isCurrentQuestionMarked = if (current.currentQuestion?.id == questionId) {
-                                    fallbackMarked
+                                    result.fallbackMarked
                                 } else {
                                     current.isCurrentQuestionMarked
                                 }
                             )
                         }
+                        emitSnackbar("Failed to update marked status")
                     }
-                    emitSnackbar("Failed to update marked status")
                 }
             }
         }
     }
 
     private fun observeSettings() {
-        combine(
-            settingsRepository.showMetadata,
-            settingsRepository.fontScalePreference,
-            settingsRepository.isLoggingEnabled,
-            settingsRepository.submissionMode,
-        ) { metadata, fontScale, isLoggingEnabled, submissionMode ->
-            QuizSettingsSnapshot(metadata, fontScale, isLoggingEnabled, submissionMode)
-        }
-            .distinctUntilChanged()
+        observeSettingsUseCase.observeAll()
             .onEach { settings ->
                 var sessionSettingsChanged = false
                 val updated = _state.updateAndGet { current ->
@@ -924,8 +896,8 @@ class QuizViewModel(
                         sessionSettingsChanged = true
                     }
                     current.copy(
-                        showMetadata = settings.metadata,
-                        fontScalePreference = settings.fontScale,
+                        showMetadata = settings.showMetadata,
+                        fontScalePreference = settings.fontScalePreference,
                         isLoggingEnabled = nextLogging,
                         submissionMode = nextMode,
                     )
@@ -939,13 +911,6 @@ class QuizViewModel(
             }
             .launchIn(viewModelScope)
     }
-
-    private data class QuizSettingsSnapshot(
-        val metadata: Boolean,
-        val fontScale: Float?,
-        val isLoggingEnabled: Boolean,
-        val submissionMode: SubmissionMode,
-    )
 
     private fun emitSnackbar(message: String) {
         viewModelScope.launch {

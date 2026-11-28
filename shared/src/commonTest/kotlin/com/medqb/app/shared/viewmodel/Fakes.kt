@@ -6,10 +6,11 @@ import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.data.UserDataManager
 import com.medqb.app.shared.data.database.DatabaseProvider
 import com.medqb.app.shared.data.local.UserDatabase
-import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.domain.SnackbarSink
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.domain.repository.TextHighlightsRepository
@@ -17,10 +18,13 @@ import com.medqb.app.shared.model.Answer
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.MediaDescription
 import com.medqb.app.shared.model.Question
 import com.medqb.app.shared.model.QuestionDetails
+import com.medqb.app.shared.model.QuestionFilter
 import com.medqb.app.shared.model.QuestionPerformance
 import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.Subject
 import com.medqb.app.shared.model.SubmissionMode
@@ -630,4 +634,116 @@ class FakeAppStartupCoordinator(
         return selectedDatabase?.let { DatabaseSelectionDecision(it) }
     }
 }
+
+class FakeQuestionBankRepository(
+    var activeDbName: String? = "bank",
+    val delegate: FakeDatabaseProvider = FakeDatabaseProvider(activeDbName ?: "bank"),
+) : QuestionBankRepository {
+    var difficultyAvailableOverride: Boolean? = null
+    var failGetQuestionIds = false
+    var failGetQuestionDetails = false
+    var failClearLog = false
+    var logAnswerResultOverride: Boolean? = null
+    var clearLogResultOverride: Boolean? = null
+
+    private fun isMatchingActive(dbName: String): Boolean {
+        val active = activeDbName ?: return false
+        return dbName.isEmpty() || canonicalizeDbName(active) == canonicalizeDbName(dbName)
+    }
+
+    override fun isDatabaseActive(dbName: String): Boolean = isMatchingActive(dbName)
+
+    override fun isDifficultyAvailable(): Boolean? {
+        if (activeDbName == null) return null
+        return difficultyAvailableOverride ?: delegate.isDifficultyAvailable()
+    }
+
+    override suspend fun getSubjects(): List<Subject> =
+        if (activeDbName == null) emptyList() else delegate.getSubjects()
+
+    override suspend fun getSystems(subjectIds: List<Long>?): List<System> =
+        if (activeDbName == null) emptyList() else delegate.getSystems(subjectIds)
+
+    override suspend fun countQuestionIds(filter: QuestionFilter): Int {
+        if (activeDbName == null) return 0
+        return delegate.countQuestionIds(
+            subjectIds = filter.selectedSubjectIds.takeIf { it.isNotEmpty() }?.toList(),
+            excludedSubjectIds = filter.excludedSubjectIds.takeIf { it.isNotEmpty() }?.toList(),
+            systemIds = filter.selectedSystemIds.takeIf { it.isNotEmpty() }?.toList(),
+            excludedSystemIds = filter.excludedSystemIds.takeIf { it.isNotEmpty() }?.toList(),
+            statusFilter = filter.statusFilter,
+            difficultyFilters = filter.selectedDifficultyTiers,
+        )
+    }
+
+    override suspend fun getDifficultyCounts(filter: QuestionFilter): Map<DifficultyTier, Int> {
+        if (activeDbName == null) return emptyMap()
+        return delegate.getDifficultyCounts(
+            subjectIds = filter.selectedSubjectIds.takeIf { it.isNotEmpty() }?.toList(),
+            excludedSubjectIds = filter.excludedSubjectIds.takeIf { it.isNotEmpty() }?.toList(),
+            systemIds = filter.selectedSystemIds.takeIf { it.isNotEmpty() }?.toList(),
+            excludedSystemIds = filter.excludedSystemIds.takeIf { it.isNotEmpty() }?.toList(),
+            statusFilter = filter.statusFilter,
+        )
+    }
+
+    override suspend fun getQuestionIds(dbName: String, filter: QuestionFilter): List<Long> {
+        if (!isMatchingActive(dbName)) return emptyList()
+        if (failGetQuestionIds) throw RuntimeException("query boom")
+        return delegate.getQuestionIds(
+            subjectIds = filter.selectedSubjectIds.toList(),
+            excludedSubjectIds = filter.excludedSubjectIds.toList(),
+            systemIds = filter.selectedSystemIds.toList(),
+            excludedSystemIds = filter.excludedSystemIds.toList(),
+            statusFilter = filter.statusFilter,
+            difficultyFilters = filter.selectedDifficultyTiers,
+        )
+    }
+
+    override suspend fun getQuestionWithDetails(
+        dbName: String,
+        questionId: Long,
+        loadPerformance: Boolean,
+    ): QuestionDetails? {
+        if (!isMatchingActive(dbName)) return null
+        if (failGetQuestionDetails) throw RuntimeException("details boom")
+        return delegate.getQuestionWithDetails(questionId, loadPerformance)
+    }
+
+    override suspend fun logAnswer(
+        dbName: String,
+        qid: Long,
+        selectedAnswer: Int,
+        corrAnswer: Int,
+        time: Long,
+        sessionId: String,
+    ): Boolean {
+        logAnswerResultOverride?.let { return it }
+        if (!isMatchingActive(dbName)) return false
+        delegate.logAnswer(qid, selectedAnswer, corrAnswer, time, sessionId)
+        return true
+    }
+
+    override suspend fun clearLogForQuestion(dbName: String, questionId: Long): Boolean {
+        clearLogResultOverride?.let { return it }
+        if (!isMatchingActive(dbName)) return false
+        if (failClearLog) throw RuntimeException("clear log boom")
+        delegate.clearLogForQuestion(questionId)
+        return true
+    }
+}
+
+class FakeMediaDescriptionRepository(
+    var descriptions: Map<String, MediaDescription> = emptyMap(),
+    var failLoad: Boolean = false,
+) : MediaDescriptionRepository {
+    var loadCalls = 0
+
+    override suspend fun load(): Map<String, MediaDescription> {
+        loadCalls++
+        if (failLoad) throw RuntimeException("load failed")
+        return descriptions
+    }
+}
+
 

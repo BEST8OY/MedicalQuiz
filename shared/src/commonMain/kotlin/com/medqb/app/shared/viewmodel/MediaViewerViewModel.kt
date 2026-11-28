@@ -2,7 +2,8 @@ package com.medqb.app.shared.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.domain.media.ResolveMediaDescriptionUseCase
+import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
 import com.medqb.app.shared.model.MediaDescription
 import com.medqb.app.shared.orchestration.MediaNavigationCoordinator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,23 +16,24 @@ import kotlinx.coroutines.launch
 
 class MediaViewerViewModel(
     private val mediaNavigationCoordinator: MediaNavigationCoordinator,
-    private val settingsRepository: SettingsRepository,
+    private val resolveMediaDescriptionUseCase: ResolveMediaDescriptionUseCase,
+    observeSettingsUseCase: ObserveSettingsUseCase,
 ) : ViewModel() {
 
     private val _mediaDescriptions = MutableStateFlow<Map<String, MediaDescription>>(emptyMap())
     val mediaDescriptions: StateFlow<Map<String, MediaDescription>> = _mediaDescriptions.asStateFlow()
 
-    val fontScalePreference: StateFlow<Float> = settingsRepository.fontScalePreference
+    val fontScalePreference: StateFlow<Float> = observeSettingsUseCase.fontScalePreference
         .map { it ?: 1f }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = settingsRepository.fontScalePreference.value ?: 1f,
+            initialValue = observeSettingsUseCase.fontScalePreference.value ?: 1f,
         )
 
     init {
         viewModelScope.launch {
-            _mediaDescriptions.value = mediaNavigationCoordinator.loadDescriptions()
+            _mediaDescriptions.value = resolveMediaDescriptionUseCase.loadAll()
         }
     }
 

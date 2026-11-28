@@ -10,9 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.ui.richtext.parser.RichTextParser
 

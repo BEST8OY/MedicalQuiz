@@ -1,34 +1,36 @@
 package com.medqb.app.shared.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
+import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
 import com.medqb.app.shared.model.SubmissionMode
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.StateFlow
 
 @Inject
 class SettingsViewModel(
-    private val settingsRepository: SettingsRepository,
+    observeSettingsUseCase: ObserveSettingsUseCase,
+    private val updateSettingUseCase: UpdateSettingUseCase,
 ) : ViewModel() {
 
-    val showMetadata: StateFlow<Boolean> = settingsRepository.showMetadata
-    val fontScalePreference: StateFlow<Float?> = settingsRepository.fontScalePreference
-    val isLoggingEnabled: StateFlow<Boolean> = settingsRepository.isLoggingEnabled
-    val submissionMode: StateFlow<SubmissionMode> = settingsRepository.submissionMode
+    val showMetadata: StateFlow<Boolean> = observeSettingsUseCase.showMetadata
+    val fontScalePreference: StateFlow<Float?> = observeSettingsUseCase.fontScalePreference
+    val isLoggingEnabled: StateFlow<Boolean> = observeSettingsUseCase.isLoggingEnabled
+    val submissionMode: StateFlow<SubmissionMode> = observeSettingsUseCase.submissionMode
 
     fun setShowMetadata(enabled: Boolean) {
-        settingsRepository.setShowMetadata(enabled)
+        updateSettingUseCase.setShowMetadata(enabled)
     }
 
     fun setFontScalePreference(scale: Float?) {
-        settingsRepository.setFontScalePreference(scale)
+        updateSettingUseCase.setFontScalePreference(scale)
     }
 
     fun setLoggingEnabled(enabled: Boolean) {
-        settingsRepository.setLoggingEnabled(enabled)
+        updateSettingUseCase.setLoggingEnabled(enabled)
     }
 
     fun setSubmissionMode(mode: SubmissionMode) {
-        settingsRepository.setSubmissionMode(mode)
+        updateSettingUseCase.setSubmissionMode(mode)
     }
 }

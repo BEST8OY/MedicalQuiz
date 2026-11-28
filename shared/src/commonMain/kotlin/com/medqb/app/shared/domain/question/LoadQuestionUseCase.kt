@@ -1,12 +1,11 @@
-package com.medqb.app.shared.domain
+package com.medqb.app.shared.domain.question
 
-import com.medqb.app.shared.data.database.DatabaseProvider
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.TextHighlightsRepository
 import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.model.QuestionDetails
 import com.medqb.app.shared.platform.Logger
-import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -19,28 +18,28 @@ import kotlinx.coroutines.coroutineScope
  * stores, so all reads run concurrently. A highlight or mark read failure is logged and
  * degraded gracefully — it must never fail the question load itself.
  */
-@Inject
 class LoadQuestionUseCase(
+    private val questionBankRepository: QuestionBankRepository,
     private val textHighlightsRepository: TextHighlightsRepository,
     private val markedQuestionsRepository: MarkedQuestionsRepository,
 ) {
 
     suspend operator fun invoke(
-        db: DatabaseProvider?,
         dbName: String,
         questionId: Long,
         isLoggingEnabled: Boolean,
     ): QuestionDetails {
-        if (db == null) {
-            return QuestionDetails(question = null, answers = emptyList(), performance = null, correctAnswerId = null, isMarked = false)
+        if (!questionBankRepository.isDatabaseActive(dbName)) {
+            return EMPTY_DETAILS
         }
 
         val (details, highlights, isMarked) = coroutineScope {
             val detailsDeferred = async {
-                db.getQuestionWithDetails(
+                questionBankRepository.getQuestionWithDetails(
+                    dbName = dbName,
                     questionId = questionId,
                     loadPerformance = isLoggingEnabled,
-                )
+                ) ?: EMPTY_DETAILS
             }
             val highlightsDeferred = async {
                 if (dbName.isEmpty()) {
@@ -84,5 +83,15 @@ class LoadQuestionUseCase(
                 isMarked = isMarked,
             )
         }
+    }
+
+    private companion object {
+        val EMPTY_DETAILS = QuestionDetails(
+            question = null,
+            answers = emptyList(),
+            performance = null,
+            correctAnswerId = null,
+            isMarked = false,
+        )
     }
 }

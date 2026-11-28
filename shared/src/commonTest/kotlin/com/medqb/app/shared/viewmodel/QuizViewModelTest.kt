@@ -3,8 +3,19 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.domain.LoadQuestionUseCase
-import com.medqb.app.shared.domain.SnackbarMessage
+import com.medqb.app.shared.data.QuestionBankRepositoryImpl
+import com.medqb.app.shared.domain.highlight.AddHighlightUseCase
+import com.medqb.app.shared.domain.highlight.ChangeHighlightColorUseCase
+import com.medqb.app.shared.domain.highlight.RemoveHighlightUseCase
+import com.medqb.app.shared.domain.marks.ToggleMarkUseCase
+import com.medqb.app.shared.domain.question.LoadFilteredQuestionsUseCase
+import com.medqb.app.shared.domain.question.LoadQuestionUseCase
+import com.medqb.app.shared.domain.quiz.ClearQuestionLogUseCase
+import com.medqb.app.shared.domain.quiz.RecordHistoryUseCase
+import com.medqb.app.shared.domain.quiz.RestoreQuizSessionUseCase
+import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
+import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
@@ -54,6 +65,48 @@ class QuizViewModelTest {
         testBody()
     }
 
+    private fun buildQuizViewModel(
+        activeDatabaseHolder: ActiveDatabaseHolder,
+        route: com.medqb.app.shared.navigation.MedQBRoutes.Quiz = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(),
+        settingsRepository: FakeSettingsRepository = FakeSettingsRepository(),
+        textHighlightsRepository: FakeTextHighlightsRepository = FakeTextHighlightsRepository(),
+        markedQuestionsRepository: FakeMarkedQuestionsRepository = FakeMarkedQuestionsRepository(),
+        sessionRepository: FakeQuizSessionRepository = FakeQuizSessionRepository(),
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+        snackbarSink: FakeSnackbarSink = FakeSnackbarSink(),
+        filterStateHolder: FilterStateHolder = FilterStateHolder(),
+        timeSource: kotlin.time.TimeSource = kotlin.time.TimeSource.Monotonic,
+    ): QuizViewModel {
+        val questionBankRepository = QuestionBankRepositoryImpl(activeDatabaseHolder)
+        return QuizViewModel(
+            route = route,
+            savedStateHandle = savedStateHandle,
+            activeDatabaseHolder = activeDatabaseHolder,
+            loadQuestionUseCase = LoadQuestionUseCase(
+                questionBankRepository = questionBankRepository,
+                textHighlightsRepository = textHighlightsRepository,
+                markedQuestionsRepository = markedQuestionsRepository,
+            ),
+            loadFilteredQuestionsUseCase = LoadFilteredQuestionsUseCase(
+                questionBankRepository = questionBankRepository,
+                markedQuestionsRepository = markedQuestionsRepository,
+            ),
+            submitAnswerUseCase = SubmitAnswerUseCase(questionBankRepository),
+            clearQuestionLogUseCase = ClearQuestionLogUseCase(questionBankRepository),
+            restoreQuizSessionUseCase = RestoreQuizSessionUseCase(sessionRepository),
+            recordHistoryUseCase = RecordHistoryUseCase(sessionRepository),
+            toggleMarkUseCase = ToggleMarkUseCase(markedQuestionsRepository),
+            addHighlightUseCase = AddHighlightUseCase(textHighlightsRepository),
+            removeHighlightUseCase = RemoveHighlightUseCase(textHighlightsRepository),
+            changeHighlightColorUseCase = ChangeHighlightColorUseCase(textHighlightsRepository),
+            observeSettingsUseCase = ObserveSettingsUseCase(settingsRepository),
+            snackbarSink = snackbarSink,
+            filterStateHolder = filterStateHolder,
+            ioDispatcher = StandardTestDispatcher(scheduler),
+            timeSource = timeSource,
+        )
+    }
+
     private fun createViewModel(
         provider: FakeDatabaseProvider,
         holder: ActiveDatabaseHolder,
@@ -62,20 +115,14 @@ class QuizViewModelTest {
         snackbar: FakeSnackbarSink = FakeSnackbarSink(),
         highlights: FakeTextHighlightsRepository = FakeTextHighlightsRepository(),
         markedQuestions: FakeMarkedQuestionsRepository = FakeMarkedQuestionsRepository(),
-    ): QuizViewModel {
-        return QuizViewModel(
-            settingsRepository = settings,
-            textHighlightsRepository = highlights,
-            sessionRepository = sessionRepository,
-            savedStateHandle = SavedStateHandle(),
-            activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(highlights, markedQuestions),
-            snackbarSink = snackbar,
-            filterStateHolder = FilterStateHolder(),
-            markedQuestionsRepository = markedQuestions,
-            ioDispatcher = StandardTestDispatcher(scheduler),
-        )
-    }
+    ): QuizViewModel = buildQuizViewModel(
+        activeDatabaseHolder = holder,
+        settingsRepository = settings,
+        textHighlightsRepository = highlights,
+        markedQuestionsRepository = markedQuestions,
+        sessionRepository = sessionRepository,
+        snackbarSink = snackbar,
+    )
 
     @Test
     fun databaseSelectionLoadsFirstQuestionWithDerivedCorrectAnswer() = runQuizTest {
@@ -361,17 +408,15 @@ class QuizViewModelTest {
     fun submissionModeRestoredFromSettingsWhenNotSaved() = runQuizTest {
         val provider = FakeDatabaseProvider()
         val holder = ActiveDatabaseHolder()
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(submissionMode = SubmissionMode.MANUAL),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -407,17 +452,15 @@ class QuizViewModelTest {
         val provider = FakeDatabaseProvider(dbName = "Cardiology.db")
         val holder = ActiveDatabaseHolder()
         val savedStateHandle = SavedStateHandle(mapOf("entryName" to "My Custom Quiz"))
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = savedStateHandle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         // Immediately upon construction without advanceUntilIdle, toolbarTitle.value must be synchronous
         assertEquals("My Custom Quiz", viewModel.toolbarTitle.value)
@@ -445,17 +488,15 @@ class QuizViewModelTest {
                 "submissionMode" to SubmissionMode.MANUAL.name,
             )
         )
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = settings,
             textHighlightsRepository = FakeTextHighlightsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = savedStateHandle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -542,17 +583,15 @@ class QuizViewModelTest {
         val filterHolder = FilterStateHolder()
         filterHolder.updateDifficultyTiers(setOf(DifficultyTier.INTERMEDIATE))
 
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             sessionRepository = sessionRepo,
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = filterHolder,
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -587,17 +626,15 @@ class QuizViewModelTest {
             listOf(42L)
         }
 
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = filterHolder,
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -623,17 +660,15 @@ class QuizViewModelTest {
         filterHolder.updateSystemIds(setOf(100L))
         filterHolder.updateExcludedSystemIds(setOf(200L))
 
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             sessionRepository = sessionRepo,
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = filterHolder,
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -859,17 +894,15 @@ class QuizViewModelTest {
                 "submissionMode" to SubmissionMode.MANUAL.name
             )
         )
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = settings,
             textHighlightsRepository = FakeTextHighlightsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = handle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -890,17 +923,15 @@ class QuizViewModelTest {
                 )
             )
         }
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(isLoggingEnabled = true),
             textHighlightsRepository = highlights,
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(highlights, FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider1.installInto(holder)
         advanceUntilIdle()
@@ -940,17 +971,15 @@ class QuizViewModelTest {
     fun initialNullActiveDatabaseDoesNotWipeRestoredQuestionIndex() = runQuizTest {
         val holder = ActiveDatabaseHolder()
         val handle = SavedStateHandle(mapOf("currentQuestionIndex" to 42))
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = handle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         advanceUntilIdle()
 
@@ -1015,17 +1044,15 @@ class QuizViewModelTest {
         val savedStateHandle = SavedStateHandle()
         val sessionRepo1 = FakeQuizSessionRepository()
 
-        val vm1 = QuizViewModel(
+        val vm1 = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(isLoggingEnabled = true),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
             sessionRepository = sessionRepo1,
             savedStateHandle = savedStateHandle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = filterHolder,
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -1045,17 +1072,15 @@ class QuizViewModelTest {
         }
         val freshHolder = ActiveDatabaseHolder()
         val sessionRepo2 = FakeQuizSessionRepository()
-        val vm2 = QuizViewModel(
+        val vm2 = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(isLoggingEnabled = true),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
             sessionRepository = sessionRepo2,
             savedStateHandle = savedStateHandle,
             activeDatabaseHolder = freshHolder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         freshProvider.installInto(freshHolder)
         advanceUntilIdle()
@@ -1078,7 +1103,7 @@ class QuizViewModelTest {
         providerA.installInto(holder)
 
         val sessionRepo = FakeQuizSessionRepository()
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
                 sessionId = "sess-B",
                 databaseName = "bankB",
@@ -1092,10 +1117,8 @@ class QuizViewModelTest {
             sessionRepository = sessionRepo,
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         advanceUntilIdle()
 
@@ -1119,17 +1142,15 @@ class QuizViewModelTest {
         val holder = ActiveDatabaseHolder()
         val sessionRepo = FakeQuizSessionRepository()
         val handle = SavedStateHandle(mapOf("entryName" to "Quiz A"))
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
             sessionRepository = sessionRepo,
             savedStateHandle = handle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         providerA.installInto(holder)
         advanceUntilIdle()
@@ -1155,17 +1176,15 @@ class QuizViewModelTest {
         )
         val sessionRepo = FakeQuizSessionRepository()
         val handle = SavedStateHandle()
-        val vm1 = QuizViewModel(
+        val vm1 = buildQuizViewModel(
             settingsRepository = settings,
             textHighlightsRepository = FakeTextHighlightsRepository(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
             sessionRepository = sessionRepo,
             savedStateHandle = handle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -1176,17 +1195,15 @@ class QuizViewModelTest {
         assertEquals(SubmissionMode.MANUAL, sessionRepo.lastAppendedSubmissionMode)
 
         // Simulate process death with the same SavedStateHandle on a fresh quiz
-        val vm2 = QuizViewModel(
+        val vm2 = buildQuizViewModel(
             settingsRepository = settings,
             textHighlightsRepository = FakeTextHighlightsRepository(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = handle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         advanceUntilIdle()
 
@@ -1212,7 +1229,7 @@ class QuizViewModelTest {
     }
 
     @Test
-    fun submitAnswerAndClearLogCaptureActiveDatabaseSynchronouslyBeforeSwitch() = runQuizTest {
+    fun submitAnswerAndClearLogRejectStaleWritesWhenActiveDatabaseSwitchesBeforeIoRuns() = runQuizTest {
         val providerA = FakeDatabaseProvider(dbName = "bankA")
         val providerB = FakeDatabaseProvider(dbName = "bankB")
         val holder = ActiveDatabaseHolder()
@@ -1222,11 +1239,12 @@ class QuizViewModelTest {
 
         viewModel.onAnswerSelected(101L)
         viewModel.submitAnswer()
-        // Switch active DB before submitAnswer's IO coroutine runs
+        // Switch active DB before submitAnswer's IO coroutine runs:
+        // QuestionBankRepositoryImpl.providerFor("bankA") sees bankB is active and refuses the write.
         providerB.installInto(holder)
         advanceUntilIdle()
 
-        assertEquals(1, providerA.loggedAnswers.size)
+        assertTrue(providerA.loggedAnswers.isEmpty())
         assertTrue(providerB.loggedAnswers.isEmpty(), "Answer from bankA must never be logged to bankB")
 
         // Now on bankB Q1, clear log and immediately switch back to bankA before IO runs
@@ -1234,7 +1252,7 @@ class QuizViewModelTest {
         providerA.installInto(holder)
         advanceUntilIdle()
 
-        assertEquals(listOf(1L), providerB.clearedLogQids)
+        assertTrue(providerB.clearedLogQids.isEmpty())
         assertTrue(providerA.clearedLogQids.isEmpty(), "Clear log for bankB must never clear bankA")
     }
 
@@ -1245,7 +1263,7 @@ class QuizViewModelTest {
             questionIdsProvider = { _, _, _, _, _, _ -> listOf(2L) }
         }
         val holder = ActiveDatabaseHolder()
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
                 sessionId = "sess-shift",
                 databaseName = "bank",
@@ -1258,10 +1276,8 @@ class QuizViewModelTest {
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -1290,17 +1306,15 @@ class QuizViewModelTest {
         val provider = FakeDatabaseProvider()
         val holder = ActiveDatabaseHolder()
         val fakeTimeSource = kotlin.time.TestTimeSource()
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(isLoggingEnabled = true),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
             timeSource = fakeTimeSource,
         )
         provider.installInto(holder)
@@ -1336,7 +1350,7 @@ class QuizViewModelTest {
             )
         }
 
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
                 sessionId = "sess-repo-restore",
                 databaseName = "bank",
@@ -1347,10 +1361,8 @@ class QuizViewModelTest {
             sessionRepository = sessionRepo,
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -1372,17 +1384,15 @@ class QuizViewModelTest {
             updateDifficultyTiers(setOf(DifficultyTier.EASY, DifficultyTier.DIFFICULT))
         }
         val handle = SavedStateHandle()
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             settingsRepository = FakeSettingsRepository(),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = handle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = filterHolder,
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()
@@ -1406,7 +1416,7 @@ class QuizViewModelTest {
         )
         val sessionRepo = FakeQuizSessionRepository()
         val handle = SavedStateHandle()
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
                 sessionId = "sess-A",
                 databaseName = "bankA",
@@ -1420,10 +1430,8 @@ class QuizViewModelTest {
             sessionRepository = sessionRepo,
             savedStateHandle = handle,
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         providerA.installInto(holder)
         advanceUntilIdle()
@@ -1455,7 +1463,7 @@ class QuizViewModelTest {
     @Test
     fun expectedDatabaseOpenFailureClearsLoadingAndShowsError() = runQuizTest {
         val holder = ActiveDatabaseHolder()
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
                 sessionId = "sess-missing",
                 databaseName = "missingBank",
@@ -1466,10 +1474,8 @@ class QuizViewModelTest {
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         runCurrent()
         assertTrue(viewModel.state.value.isLoading)
@@ -1481,7 +1487,7 @@ class QuizViewModelTest {
         assertEquals("File not found", viewModel.state.value.errorMessage)
 
         holder.clearOpenFailure()
-        val retryVm = QuizViewModel(
+        val retryVm = buildQuizViewModel(
             route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
                 sessionId = "sess-missing",
                 databaseName = "missingBank",
@@ -1492,10 +1498,8 @@ class QuizViewModelTest {
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         runCurrent()
         assertTrue(retryVm.state.value.isLoading)
@@ -1523,7 +1527,7 @@ class QuizViewModelTest {
                 currentQuestionId = 2L,
             )
         }
-        val viewModel = QuizViewModel(
+        val viewModel = buildQuizViewModel(
             route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
                 sessionId = "sess-retry",
                 databaseName = "bank",
@@ -1536,10 +1540,8 @@ class QuizViewModelTest {
             sessionRepository = sessionRepo,
             savedStateHandle = SavedStateHandle(),
             activeDatabaseHolder = holder,
-            loadQuestionUseCase = LoadQuestionUseCase(FakeTextHighlightsRepository(), FakeMarkedQuestionsRepository()),
             snackbarSink = FakeSnackbarSink(),
             filterStateHolder = FilterStateHolder(),
-            ioDispatcher = StandardTestDispatcher(scheduler),
         )
         provider.installInto(holder)
         advanceUntilIdle()

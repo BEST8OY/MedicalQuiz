@@ -163,7 +163,7 @@ class ArchitectureRulesTest {
         val ALLOWED_DEPENDENCIES: Map<String, Set<String>> = mapOf(
             "ui" to setOf("viewmodel", "model", "navigation", "platform"),
             "viewmodel" to setOf("domain", "model", "platform"),
-            "domain" to setOf("data", "model", "platform"), // `data` narrowed out in phase 3
+            "domain" to setOf("model", "platform"),
             "data" to setOf("model", "platform"), // `domain.repository` allowed via prefix
             "model" to emptySet(),
             "platform" to emptySet(),
@@ -178,6 +178,9 @@ class ArchitectureRulesTest {
          * Phase 1 removed 4 (MediaType/MediaTypeUtils relocation): 79 remained.
          * Phase 2 removed 43 (model kernel + repository interfaces, DI moved to
          * DataBindings) and added 1 renamed edge: 37 remain.
+         * Phase 3 removed 7 (SnackbarMessage moved to model, SnackbarDispatcher DI
+         * moved to DomainBindings, domain -> data replaced by QuestionBankRepository):
+         * 30 remain.
          *
          * Each group names the phase that removes it. Do not add entries without a
          * phase reference; the stale-entry test will force their removal.
@@ -185,15 +188,6 @@ class ArchitectureRulesTest {
         val ALLOWLIST: Set<String> = setOf(
             // --- phase 6b: HtmlUtils moves out of utils (deferred from phase 2) ---
             "data/LocalContentRepositoryImpl.kt: data -> utils",
-
-            // --- phase 3: move SnackbarMessage to model; ui stops reading SnackbarSink ---
-            "domain/SnackbarDispatcher.kt: domain -> di",
-            "ui/richtext/RichText.kt: ui -> domain",
-            "ui/richtext/RichTextHighlightHost.kt: ui -> domain",
-            "ui/richtext/SelectableHighlightText.kt: ui -> domain",
-            "ui/screens/filter/FilterHubScreen.kt: ui -> domain",
-            "ui/screens/history/HistoryPane.kt: ui -> domain",
-            "ui/screens/quiz/QuizScreen.kt: ui -> domain",
 
             // --- phase 5: pure routes; entries wiring moves to ui/entry ---
             "navigation/MedQBNavEntries.kt: navigation -> di",

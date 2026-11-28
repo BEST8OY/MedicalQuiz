@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration as MaterialSnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -42,8 +43,9 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEvent
 import coil3.compose.setSingletonImageLoaderFactory
 import com.medqb.app.shared.di.LocalAppGraph
-import com.medqb.app.shared.domain.SnackbarEvent
-import com.medqb.app.shared.domain.SnackbarMessage
+import com.medqb.app.shared.model.SnackbarDuration
+import com.medqb.app.shared.model.SnackbarEvent
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBNavConfig
@@ -132,7 +134,11 @@ fun App() {
                             val result = snackbarHostState.showSnackbar(
                                 message = snackbarMessage.message,
                                 actionLabel = snackbarMessage.actionLabel,
-                                duration = snackbarMessage.duration,
+                                duration = when (snackbarMessage.duration) {
+                                    SnackbarDuration.Short -> MaterialSnackbarDuration.Short
+                                    SnackbarDuration.Long -> MaterialSnackbarDuration.Long
+                                    SnackbarDuration.Indefinite -> MaterialSnackbarDuration.Indefinite
+                                },
                             )
                             if (result == SnackbarResult.ActionPerformed) {
                                 snackbarMessage.onActionPerformed()

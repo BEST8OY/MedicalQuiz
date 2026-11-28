@@ -1,6 +1,10 @@
-package com.medqb.app.shared.domain
+package com.medqb.app.shared.model
 
-import androidx.compose.material3.SnackbarDuration
+enum class SnackbarDuration {
+    Short,
+    Long,
+    Indefinite,
+}
 
 sealed interface SnackbarMessage {
     val message: String
@@ -13,4 +17,9 @@ sealed interface SnackbarMessage {
         val duration: SnackbarDuration = SnackbarDuration.Long,
         val onActionPerformed: suspend () -> Unit,
     ) : SnackbarMessage
+}
+
+sealed interface SnackbarEvent {
+    data class Show(val message: SnackbarMessage) : SnackbarEvent
+    data object Dismiss : SnackbarEvent
 }

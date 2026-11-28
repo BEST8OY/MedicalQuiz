@@ -1,11 +1,11 @@
-package com.medqb.app.shared.domain
+package com.medqb.app.shared.domain.question
 
 import com.medqb.app.shared.domain.repository.TextHighlightsRepository
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.model.TextHighlight
-import com.medqb.app.shared.viewmodel.FakeDatabaseProvider
 import com.medqb.app.shared.viewmodel.FakeMarkedQuestionsRepository
+import com.medqb.app.shared.viewmodel.FakeQuestionBankRepository
 import com.medqb.app.shared.viewmodel.FakeTextHighlightsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,13 +18,13 @@ import kotlinx.coroutines.test.runTest
 class LoadQuestionUseCaseTest {
 
     @Test
-    fun invokeWithNullDbReturnsEmptyDetails() = runTest {
+    fun invokeWithInactiveDbReturnsEmptyDetails() = runTest {
         val repo = FakeTextHighlightsRepository()
         val markedRepo = FakeMarkedQuestionsRepository()
-        val useCase = LoadQuestionUseCase(repo, markedRepo)
+        val questionBankRepo = FakeQuestionBankRepository(activeDbName = null)
+        val useCase = LoadQuestionUseCase(questionBankRepo, repo, markedRepo)
 
         val result = useCase(
-            db = null,
             dbName = "bank",
             questionId = 1L,
             isLoggingEnabled = true,
@@ -52,11 +52,10 @@ class LoadQuestionUseCaseTest {
         val markedRepo = FakeMarkedQuestionsRepository().apply {
             seedMarked("bank", 1L)
         }
-        val db = FakeDatabaseProvider("bank")
-        val useCase = LoadQuestionUseCase(repo, markedRepo)
+        val questionBankRepo = FakeQuestionBankRepository("bank")
+        val useCase = LoadQuestionUseCase(questionBankRepo, repo, markedRepo)
 
         val result = useCase(
-            db = db,
             dbName = "bank",
             questionId = 1L,
             isLoggingEnabled = true,
@@ -83,11 +82,10 @@ class LoadQuestionUseCaseTest {
         val markedRepo = FakeMarkedQuestionsRepository().apply {
             seedMarked("bank", 1L)
         }
-        val db = FakeDatabaseProvider("bank")
-        val useCase = LoadQuestionUseCase(throwingRepo, markedRepo)
+        val questionBankRepo = FakeQuestionBankRepository("bank")
+        val useCase = LoadQuestionUseCase(questionBankRepo, throwingRepo, markedRepo)
 
         val result = useCase(
-            db = db,
             dbName = "bank",
             questionId = 1L,
             isLoggingEnabled = true,
@@ -105,11 +103,10 @@ class LoadQuestionUseCaseTest {
         val throwingMarkedRepo = FakeMarkedQuestionsRepository().apply {
             failReads = true
         }
-        val db = FakeDatabaseProvider("bank")
-        val useCase = LoadQuestionUseCase(repo, throwingMarkedRepo)
+        val questionBankRepo = FakeQuestionBankRepository("bank")
+        val useCase = LoadQuestionUseCase(questionBankRepo, repo, throwingMarkedRepo)
 
         val result = useCase(
-            db = db,
             dbName = "bank",
             questionId = 1L,
             isLoggingEnabled = true,
@@ -123,11 +120,10 @@ class LoadQuestionUseCaseTest {
     fun nonExistentQuestionIdClearsPerformance() = runTest {
         val repo = FakeTextHighlightsRepository()
         val markedRepo = FakeMarkedQuestionsRepository()
-        val db = FakeDatabaseProvider("bank")
-        val useCase = LoadQuestionUseCase(repo, markedRepo)
+        val questionBankRepo = FakeQuestionBankRepository("bank")
+        val useCase = LoadQuestionUseCase(questionBankRepo, repo, markedRepo)
 
         val result = useCase(
-            db = db,
             dbName = "bank",
             questionId = 999L, // question does not exist in FakeDatabaseProvider
             isLoggingEnabled = true,
