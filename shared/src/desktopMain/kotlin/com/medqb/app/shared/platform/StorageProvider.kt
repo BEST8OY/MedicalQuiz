@@ -13,8 +13,6 @@ actual object StorageProvider {
 
     actual fun getContentDirectory(): String = baseDir
 
-    actual fun getAppStorageDirectory(): String = getContentDirectory()
-
     actual fun getMediaDirectory(): String = "${getContentDirectory()}/media"
 
     actual fun getDatabaseDirectory(): String = "${getContentDirectory()}/QBanks"

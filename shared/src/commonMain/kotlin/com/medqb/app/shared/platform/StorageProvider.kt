@@ -15,8 +15,6 @@ expect object StorageProvider {
      */
     fun getContentDirectory(): String
 
-    fun getAppStorageDirectory(): String
-
     fun getMediaDirectory(): String
 
     fun getDatabaseDirectory(): String

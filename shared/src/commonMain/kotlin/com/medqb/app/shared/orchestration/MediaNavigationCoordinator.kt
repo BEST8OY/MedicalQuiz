@@ -7,8 +7,8 @@ import com.medqb.app.shared.di.AppScope
 import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.domain.SnackbarSink
 import com.medqb.app.shared.navigation.MedQBRoutes
-import com.medqb.app.shared.ui.media.MediaType
-import com.medqb.app.shared.utils.MediaTypeUtils
+import com.medqb.app.shared.platform.MediaType
+import com.medqb.app.shared.platform.MediaTypeUtils
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope

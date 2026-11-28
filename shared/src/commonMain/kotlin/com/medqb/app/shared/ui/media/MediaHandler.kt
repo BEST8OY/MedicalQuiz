@@ -2,6 +2,7 @@ package com.medqb.app.shared.ui.media
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import com.medqb.app.shared.platform.MediaTypeUtils
 import com.medqb.app.shared.utils.HtmlUtils
 
 class MediaHandler(
@@ -64,7 +65,7 @@ class MediaHandler(
 
         // Check if it's a media file using centralized MediaTypeUtils
         val extractedName = extractedFileName(trimmed)
-        if (extractedName != null && com.medqb.app.shared.utils.MediaTypeUtils.isMediaFile(extractedName)) {
+        if (extractedName != null && MediaTypeUtils.isMediaFile(extractedName)) {
             return openMediaFromCache(extractedName, sharedElementOwnerKey)
         }
 

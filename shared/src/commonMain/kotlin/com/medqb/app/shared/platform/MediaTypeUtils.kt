@@ -1,6 +1,4 @@
-package com.medqb.app.shared.utils
-
-import com.medqb.app.shared.ui.media.MediaType
+package com.medqb.app.shared.platform
 
 /**
  * Centralized utility for media type detection.

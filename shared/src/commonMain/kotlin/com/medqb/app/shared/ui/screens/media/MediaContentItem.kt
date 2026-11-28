@@ -49,12 +49,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import com.medqb.app.shared.platform.MediaType
+import com.medqb.app.shared.platform.MediaTypeUtils
 import com.medqb.app.shared.platform.PlatformBackHandler
 import com.medqb.app.shared.ui.media.MediaAspectRatioCache
-import com.medqb.app.shared.ui.media.MediaType
 import com.medqb.app.shared.ui.media.mediaSharedElement
 import com.medqb.app.shared.ui.media.mediaSharedElementKey
-import com.medqb.app.shared.utils.MediaTypeUtils
 import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
 

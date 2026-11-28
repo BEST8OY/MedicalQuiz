@@ -1,4 +1,4 @@
-package com.medqb.app.shared.ui.media
+package com.medqb.app.shared.platform
 
 enum class MediaType {
     IMAGE,

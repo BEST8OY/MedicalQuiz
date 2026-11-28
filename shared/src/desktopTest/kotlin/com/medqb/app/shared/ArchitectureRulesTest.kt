@@ -143,8 +143,8 @@ class ArchitectureRulesTest {
          * Final target dependency table.
          *
          * `utils` is intentionally a forbidden target: it is a legacy grab-bag that
-         * must dissolve by phase 6b (`HtmlUtils` -> richtext parser, `Resource` ->
-         * model, `MediaTypeUtils` -> platform).
+         * must dissolve by phase 6b. Phase 1 moved `MediaTypeUtils` to `platform`;
+         * only `HtmlUtils` (-> richtext parser) and `Resource` (-> model) remain.
          *
          * `navigation` may not import `ui`: `MedQBNavEntries.kt` (route -> composable
          * wiring) moves to `ui/entry` in phase 5, leaving `navigation` as pure routes.
@@ -164,6 +164,7 @@ class ArchitectureRulesTest {
 
         /**
          * Phase 0 baseline: 83 file-layer edges that predate the rules.
+         * Phase 1 removed 4 (MediaType/MediaTypeUtils relocation): 79 remain.
          *
          * Each group names the phase that removes it. Do not add entries without a
          * phase reference; the stale-entry test will force their removal.
@@ -204,8 +205,6 @@ class ArchitectureRulesTest {
             "orchestration/AppStartupCoordinator.kt: orchestration -> di",
             "orchestration/AppWorkflowCoordinator.kt: orchestration -> di",
             "orchestration/MediaNavigationCoordinator.kt: orchestration -> di",
-            "orchestration/MediaNavigationCoordinator.kt: orchestration -> ui",
-            "orchestration/MediaNavigationCoordinator.kt: orchestration -> utils",
 
             // --- phase 4: split ViewModels, move ui/state to viewmodel/state ---
             "viewmodel/FilterHubViewModel.kt: viewmodel -> data",
@@ -259,12 +258,8 @@ class ArchitectureRulesTest {
             "ui/media/MediaHandler.kt: ui -> utils",
             "ui/media/MediaImageSurface.kt: ui -> utils",
             "ui/richtext/RichTextMedia.kt: ui -> utils",
-            "ui/screens/media/MediaContentItem.kt: ui -> utils",
             "ui/screens/quiz/QuizScreen.kt: ui -> utils",
             "ui/state/FilterUiState.kt: ui -> utils",
-
-            // --- phase 6b: dissolve utils (HtmlUtils -> parser, MediaTypeUtils -> platform) ---
-            "utils/MediaTypeUtils.kt: utils -> ui",
         )
     }
 }
