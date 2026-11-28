@@ -67,7 +67,7 @@ class FilterHubViewModelTest {
             savedStateHandle = savedStateHandle,
             historyCoordinator = AppHistoryCoordinator(
                 sessionRepository = sessionRepository,
-                localContentRepository = LocalContentRepository(),
+                localContentRepository = LocalContentRepository(StandardTestDispatcher(scheduler)),
                 activeDatabaseHolder = holder,
             ),
             sessionRepository = sessionRepository,

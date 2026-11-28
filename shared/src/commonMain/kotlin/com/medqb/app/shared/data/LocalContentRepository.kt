@@ -6,15 +6,18 @@ import com.medqb.app.shared.platform.StorageProvider
 import com.medqb.app.shared.utils.HtmlUtils
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 @Inject
 @SingleIn(AppScope::class)
-class LocalContentRepository {
+class LocalContentRepository(
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
 
-    suspend fun listDatabases(): List<String> = withContext(Dispatchers.IO) {
+    suspend fun listDatabases(): List<String> = withContext(ioDispatcher) {
         FileSystemHelper.listDatabases()
     }
 
@@ -29,7 +32,7 @@ class LocalContentRepository {
     fun mediaFilePath(fileName: String): String =
         safeMediaFilePath(fileName).orEmpty()
 
-    suspend fun loadHtmlDocument(fileName: String): HtmlDocumentResult = withContext(Dispatchers.IO) {
+    suspend fun loadHtmlDocument(fileName: String): HtmlDocumentResult = withContext(ioDispatcher) {
         val path = safeMediaFilePath(fileName)
         if (path == null || !FileSystemHelper.exists(path)) {
             return@withContext HtmlDocumentResult(
@@ -45,12 +48,12 @@ class LocalContentRepository {
         )
     }
 
-    suspend fun mediaFileExists(fileName: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun mediaFileExists(fileName: String): Boolean = withContext(ioDispatcher) {
         val path = safeMediaFilePath(fileName) ?: return@withContext false
         FileSystemHelper.exists(path)
     }
 
-    suspend fun resolveOverlayPaths(mediaFiles: List<String>): Map<String, String?> = withContext(Dispatchers.IO) {
+    suspend fun resolveOverlayPaths(mediaFiles: List<String>): Map<String, String?> = withContext(ioDispatcher) {
         mediaFiles.associateWith { fileName ->
             if (!fileName.startsWith("big_", ignoreCase = true) || fileName.endsWith(".svg", ignoreCase = true)) {
                 return@associateWith null
@@ -72,7 +75,7 @@ class LocalContentRepository {
         data object CopyFailed : SaveMediaResult()
     }
 
-    suspend fun saveMediaFile(fileName: String): SaveMediaResult = withContext(Dispatchers.IO + NonCancellable) {
+    suspend fun saveMediaFile(fileName: String): SaveMediaResult = withContext(ioDispatcher + NonCancellable) {
         val sourcePath = safeMediaFilePath(fileName) ?: return@withContext SaveMediaResult.InvalidFileName
         val saveDir = StorageProvider.getSavedMediaDirectory()
         val sanitizedName = fileName.substringAfterLast("/").substringAfterLast("\\").trim()
