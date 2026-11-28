@@ -6,9 +6,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.canonicalizeDbName
 import com.medqb.app.shared.di.AppGraph
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.orchestration.AppWorkflowHandle
@@ -33,7 +33,7 @@ fun FilterEntry(
         navigator.navigateTo(MedQBRoutes.Quiz())
     }
 
-    val onHistorySelected = rememberDropUnlessResumed<QuizSessionRepository.QuizSession> { entry ->
+    val onHistorySelected = rememberDropUnlessResumed<QuizSession> { entry ->
         if (filterVM.isRestoringHistory.value) return@rememberDropUnlessResumed
         graph.snackbarDispatcher.tryDismiss()
         filterVM.restoreHistoryEntry(

@@ -19,7 +19,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
-import com.medqb.app.shared.data.models.TextHighlight
+import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.ui.richtext.RichTextTooltipContent
 
 @Immutable

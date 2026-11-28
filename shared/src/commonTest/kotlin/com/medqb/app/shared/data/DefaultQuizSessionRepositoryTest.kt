@@ -2,22 +2,23 @@ package com.medqb.app.shared.data
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.data.local.UserDatabaseConstructor
-import com.medqb.app.shared.data.models.SubmissionMode
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.viewmodel.FakeUserDataManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 class DefaultQuizSessionRepositoryTest {
 
@@ -30,7 +31,7 @@ class DefaultQuizSessionRepositoryTest {
     fun appendAndListHistory() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultQuizSessionRepository(FakeUserDataManager(db))
+            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
 
             val sessionId = repository.appendToHistory(
                 databaseName = "cardiology.db",
@@ -72,7 +73,7 @@ class DefaultQuizSessionRepositoryTest {
     fun appendToHistoryWithBlankDatabaseNameReturnsEmptyString() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultQuizSessionRepository(FakeUserDataManager(db))
+            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
 
             val result = repository.appendToHistory(
                 databaseName = "",
@@ -100,7 +101,7 @@ class DefaultQuizSessionRepositoryTest {
     fun renameHistoryEntryUpdatesName() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultQuizSessionRepository(FakeUserDataManager(db))
+            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
 
             repository.appendToHistory(
                 databaseName = "cardiology.db",
@@ -131,7 +132,7 @@ class DefaultQuizSessionRepositoryTest {
     fun deleteHistoryEntriesRemovesSpecifiedSessions() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultQuizSessionRepository(FakeUserDataManager(db))
+            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
 
             repository.appendToHistory(
                 databaseName = "cardiology.db",
@@ -179,7 +180,7 @@ class DefaultQuizSessionRepositoryTest {
     fun canonicalizesDbNameCaseInsensitivelyAndPersistsCurrentQuestionId() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultQuizSessionRepository(FakeUserDataManager(db))
+            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
             val sessionId = repository.appendToHistory(
                 databaseName = "  Cardiology.DB  ",
                 selectedSubjectIds = setOf(3L, 1L),
@@ -205,10 +206,10 @@ class DefaultQuizSessionRepositoryTest {
     fun restoreDeletedHistoryEntryValidatesAndSortsIds() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultQuizSessionRepository(FakeUserDataManager(db))
+            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
 
             repository.restoreDeletedHistoryEntry(
-                QuizSessionRepository.QuizSession(
+                QuizSession(
                     id = "",
                     databaseName = "cardio",
                     selectedSubjectIds = listOf(1L),
@@ -218,7 +219,7 @@ class DefaultQuizSessionRepositoryTest {
                 )
             )
             repository.restoreDeletedHistoryEntry(
-                QuizSessionRepository.QuizSession(
+                QuizSession(
                     id = "s-blank-db",
                     databaseName = "   ",
                     selectedSubjectIds = listOf(1L),
@@ -230,7 +231,7 @@ class DefaultQuizSessionRepositoryTest {
             assertTrue(repository.listHistory().isEmpty())
 
             repository.restoreDeletedHistoryEntry(
-                QuizSessionRepository.QuizSession(
+                QuizSession(
                     id = "s-valid",
                     databaseName = "  Cardio.DB ",
                     selectedSubjectIds = listOf(5L, 2L, 5L),
@@ -294,7 +295,7 @@ class DefaultQuizSessionRepositoryTest {
         }
 
         try {
-            val repository = DefaultQuizSessionRepository(manager)
+            val repository = QuizSessionRepositoryImpl(manager)
             withContext(Dispatchers.Default) {
                 repository.appendToHistory(
                     databaseName = "bank",
@@ -340,7 +341,7 @@ class DefaultQuizSessionRepositoryTest {
     fun enqueueHistoryUpdateCoalescesAndFlushesOnRepositoryScope() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultQuizSessionRepository(FakeUserDataManager(db))
+            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
             repository.enqueueHistoryUpdate(
                 databaseName = "cardiology",
                 selectedSubjectIds = setOf(1L),
@@ -376,7 +377,7 @@ class DefaultQuizSessionRepositoryTest {
     fun deleteAndRenameFlushPendingEnqueuedUpdatesWithoutResurrection() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultQuizSessionRepository(FakeUserDataManager(db))
+            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
             repository.enqueueHistoryUpdate(
                 databaseName = "cardiology",
                 selectedSubjectIds = setOf(1L),
@@ -440,7 +441,7 @@ class DefaultQuizSessionRepositoryTest {
     fun deleteHistoryEntriesChunksMoreThanSqliteVariableLimit() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultQuizSessionRepository(FakeUserDataManager(db))
+            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
             val ids = (1..1200).map { "sess-$it" }.toSet()
             ids.forEach { id ->
                 repository.appendToHistory(

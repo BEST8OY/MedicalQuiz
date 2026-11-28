@@ -1,15 +1,15 @@
 package com.medqb.app.shared.domain
 
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.QuestionStatus
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.database.StatusScope
-import com.medqb.app.shared.data.models.System
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
+import com.medqb.app.shared.model.System
 import com.medqb.app.shared.viewmodel.FakeDatabaseProvider
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class ApplyFiltersUseCaseTest {
 

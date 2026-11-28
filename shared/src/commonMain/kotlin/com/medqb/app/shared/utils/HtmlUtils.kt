@@ -1,8 +1,8 @@
 package com.medqb.app.shared.utils
 
 import com.medqb.app.shared.platform.FileSystemHelper
-import com.mohamedrejeb.ksoup.html.parser.KsoupHtmlParser
 import com.mohamedrejeb.ksoup.html.parser.KsoupHtmlHandler
+import com.mohamedrejeb.ksoup.html.parser.KsoupHtmlParser
 
 object HtmlUtils {
     private const val MEDIA_URI_PREFIX = "file:///media/"
@@ -138,7 +138,7 @@ object HtmlUtils {
         }
     }
 
-    fun collectMediaFiles(question: com.medqb.app.shared.data.models.Question): List<String> {
+    fun collectMediaFiles(question: com.medqb.app.shared.model.Question): List<String> {
         val media = mutableSetOf<String>()
 
         // DB field references

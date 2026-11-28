@@ -53,7 +53,7 @@
 # ==================== APP SPECIFIC ====================
 
 # Keep serializable data models (needed for kotlinx.serialization reflection/descriptor access)
--keepclassmembers @kotlinx.serialization.Serializable class com.medqb.app.shared.data.models.** {
+-keepclassmembers @kotlinx.serialization.Serializable class com.medqb.app.shared.model.** {
     <fields>;
     <init>(...);
 }

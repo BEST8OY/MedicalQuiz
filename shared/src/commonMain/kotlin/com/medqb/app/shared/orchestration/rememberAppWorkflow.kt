@@ -7,8 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.StatusFilter
 
 @Composable
 fun rememberAppWorkflow(

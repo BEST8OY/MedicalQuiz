@@ -8,8 +8,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
-import com.medqb.app.shared.data.models.Subject
-import com.medqb.app.shared.utils.Resource
+import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.Subject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

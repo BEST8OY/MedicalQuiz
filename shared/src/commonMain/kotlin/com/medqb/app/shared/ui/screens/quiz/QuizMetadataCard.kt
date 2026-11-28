@@ -22,9 +22,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.medqb.app.shared.model.Question
+import com.medqb.app.shared.model.QuestionPerformance
 import kotlin.math.roundToInt
-import com.medqb.app.shared.data.database.QuestionPerformance
-import com.medqb.app.shared.data.models.Question
 
 internal sealed interface MetadataSection {
     data class Chips(val label: String, val values: List<String>) : MetadataSection

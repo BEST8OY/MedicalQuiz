@@ -1,4 +1,4 @@
-package com.medqb.app.shared.data.database
+package com.medqb.app.shared.model
 
 /**
  * Question attempt statuses corresponding to session selection criteria:

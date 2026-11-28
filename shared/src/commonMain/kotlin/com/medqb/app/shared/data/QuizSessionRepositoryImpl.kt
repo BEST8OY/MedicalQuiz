@@ -1,13 +1,14 @@
 package com.medqb.app.shared.data
 
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
 import com.medqb.app.shared.data.local.entity.QuizHistoryEntity
-import com.medqb.app.shared.data.models.SubmissionMode
-import com.medqb.app.shared.di.AppScope
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.Logger
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -27,15 +28,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Clock
 
 /**
  * Room-backed [QuizSessionRepository] over the shared user database.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@Inject
-@SingleIn(AppScope::class)
-class DefaultQuizSessionRepository(
+class QuizSessionRepositoryImpl(
     private val userDataManager: UserDataManager,
 ) : QuizSessionRepository {
     // Process-scoped: intentionally not cancelled — survives config changes and screen pops
@@ -129,7 +127,7 @@ class DefaultQuizSessionRepository(
         }
     }
 
-    override val historyEntries: StateFlow<List<QuizSessionRepository.QuizSession>> =
+    override val historyEntries: StateFlow<List<QuizSession>> =
         userDataManager.dbState
             .flatMapLatest { state ->
                 when (state) {
@@ -191,7 +189,7 @@ class DefaultQuizSessionRepository(
         ack.await()
     }
 
-    override suspend fun listHistory(): List<QuizSessionRepository.QuizSession> =
+    override suspend fun listHistory(): List<QuizSession> =
         withContext(Dispatchers.IO) {
             flushPendingHistoryWrites()
             userDataManager.sessionHistoryDao().listHistoryOnce().map { it.toQuizSession() }
@@ -267,7 +265,7 @@ class DefaultQuizSessionRepository(
         userDataManager.sessionHistoryDao().renameHistory(entryId, trimmedName)
     }
 
-    override suspend fun restoreDeletedHistoryEntry(entry: QuizSessionRepository.QuizSession) {
+    override suspend fun restoreDeletedHistoryEntry(entry: QuizSession) {
         val canonicalDbName = canonicalizeDbName(entry.databaseName)
         if (entry.id.isBlank() || canonicalDbName.isBlank()) {
             Logger.e("QuizSession", "Cannot restore deleted history entry: id or databaseName is blank")
@@ -279,14 +277,14 @@ class DefaultQuizSessionRepository(
         }
     }
 
-    override suspend fun restoreHistoryEntry(entryId: String): QuizSessionRepository.QuizSession? =
+    override suspend fun restoreHistoryEntry(entryId: String): QuizSession? =
         withContext(Dispatchers.IO) {
             flushPendingHistoryWrites()
             userDataManager.sessionHistoryDao().getHistory(entryId)?.toQuizSession()
         }
 }
 
-private fun QuizSessionRepository.QuizSession.toEntity() = QuizHistoryEntity(
+private fun QuizSession.toEntity() = QuizHistoryEntity(
     sessionId = id,
     databaseName = canonicalizeDbName(databaseName),
     entryName = entryName,
@@ -307,7 +305,7 @@ private fun String.parseIdList(): List<Long> =
     if (isBlank()) emptyList()
     else split(",").mapNotNull { it.trim().trim('[', ']', ' ').toLongOrNull() }
 
-private fun QuizHistoryEntity.toQuizSession() = QuizSessionRepository.QuizSession(
+private fun QuizHistoryEntity.toQuizSession() = QuizSession(
     id = sessionId,
     databaseName = canonicalizeDbName(databaseName),
     entryName = entryName,

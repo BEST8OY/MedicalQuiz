@@ -1,19 +1,19 @@
 package com.medqb.app.shared.domain
 
-import com.medqb.app.shared.data.TextHighlightsRepository
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
-import com.medqb.app.shared.data.models.TextHighlight
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.viewmodel.FakeDatabaseProvider
 import com.medqb.app.shared.viewmodel.FakeMarkedQuestionsRepository
 import com.medqb.app.shared.viewmodel.FakeTextHighlightsRepository
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class LoadQuestionUseCaseTest {
 

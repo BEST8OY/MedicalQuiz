@@ -1,8 +1,8 @@
 package com.medqb.app.shared.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.medqb.app.shared.data.SettingsRepository
-import com.medqb.app.shared.data.models.SubmissionMode
+import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.model.SubmissionMode
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.StateFlow
 

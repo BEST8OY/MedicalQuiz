@@ -26,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.database.DifficultyTier
+import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.ui.dialogs.components.BottomSheetActions
 import com.medqb.app.shared.ui.dialogs.components.BottomSheetHeader
 import com.medqb.app.shared.ui.dialogs.components.FilterModalBottomSheet

@@ -60,13 +60,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.models.Subject
-import com.medqb.app.shared.data.models.System
+import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.Subject
+import com.medqb.app.shared.model.System
 import com.medqb.app.shared.ui.dialogs.components.BottomSheetActions
 import com.medqb.app.shared.ui.dialogs.components.BottomSheetHeader
 import com.medqb.app.shared.ui.dialogs.components.FilterModalBottomSheet
 import com.medqb.app.shared.ui.state.LongSetSaver
-import com.medqb.app.shared.utils.Resource
 
 enum class ItemFilterState {
     NEUTRAL,

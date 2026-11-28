@@ -13,7 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.MediaDescription
+import com.medqb.app.shared.model.MediaDescription
 import com.medqb.app.shared.ui.dialogs.components.MedQBModalBottomSheet
 import com.medqb.app.shared.ui.richtext.RichText
 import com.medqb.app.shared.ui.richtext.RichTextScaleProvider

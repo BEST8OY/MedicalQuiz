@@ -42,9 +42,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
-import com.medqb.app.shared.data.models.Answer
-import kotlin.math.min
+import com.medqb.app.shared.model.Answer
 import com.medqb.app.shared.ui.richtext.RichText
+import kotlin.math.min
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

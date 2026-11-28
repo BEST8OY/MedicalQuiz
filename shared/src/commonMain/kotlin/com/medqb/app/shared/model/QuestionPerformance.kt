@@ -1,4 +1,4 @@
-package com.medqb.app.shared.data.database
+package com.medqb.app.shared.model
 
 data class QuestionPerformance(
     val qid: Long,

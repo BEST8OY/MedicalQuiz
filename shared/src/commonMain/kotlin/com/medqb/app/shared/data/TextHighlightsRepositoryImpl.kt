@@ -2,15 +2,14 @@ package com.medqb.app.shared.data
 
 import com.medqb.app.shared.data.local.entity.TextHighlightEntity
 import com.medqb.app.shared.data.local.entity.toDomain
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
-import com.medqb.app.shared.data.models.TextHighlight
-import com.medqb.app.shared.di.AppScope
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.TextHighlight
+import com.medqb.app.shared.model.canonicalizeDbName
+import kotlin.time.Clock
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Clock
 
 /**
  * Room-backed [TextHighlightsRepository].
@@ -25,9 +24,7 @@ import kotlin.time.Clock
  * inside the same critical section as the write, the last result a caller receives is
  * always the freshest one.
  */
-@Inject
-@SingleIn(AppScope::class)
-class DefaultTextHighlightsRepository(
+class TextHighlightsRepositoryImpl(
     private val userDataManager: UserDataManager,
 ) : TextHighlightsRepository {
 

@@ -1,10 +1,10 @@
 package com.medqb.app.shared.ui.state
 
-import com.medqb.app.shared.data.database.QuestionPerformance
-import com.medqb.app.shared.data.models.Answer
-import com.medqb.app.shared.data.models.Question
-import com.medqb.app.shared.data.models.SubmissionMode
-import com.medqb.app.shared.data.models.TextHighlight
+import com.medqb.app.shared.model.Answer
+import com.medqb.app.shared.model.Question
+import com.medqb.app.shared.model.QuestionPerformance
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.TextHighlight
 
 /**
  * UI State for the active Quiz session.

@@ -5,9 +5,9 @@ import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
-import com.medqb.app.shared.data.models.TextHighlight
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.TextHighlight
 
 @Entity(
     tableName = "text_highlights",

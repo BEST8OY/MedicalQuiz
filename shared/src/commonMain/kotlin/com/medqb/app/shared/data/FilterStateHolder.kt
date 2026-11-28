@@ -1,11 +1,8 @@
 package com.medqb.app.shared.data
 
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.models.QuestionFilter
-import com.medqb.app.shared.di.AppScope
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionFilter
+import com.medqb.app.shared.model.StatusFilter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,8 +12,6 @@ import kotlinx.coroutines.flow.update
  * Shared filter state holder scoped to the app graph.
  * Holds active query filter selections as a single atomic [QuestionFilter].
  */
-@Inject
-@SingleIn(AppScope::class)
 class FilterStateHolder {
     private val _filter = MutableStateFlow(QuestionFilter.EMPTY)
     val filter: StateFlow<QuestionFilter> = _filter.asStateFlow()

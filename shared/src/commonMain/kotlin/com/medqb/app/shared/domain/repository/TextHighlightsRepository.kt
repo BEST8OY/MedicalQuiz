@@ -1,8 +1,8 @@
-package com.medqb.app.shared.data
+package com.medqb.app.shared.domain.repository
 
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
-import com.medqb.app.shared.data.models.TextHighlight
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.TextHighlight
 
 /**
  * Persistence gateway for text highlights, scoped explicitly by `(dbName, questionId)`.

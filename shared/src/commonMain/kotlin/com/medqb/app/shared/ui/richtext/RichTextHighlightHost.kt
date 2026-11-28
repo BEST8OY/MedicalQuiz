@@ -44,9 +44,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.TextHighlight
 import com.medqb.app.shared.domain.SnackbarMessage
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.platform.PlatformBackHandler
 import com.medqb.app.shared.platform.TextIntentLauncher
 import com.medqb.app.shared.platform.setPlainText

@@ -24,9 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.models.SubmissionMode
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.adaptive.WidthSizeClass
 import com.medqb.app.shared.ui.components.ContentMaxWidth

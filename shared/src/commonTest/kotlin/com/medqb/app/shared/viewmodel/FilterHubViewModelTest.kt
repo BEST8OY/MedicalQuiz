@@ -3,13 +3,25 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.LocalContentRepository
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.QuestionStatus
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.database.StatusScope
+import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.domain.ApplyFiltersUseCase
+import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
+import com.medqb.app.shared.model.Subject
+import com.medqb.app.shared.model.System
 import com.medqb.app.shared.orchestration.AppHistoryCoordinator
+import com.medqb.app.shared.ui.dialogs.ItemFilterState
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,16 +32,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import com.medqb.app.shared.data.models.Subject
-import com.medqb.app.shared.data.models.System
-import com.medqb.app.shared.utils.Resource
-import com.medqb.app.shared.ui.dialogs.ItemFilterState
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FilterHubViewModelTest {
@@ -67,7 +69,7 @@ class FilterHubViewModelTest {
             savedStateHandle = savedStateHandle,
             historyCoordinator = AppHistoryCoordinator(
                 sessionRepository = sessionRepository,
-                localContentRepository = LocalContentRepository(StandardTestDispatcher(scheduler)),
+                localContentRepository = LocalContentRepositoryImpl(StandardTestDispatcher(scheduler)),
                 activeDatabaseHolder = holder,
             ),
             sessionRepository = sessionRepository,
@@ -706,7 +708,7 @@ class FilterHubViewModelTest {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val holder = ActiveDatabaseHolder()
         val vm = createViewModel(FakeDatabaseProvider(), holder)
-        val entry = com.medqb.app.shared.data.QuizSessionRepository.QuizSession(
+        val entry = com.medqb.app.shared.model.QuizSession(
             id = "s1",
             databaseName = "bank",
             selectedSubjectIds = emptyList(),

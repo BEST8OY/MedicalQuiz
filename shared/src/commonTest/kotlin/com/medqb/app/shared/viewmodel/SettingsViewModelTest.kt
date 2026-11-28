@@ -63,13 +63,13 @@ class SettingsViewModelTest {
 
     @Test
     fun submissionModeReflectsStoredValueAndUpdates() {
-        val fakeRepo = FakeSettingsRepository(submissionMode = com.medqb.app.shared.data.models.SubmissionMode.INSTANT)
+        val fakeRepo = FakeSettingsRepository(submissionMode = com.medqb.app.shared.model.SubmissionMode.INSTANT)
         val viewModel = SettingsViewModel(fakeRepo)
 
-        assertEquals(com.medqb.app.shared.data.models.SubmissionMode.INSTANT, viewModel.submissionMode.value)
+        assertEquals(com.medqb.app.shared.model.SubmissionMode.INSTANT, viewModel.submissionMode.value)
 
-        viewModel.setSubmissionMode(com.medqb.app.shared.data.models.SubmissionMode.MANUAL)
-        assertEquals(com.medqb.app.shared.data.models.SubmissionMode.MANUAL, viewModel.submissionMode.value)
-        assertEquals(com.medqb.app.shared.data.models.SubmissionMode.MANUAL, fakeRepo.submissionMode.value)
+        viewModel.setSubmissionMode(com.medqb.app.shared.model.SubmissionMode.MANUAL)
+        assertEquals(com.medqb.app.shared.model.SubmissionMode.MANUAL, viewModel.submissionMode.value)
+        assertEquals(com.medqb.app.shared.model.SubmissionMode.MANUAL, fakeRepo.submissionMode.value)
     }
 }

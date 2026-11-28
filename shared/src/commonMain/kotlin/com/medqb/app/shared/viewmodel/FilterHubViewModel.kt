@@ -5,23 +5,24 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.MarkedQuestionsRepository
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.SettingsRepository
 import com.medqb.app.shared.data.database.DatabaseProvider
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.QuestionStatus
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.models.QuestionFilter
-import com.medqb.app.shared.data.models.SubmissionMode
 import com.medqb.app.shared.domain.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.domain.SnackbarSink
+import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionFilter
+import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.orchestration.AppHistoryCoordinator
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.ui.screens.filter.FilterPane
 import com.medqb.app.shared.ui.state.FilterUiState
-import com.medqb.app.shared.utils.Resource
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -528,14 +529,14 @@ class FilterHubViewModel(
         }
     }
 
-    fun undoHistoryEntries(entries: List<QuizSessionRepository.QuizSession>) {
+    fun undoHistoryEntries(entries: List<QuizSession>) {
         viewModelScope.launch {
             entries.forEach { sessionRepository.restoreDeletedHistoryEntry(it) }
         }
     }
 
     fun restoreHistoryEntry(
-        entry: QuizSessionRepository.QuizSession,
+        entry: QuizSession,
         onSuccess: suspend (String) -> Unit,
         onFailure: suspend () -> Unit
     ) {
@@ -560,7 +561,7 @@ class FilterHubViewModel(
     }
 
     fun copyQuestionIdsForHistoryEntries(
-        entries: List<QuizSessionRepository.QuizSession>,
+        entries: List<QuizSession>,
         onCopied: (String) -> Unit,
     ) {
         viewModelScope.launch {

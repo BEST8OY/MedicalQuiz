@@ -1,9 +1,10 @@
 package com.medqb.app.shared.orchestration
 
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.LocalContentRepository
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.canonicalizeDbName
+import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.canonicalizeDbName
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,7 +16,7 @@ class AppHistoryCoordinator(
     private val activeDatabaseHolder: ActiveDatabaseHolder,
 ) {
     suspend fun restoreHistoryEntry(
-        entry: QuizSessionRepository.QuizSession,
+        entry: QuizSession,
     ): String? {
         val canonicalEntryDb = canonicalizeDbName(entry.databaseName)
         val availableDatabases = localContentRepository.listDatabases()
@@ -40,7 +41,7 @@ class AppHistoryCoordinator(
     }
 
     suspend fun getQuestionIdsForHistoryEntries(
-        entries: List<QuizSessionRepository.QuizSession>,
+        entries: List<QuizSession>,
     ): String = withContext(Dispatchers.IO) {
         // One atomic snapshot — the connection and its name always agree.
         val active = activeDatabaseHolder.activeDatabase.value

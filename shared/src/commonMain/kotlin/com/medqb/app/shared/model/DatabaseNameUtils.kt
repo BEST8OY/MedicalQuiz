@@ -1,4 +1,4 @@
-package com.medqb.app.shared.data
+package com.medqb.app.shared.model
 
 /**
  * Normalizes a database name or filename by trimming whitespace and stripping a

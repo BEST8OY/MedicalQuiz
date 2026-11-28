@@ -1,8 +1,8 @@
 package com.medqb.app.shared.data.dao
 
 import androidx.sqlite.SQLiteConnection
-import com.medqb.app.shared.data.models.Subject
-import com.medqb.app.shared.data.models.System
+import com.medqb.app.shared.model.Subject
+import com.medqb.app.shared.model.System
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

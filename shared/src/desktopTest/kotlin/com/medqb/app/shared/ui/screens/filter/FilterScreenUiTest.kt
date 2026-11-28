@@ -11,11 +11,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.QuestionStatus
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.database.StatusScope
-import com.medqb.app.shared.data.models.SubmissionMode
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
+import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals

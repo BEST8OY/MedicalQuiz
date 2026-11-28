@@ -1,6 +1,4 @@
-package com.medqb.app.shared.data.models
-
-import com.medqb.app.shared.data.database.DifficultyTier
+package com.medqb.app.shared.model
 
 data class Question(
     val id: Long,

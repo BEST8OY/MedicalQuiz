@@ -3,14 +3,26 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.QuestionPerformance
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
-import com.medqb.app.shared.data.models.SubmissionMode
-import com.medqb.app.shared.data.models.TextHighlight
 import com.medqb.app.shared.domain.LoadQuestionUseCase
 import com.medqb.app.shared.domain.SnackbarMessage
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.QuestionPerformance
+import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.TextHighlight
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,14 +34,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class QuizViewModelTest {
@@ -1001,9 +1005,9 @@ class QuizViewModelTest {
             updateSubjectIds(setOf(14L))
             updateExcludedSubjectIds(setOf(21L))
             updateStatusFilter(
-                com.medqb.app.shared.data.database.StatusFilter(
-                    statuses = setOf(com.medqb.app.shared.data.database.QuestionStatus.NOT_YET_ANSWERED),
-                    scope = com.medqb.app.shared.data.database.StatusScope.ALL_ATTEMPTS,
+                com.medqb.app.shared.model.StatusFilter(
+                    statuses = setOf(com.medqb.app.shared.model.QuestionStatus.NOT_YET_ANSWERED),
+                    scope = com.medqb.app.shared.model.StatusScope.ALL_ATTEMPTS,
                 )
             )
             updateDifficultyTiers(setOf(DifficultyTier.EASY))
@@ -1321,12 +1325,12 @@ class QuizViewModelTest {
         }
         val holder = ActiveDatabaseHolder()
         val sessionRepo = FakeQuizSessionRepository().apply {
-            restorableEntries["sess-repo-restore"] = com.medqb.app.shared.data.QuizSessionRepository.QuizSession(
+            restorableEntries["sess-repo-restore"] = com.medqb.app.shared.model.QuizSession(
                 id = "sess-repo-restore",
                 databaseName = "bank",
                 selectedSubjectIds = listOf(77L),
                 selectedSystemIds = emptyList(),
-                statusFilter = com.medqb.app.shared.data.database.StatusFilter.ALL,
+                statusFilter = com.medqb.app.shared.model.StatusFilter.ALL,
                 currentQuestionIndex = 0,
                 currentQuestionId = 2L,
             )
@@ -1509,12 +1513,12 @@ class QuizViewModelTest {
         }
         val holder = ActiveDatabaseHolder()
         val sessionRepo = FakeQuizSessionRepository().apply {
-            restorableEntries["sess-retry"] = com.medqb.app.shared.data.QuizSessionRepository.QuizSession(
+            restorableEntries["sess-retry"] = com.medqb.app.shared.model.QuizSession(
                 id = "sess-retry",
                 databaseName = "bank",
                 selectedSubjectIds = listOf(55L),
                 selectedSystemIds = emptyList(),
-                statusFilter = com.medqb.app.shared.data.database.StatusFilter.ALL,
+                statusFilter = com.medqb.app.shared.model.StatusFilter.ALL,
                 currentQuestionIndex = 1,
                 currentQuestionId = 2L,
             )

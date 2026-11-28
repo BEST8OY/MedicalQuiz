@@ -1,7 +1,4 @@
-package com.medqb.app.shared.data.models
-
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
+package com.medqb.app.shared.model
 
 /**
  * Value object representing all active question filter criteria.

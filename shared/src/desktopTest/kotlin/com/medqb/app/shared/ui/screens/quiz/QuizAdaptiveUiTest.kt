@@ -11,8 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.models.Answer
-import com.medqb.app.shared.data.models.Question
+import com.medqb.app.shared.model.Answer
+import com.medqb.app.shared.model.Question
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.media.MediaHandler
 import com.medqb.app.shared.ui.state.QuizUiState

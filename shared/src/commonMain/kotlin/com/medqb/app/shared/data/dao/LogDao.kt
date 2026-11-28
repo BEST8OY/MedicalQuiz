@@ -1,10 +1,10 @@
 package com.medqb.app.shared.data.dao
 
 import com.medqb.app.shared.data.UserDataManager
-import com.medqb.app.shared.data.canonicalizeDbName
 import com.medqb.app.shared.data.local.entity.LogEntity
 import com.medqb.app.shared.data.local.entity.QuizSessionEntity
 import com.medqb.app.shared.data.local.entity.SessionLogLinkEntity
+import com.medqb.app.shared.model.canonicalizeDbName
 import kotlin.time.Clock
 
 /**

@@ -1,9 +1,9 @@
 package com.medqb.app.shared.data
 
 import com.medqb.app.shared.data.local.entity.MarkedQuestionEntity
-import com.medqb.app.shared.di.AppScope
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
+import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.model.canonicalizeDbName
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -11,11 +11,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Clock
 
-@Inject
-@SingleIn(AppScope::class)
-class DefaultMarkedQuestionsRepository(
+class MarkedQuestionsRepositoryImpl(
     private val userDataManager: UserDataManager,
 ) : MarkedQuestionsRepository {
 

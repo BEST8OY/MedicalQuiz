@@ -2,7 +2,7 @@ package com.medqb.app.shared.navigation
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
-import com.medqb.app.shared.data.models.SubmissionMode
+import com.medqb.app.shared.model.SubmissionMode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic

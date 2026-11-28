@@ -1,6 +1,6 @@
-package com.medqb.app.shared.data
+package com.medqb.app.shared.domain.repository
 
-import com.medqb.app.shared.data.models.SubmissionMode
+import com.medqb.app.shared.model.SubmissionMode
 import kotlinx.coroutines.flow.StateFlow
 
 /**

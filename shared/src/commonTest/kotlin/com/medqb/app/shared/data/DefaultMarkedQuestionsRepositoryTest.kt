@@ -5,12 +5,12 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.data.local.UserDatabaseConstructor
 import com.medqb.app.shared.viewmodel.FakeUserDataManager
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 
 class DefaultMarkedQuestionsRepositoryTest {
 
@@ -23,7 +23,7 @@ class DefaultMarkedQuestionsRepositoryTest {
     fun canonicalizesDatabaseNameConsistently() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultMarkedQuestionsRepository(FakeUserDataManager(db))
+            val repository = MarkedQuestionsRepositoryImpl(FakeUserDataManager(db))
 
             repository.setMarked("USMLE_Step1.db", 42L, true)
 
@@ -43,7 +43,7 @@ class DefaultMarkedQuestionsRepositoryTest {
     fun toggleMarkTogglesBetweenTrueAndFalse() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultMarkedQuestionsRepository(FakeUserDataManager(db))
+            val repository = MarkedQuestionsRepositoryImpl(FakeUserDataManager(db))
 
             assertFalse(repository.isMarked("bank", 1L))
 
@@ -67,7 +67,7 @@ class DefaultMarkedQuestionsRepositoryTest {
     fun setMarkedIsIdempotent() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultMarkedQuestionsRepository(FakeUserDataManager(db))
+            val repository = MarkedQuestionsRepositoryImpl(FakeUserDataManager(db))
 
             assertTrue(repository.setMarked("bank", 10L, true))
             assertTrue(repository.setMarked("bank", 10L, true))
@@ -85,7 +85,7 @@ class DefaultMarkedQuestionsRepositoryTest {
     fun observeMarkedQuestionIdsEmitsSetsReactively() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultMarkedQuestionsRepository(FakeUserDataManager(db))
+            val repository = MarkedQuestionsRepositoryImpl(FakeUserDataManager(db))
 
             assertEquals(emptySet(), repository.observeMarkedQuestionIds("bank").first())
 
@@ -106,7 +106,7 @@ class DefaultMarkedQuestionsRepositoryTest {
     fun clearForDatabaseIsolatesDatabases() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultMarkedQuestionsRepository(FakeUserDataManager(db))
+            val repository = MarkedQuestionsRepositoryImpl(FakeUserDataManager(db))
 
             repository.setMarked("bankA", 1L, true)
             repository.setMarked("bankB", 2L, true)

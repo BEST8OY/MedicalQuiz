@@ -1,8 +1,4 @@
-package com.medqb.app.shared.data.database
-
-import com.medqb.app.shared.data.models.Answer
-import com.medqb.app.shared.data.models.Question
-import com.medqb.app.shared.data.models.TextHighlight
+package com.medqb.app.shared.model
 
 /**
  * Fully-resolved question payload for the quiz screen.

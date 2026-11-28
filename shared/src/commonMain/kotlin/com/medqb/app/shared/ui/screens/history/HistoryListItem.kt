@@ -52,7 +52,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.QuizSessionRepository
+import com.medqb.app.shared.model.QuizSession
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Clock
@@ -64,7 +64,7 @@ import kotlinx.datetime.toLocalDateTime
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun HistoryListItem(
-    entry: QuizSessionRepository.QuizSession,
+    entry: QuizSession,
     isSelected: Boolean,
     selectionModeEnabled: Boolean,
     onClick: () -> Unit,
@@ -390,7 +390,7 @@ private fun Modifier.drawSwipeActionPill(
     }
 }
 
-internal fun QuizSessionRepository.QuizSession.displayName(): String =
+internal fun QuizSession.displayName(): String =
     entryName.ifBlank { databaseName }
 
 internal fun relativeTimestamp(epochMillis: Long, now: Instant = Clock.System.now()): String {

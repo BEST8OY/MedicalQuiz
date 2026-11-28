@@ -1,9 +1,9 @@
 package com.medqb.app.shared.domain
 
 import com.medqb.app.shared.data.database.DatabaseProvider
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.models.QuestionFilter
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionFilter
+import com.medqb.app.shared.model.StatusFilter
 import dev.zacsweers.metro.Inject
 
 @Inject

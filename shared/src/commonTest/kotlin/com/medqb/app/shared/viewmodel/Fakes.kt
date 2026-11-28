@@ -2,30 +2,33 @@ package com.medqb.app.shared.viewmodel
 
 import androidx.room3.withWriteTransaction
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.LocalContentRepository
-import com.medqb.app.shared.data.MarkedQuestionsRepository
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.SettingsRepository
-import com.medqb.app.shared.data.TextHighlightsRepository
+import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.data.UserDataManager
-import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.data.database.DatabaseProvider
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.orchestration.AppStartupCoordinator
-import com.medqb.app.shared.orchestration.DatabaseSelectionDecision
-import com.medqb.app.shared.data.database.QuestionDetails
-import com.medqb.app.shared.data.database.QuestionPerformance
-import com.medqb.app.shared.data.models.Answer
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
-import com.medqb.app.shared.data.models.Question
-import com.medqb.app.shared.data.models.Subject
-import com.medqb.app.shared.data.models.SubmissionMode
-import com.medqb.app.shared.data.models.System
-import com.medqb.app.shared.data.models.TextHighlight
+import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.domain.SnackbarSink
+import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
+import com.medqb.app.shared.model.Answer
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.Question
+import com.medqb.app.shared.model.QuestionDetails
+import com.medqb.app.shared.model.QuestionPerformance
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.Subject
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.System
+import com.medqb.app.shared.model.TextHighlight
+import com.medqb.app.shared.model.canonicalizeDbName
+import com.medqb.app.shared.orchestration.AppStartupCoordinator
+import com.medqb.app.shared.orchestration.DatabaseSelectionDecision
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -147,7 +150,7 @@ class FakeMarkedQuestionsRepository : MarkedQuestionsRepository {
     var failWrites: Boolean = false
     var failReads: Boolean = false
 
-    private fun canonical(dbName: String) = com.medqb.app.shared.data.canonicalizeDbName(dbName)
+    private fun canonical(dbName: String) = canonicalizeDbName(dbName)
 
     fun seedMarked(dbName: String, vararg questionIds: Long) {
         val c = canonical(dbName)
@@ -209,11 +212,11 @@ class FakeMarkedQuestionsRepository : MarkedQuestionsRepository {
 }
 
 class FakeQuizSessionRepository : QuizSessionRepository {
-    override val historyEntries = MutableStateFlow<List<QuizSessionRepository.QuizSession>>(emptyList())
+    override val historyEntries = MutableStateFlow<List<QuizSession>>(emptyList())
     var nextSessionId = "session-1"
     private var generatedCounter = 0
     val appended = mutableListOf<String>()
-    val appendedCalls = mutableListOf<QuizSessionRepository.QuizSession>()
+    val appendedCalls = mutableListOf<QuizSession>()
     var appendGate: CompletableDeferred<Unit>? = null
     var lastAppendedSubjectIds: Set<Long> = emptySet()
     var lastAppendedExcludedSubjectIds: Set<Long> = emptySet()
@@ -226,13 +229,13 @@ class FakeQuizSessionRepository : QuizSessionRepository {
     var lastAppendedQuestionIndex: Int = -1
     var lastAppendedIsLoggingEnabled: Boolean = false
     var lastAppendedSubmissionMode: SubmissionMode = SubmissionMode.INSTANT
-    val restorableEntries = mutableMapOf<String, QuizSessionRepository.QuizSession>()
+    val restorableEntries = mutableMapOf<String, QuizSession>()
 
     override fun generateSessionId(databaseName: String): String {
         return if (generatedCounter++ == 0) nextSessionId else "$nextSessionId-$generatedCounter"
     }
 
-    override suspend fun listHistory() = emptyList<QuizSessionRepository.QuizSession>()
+    override suspend fun listHistory() = emptyList<QuizSession>()
 
     var enqueueScope: CoroutineScope? = null
 
@@ -271,7 +274,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
                 )
             }
         } else {
-            val canonicalDbName = com.medqb.app.shared.data.canonicalizeDbName(databaseName)
+            val canonicalDbName = canonicalizeDbName(databaseName)
             if (canonicalDbName.isBlank() || currentSessionId.isBlank()) return
             recordAppend(
                 databaseName = canonicalDbName,
@@ -353,7 +356,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
         lastAppendedQuestionIndex = currentQuestionIndex
         lastAppendedIsLoggingEnabled = isLoggingEnabled
         lastAppendedSubmissionMode = submissionMode
-        appendedCalls += QuizSessionRepository.QuizSession(
+        appendedCalls += QuizSession(
             id = resolvedId,
             databaseName = databaseName,
             entryName = entryName,
@@ -374,9 +377,9 @@ class FakeQuizSessionRepository : QuizSessionRepository {
 
     override suspend fun renameHistoryEntry(entryId: String, newName: String) = Unit
 
-    override suspend fun restoreDeletedHistoryEntry(entry: QuizSessionRepository.QuizSession) = Unit
+    override suspend fun restoreDeletedHistoryEntry(entry: QuizSession) = Unit
 
-    override suspend fun restoreHistoryEntry(entryId: String): QuizSessionRepository.QuizSession? =
+    override suspend fun restoreHistoryEntry(entryId: String): QuizSession? =
         restorableEntries[entryId]
 }
 
@@ -593,7 +596,7 @@ class FakeAppStartupCoordinator(
     var availableDatabasesResult: List<String> = listOf("Cardio.db", "Renal.db"),
     var shouldFail: Boolean = false,
 ) : AppStartupCoordinator(
-    LocalContentRepository(),
+    LocalContentRepositoryImpl(),
     ActiveDatabaseHolder(),
     FakeUserDataManager(),
 ) {

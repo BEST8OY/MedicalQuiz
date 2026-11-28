@@ -1,10 +1,8 @@
 package com.medqb.app.shared.data
 
 import com.medqb.app.shared.data.database.DatabaseProvider
-import com.medqb.app.shared.di.AppScope
+import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.Logger
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,8 +32,6 @@ data class ActiveDatabase(
 /**
  * Thread-safe holder for the active database connection and its identity.
  */
-@Inject
-@SingleIn(AppScope::class)
 class ActiveDatabaseHolder {
     data class DatabaseOpenFailure(
         val dbName: String,

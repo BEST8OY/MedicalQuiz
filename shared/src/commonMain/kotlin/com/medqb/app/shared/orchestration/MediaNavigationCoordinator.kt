@@ -1,11 +1,11 @@
 package com.medqb.app.shared.orchestration
 
-import com.medqb.app.shared.data.LocalContentRepository
-import com.medqb.app.shared.data.MediaDescription
-import com.medqb.app.shared.data.MediaDescriptionRepository
 import com.medqb.app.shared.di.AppScope
 import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.domain.SnackbarSink
+import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
+import com.medqb.app.shared.model.MediaDescription
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.platform.MediaType
 import com.medqb.app.shared.platform.MediaTypeUtils

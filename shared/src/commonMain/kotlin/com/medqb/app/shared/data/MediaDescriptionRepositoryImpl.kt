@@ -1,7 +1,10 @@
 package com.medqb.app.shared.data
 
-import com.medqb.app.shared.di.AppScope
+import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
+import com.medqb.app.shared.generated.resources.Res
+import com.medqb.app.shared.model.MediaDescription
 import com.medqb.app.shared.platform.Logger
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -12,21 +15,15 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import com.medqb.app.shared.generated.resources.Res
 import org.jetbrains.compose.resources.ExperimentalResourceApi
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
-import kotlin.concurrent.Volatile
 
-@Inject
-@SingleIn(AppScope::class)
-class MediaDescriptionRepository {
+class MediaDescriptionRepositoryImpl : MediaDescriptionRepository {
     @Volatile
     private var cachedDescriptions: Map<String, MediaDescription>? = null
     private val mutex = Mutex()
 
     @OptIn(ExperimentalResourceApi::class)
-    suspend fun load(): Map<String, MediaDescription> {
+    override suspend fun load(): Map<String, MediaDescription> {
         cachedDescriptions?.let { return it }
 
         return withContext(Dispatchers.IO) {

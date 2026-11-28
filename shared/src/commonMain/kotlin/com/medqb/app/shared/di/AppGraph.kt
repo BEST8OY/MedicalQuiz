@@ -2,21 +2,17 @@ package com.medqb.app.shared.di
 
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.DataStoreSettingsRepository
-import com.medqb.app.shared.data.DefaultMarkedQuestionsRepository
-import com.medqb.app.shared.data.DefaultQuizSessionRepository
-import com.medqb.app.shared.data.DefaultTextHighlightsRepository
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.LocalContentRepository
-import com.medqb.app.shared.data.MarkedQuestionsRepository
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.SettingsRepository
-import com.medqb.app.shared.data.TextHighlightsRepository
 import com.medqb.app.shared.data.UserDataManager
 import com.medqb.app.shared.domain.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.LoadQuestionUseCase
 import com.medqb.app.shared.domain.SnackbarDispatcher
 import com.medqb.app.shared.domain.SnackbarSink
+import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.orchestration.AppHistoryCoordinator
 import com.medqb.app.shared.orchestration.AppStartupCoordinator
@@ -55,18 +51,6 @@ interface AppGraph {
     val startupCoordinator: AppStartupCoordinator
     val workflowCoordinator: AppWorkflowCoordinator
     val mediaNavigationCoordinator: MediaNavigationCoordinator
-
-    @Binds
-    fun bindSettingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
-
-    @Binds
-    fun bindQuizSessionRepository(impl: DefaultQuizSessionRepository): QuizSessionRepository
-
-    @Binds
-    fun bindTextHighlightsRepository(impl: DefaultTextHighlightsRepository): TextHighlightsRepository
-
-    @Binds
-    fun bindMarkedQuestionsRepository(impl: DefaultMarkedQuestionsRepository): MarkedQuestionsRepository
 
     @Binds
     fun bindSnackbarSink(impl: SnackbarDispatcher): SnackbarSink

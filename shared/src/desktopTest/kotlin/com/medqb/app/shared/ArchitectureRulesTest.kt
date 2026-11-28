@@ -96,8 +96,12 @@ class ArchitectureRulesTest {
             val allowedTargets = ALLOWED_DEPENDENCIES[sourceLayer] ?: continue
             if ("*" in allowedTargets) continue
 
-            for (targetLayer in importedLayers(file)) {
-                if (targetLayer != sourceLayer && targetLayer !in allowedTargets) {
+            for (target in importedTargets(file)) {
+                val targetLayer = target.substringBefore('.')
+                val allowed = targetLayer == sourceLayer ||
+                    targetLayer in allowedTargets ||
+                    (sourceLayer == "data" && target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX))
+                if (!allowed) {
                     violations += "$relPath: $sourceLayer -> $targetLayer"
                 }
             }
@@ -105,15 +109,15 @@ class ArchitectureRulesTest {
         return violations
     }
 
-    private fun importedLayers(file: File): Set<String> {
-        val layers = linkedSetOf<String>()
+    private fun importedTargets(file: File): Set<String> {
+        val targets = linkedSetOf<String>()
         file.forEachLine { line ->
             val match = IMPORT_REGEX.find(line) ?: return@forEachLine
             val target = match.groupValues[1]
             // Filters out `com.medqb.app.shared.generated.resources.*` and root symbols.
-            if (target in ALLOWED_DEPENDENCIES) layers += target
+            if (target.substringBefore('.') in ALLOWED_DEPENDENCIES) targets += target
         }
-        return layers
+        return targets
     }
 
     private fun formatAllowlistSnippet(violations: Collection<String>): String = buildString {
@@ -137,14 +141,21 @@ class ArchitectureRulesTest {
     }
 
     private companion object {
-        val IMPORT_REGEX = Regex("""^import\s+com\.medqb\.app\.shared\.(\w+)(?:\.|\s|$)""")
+        val IMPORT_REGEX = Regex("""^import\s+com\.medqb\.app\.shared\.([\w.]+)""")
+
+        /** `data` may depend on repository interfaces, but not on domain use cases. */
+        const val DATA_DOMAIN_ALLOWED_PREFIX = "domain.repository."
 
         /**
          * Final target dependency table.
          *
          * `utils` is intentionally a forbidden target: it is a legacy grab-bag that
-         * must dissolve by phase 6b. Phase 1 moved `MediaTypeUtils` to `platform`;
-         * only `HtmlUtils` (-> richtext parser) and `Resource` (-> model) remain.
+         * must dissolve by phase 6b. Phase 1 moved `MediaTypeUtils` to `platform` and
+         * phase 2 moved `Resource` to `model`; only `HtmlUtils` remains in `utils`.
+         *
+         * `data` is additionally restricted to `domain.repository` only: it may not
+         * import `domain` use cases or `SnackbarDispatcher` (see
+         * [DATA_DOMAIN_ALLOWED_PREFIX]).
          *
          * `navigation` may not import `ui`: `MedQBNavEntries.kt` (route -> composable
          * wiring) moves to `ui/entry` in phase 5, leaving `navigation` as pure routes.
@@ -153,7 +164,7 @@ class ArchitectureRulesTest {
             "ui" to setOf("viewmodel", "model", "navigation", "platform"),
             "viewmodel" to setOf("domain", "model", "platform"),
             "domain" to setOf("data", "model", "platform"), // `data` narrowed out in phase 3
-            "data" to setOf("model", "platform"),
+            "data" to setOf("model", "platform"), // `domain.repository` allowed via prefix
             "model" to emptySet(),
             "platform" to emptySet(),
             "utils" to setOf("model", "platform"),
@@ -164,28 +175,19 @@ class ArchitectureRulesTest {
 
         /**
          * Phase 0 baseline: 83 file-layer edges that predate the rules.
-         * Phase 1 removed 4 (MediaType/MediaTypeUtils relocation): 79 remain.
+         * Phase 1 removed 4 (MediaType/MediaTypeUtils relocation): 79 remained.
+         * Phase 2 removed 43 (model kernel + repository interfaces, DI moved to
+         * DataBindings) and added 1 renamed edge: 37 remain.
          *
          * Each group names the phase that removes it. Do not add entries without a
          * phase reference; the stale-entry test will force their removal.
          */
         val ALLOWLIST: Set<String> = setOf(
-            // --- phase 2: move @SingleIn(AppScope) to the binding site in di/AppGraph ---
-            "data/ActiveDatabaseHolder.kt: data -> di",
-            "data/DataStoreSettingsRepository.kt: data -> di",
-            "data/DefaultMarkedQuestionsRepository.kt: data -> di",
-            "data/DefaultQuizSessionRepository.kt: data -> di",
-            "data/DefaultTextHighlightsRepository.kt: data -> di",
-            "data/FilterStateHolder.kt: data -> di",
-            "data/LocalContentRepository.kt: data -> di",
-            "data/MediaDescriptionRepository.kt: data -> di",
-            "data/UserDataManager.kt: data -> di",
+            // --- phase 6b: HtmlUtils moves out of utils (deferred from phase 2) ---
+            "data/LocalContentRepositoryImpl.kt: data -> utils",
+
+            // --- phase 3: move SnackbarMessage to model; ui stops reading SnackbarSink ---
             "domain/SnackbarDispatcher.kt: domain -> di",
-
-            // --- phase 2: model kernel (Resource, HtmlUtils call sites) ---
-            "data/LocalContentRepository.kt: data -> utils",
-
-            // --- phase 3: move SnackbarMessage to model; repository interfaces to domain ---
             "ui/richtext/RichText.kt: ui -> domain",
             "ui/richtext/RichTextHighlightHost.kt: ui -> domain",
             "ui/richtext/SelectableHighlightText.kt: ui -> domain",
@@ -194,13 +196,11 @@ class ArchitectureRulesTest {
             "ui/screens/quiz/QuizScreen.kt: ui -> domain",
 
             // --- phase 5: pure routes; entries wiring moves to ui/entry ---
-            "navigation/NavigationRoutes.kt: navigation -> data",
             "navigation/MedQBNavEntries.kt: navigation -> di",
             "navigation/MedQBNavEntries.kt: navigation -> ui",
             "orchestration/AppHistoryCoordinator.kt: orchestration -> data",
             "orchestration/AppStartupCoordinator.kt: orchestration -> data",
             "orchestration/AppWorkflowCoordinator.kt: orchestration -> data",
-            "orchestration/MediaNavigationCoordinator.kt: orchestration -> data",
             "orchestration/rememberAppWorkflow.kt: orchestration -> data",
             "orchestration/AppStartupCoordinator.kt: orchestration -> di",
             "orchestration/AppWorkflowCoordinator.kt: orchestration -> di",
@@ -208,44 +208,15 @@ class ArchitectureRulesTest {
 
             // --- phase 4: split ViewModels, move ui/state to viewmodel/state ---
             "viewmodel/FilterHubViewModel.kt: viewmodel -> data",
-            "viewmodel/HtmlViewerViewModel.kt: viewmodel -> data",
-            "viewmodel/MediaViewerViewModel.kt: viewmodel -> data",
             "viewmodel/QuizViewModel.kt: viewmodel -> data",
-            "viewmodel/SettingsViewModel.kt: viewmodel -> data",
             "viewmodel/QuizViewModel.kt: viewmodel -> navigation",
             "viewmodel/DatabaseSelectionViewModel.kt: viewmodel -> orchestration",
             "viewmodel/FilterHubViewModel.kt: viewmodel -> orchestration",
             "viewmodel/MediaViewerViewModel.kt: viewmodel -> orchestration",
             "viewmodel/FilterHubViewModel.kt: viewmodel -> ui",
             "viewmodel/QuizViewModel.kt: viewmodel -> ui",
-            "viewmodel/FilterHubViewModel.kt: viewmodel -> utils",
 
-            // --- phase 6a: screens/entries stop reading data, di, orchestration ---
-            "ui/dialogs/DifficultyFilterBottomSheet.kt: ui -> data",
-            "ui/dialogs/SelectionBottomSheet.kt: ui -> data",
-            "ui/dialogs/StatusFilterBottomSheet.kt: ui -> data",
-            "ui/entry/FilterEntry.kt: ui -> data",
-            "ui/richtext/RichText.kt: ui -> data",
-            "ui/richtext/RichTextBlockRenderer.kt: ui -> data",
-            "ui/richtext/RichTextHighlightHost.kt: ui -> data",
-            "ui/richtext/SelectableHighlightText.kt: ui -> data",
-            "ui/richtext/interaction/SelectableHighlightInteraction.kt: ui -> data",
-            "ui/richtext/styling/SelectableHighlightStyling.kt: ui -> data",
-            "ui/richtext/toolbar/SelectableHighlightToolbar.kt: ui -> data",
-            "ui/screens/SettingsScreen.kt: ui -> data",
-            "ui/screens/filter/FilterHubScreen.kt: ui -> data",
-            "ui/screens/filter/FilterLabels.kt: ui -> data",
-            "ui/screens/filter/FilterScreen.kt: ui -> data",
-            "ui/screens/history/HistoryListItem.kt: ui -> data",
-            "ui/screens/history/HistoryPane.kt: ui -> data",
-            "ui/screens/media/MediaInfoBottomSheet.kt: ui -> data",
-            "ui/screens/media/MediaViewerScreen.kt: ui -> data",
-            "ui/screens/quiz/AnswerListItems.kt: ui -> data",
-            "ui/screens/quiz/QuizMetadataCard.kt: ui -> data",
-            "ui/screens/quiz/QuizRoot.kt: ui -> data",
-            "ui/screens/quiz/QuizScreen.kt: ui -> data",
-            "ui/state/FilterUiState.kt: ui -> data",
-            "ui/state/QuizUiState.kt: ui -> data",
+            // --- phase 6a: screens/entries stop reading di, orchestration, utils ---
             "ui/entry/DatabaseSelectionEntry.kt: ui -> di",
             "ui/entry/FilterEntry.kt: ui -> di",
             "ui/entry/HtmlViewerEntry.kt: ui -> di",
@@ -254,12 +225,10 @@ class ArchitectureRulesTest {
             "ui/entry/SettingsEntry.kt: ui -> di",
             "ui/entry/DatabaseSelectionEntry.kt: ui -> orchestration",
             "ui/entry/FilterEntry.kt: ui -> orchestration",
-            "ui/dialogs/SelectionBottomSheet.kt: ui -> utils",
             "ui/media/MediaHandler.kt: ui -> utils",
             "ui/media/MediaImageSurface.kt: ui -> utils",
             "ui/richtext/RichTextMedia.kt: ui -> utils",
             "ui/screens/quiz/QuizScreen.kt: ui -> utils",
-            "ui/state/FilterUiState.kt: ui -> utils",
         )
     }
 }

@@ -1,4 +1,4 @@
-package com.medqb.app.shared.utils
+package com.medqb.app.shared.model
 
 sealed class Resource<out T> {
     data object Loading : Resource<Nothing>()

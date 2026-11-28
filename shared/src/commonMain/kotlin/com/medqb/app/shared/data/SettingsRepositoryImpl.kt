@@ -10,12 +10,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.medqb.app.shared.data.models.SubmissionMode
-import com.medqb.app.shared.di.AppScope
+import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.platform.StorageProvider
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,9 +32,7 @@ import okio.Path.Companion.toPath
  * [SettingsRepository] backed by Preferences DataStore — atomic writes and
  * corruption handling are provided by DataStore itself.
  */
-@Inject
-@SingleIn(AppScope::class)
-class DataStoreSettingsRepository : SettingsRepository {
+class SettingsRepositoryImpl : SettingsRepository {
     // Process-scoped: intentionally not cancelled — survives config changes
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -49,7 +45,7 @@ class DataStoreSettingsRepository : SettingsRepository {
 
     private val preferencesFlow = flow { emitAll(dataStore.data) }
         .catch { e ->
-            Logger.e("DataStoreSettingsRepository", "Error reading settings", e)
+            Logger.e("SettingsRepositoryImpl", "Error reading settings", e)
             emit(emptyPreferences())
         }
 
@@ -84,7 +80,7 @@ class DataStoreSettingsRepository : SettingsRepository {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Logger.e("DataStoreSettingsRepository", "Error persisting setting", e)
+                Logger.e("SettingsRepositoryImpl", "Error persisting setting", e)
             }
         }
     }

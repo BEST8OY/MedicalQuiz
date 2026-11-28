@@ -49,28 +49,29 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.QuizSessionRepository
 import com.medqb.app.shared.domain.SnackbarMessage
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.platform.PlatformBackHandler
+import com.medqb.app.shared.platform.setPlainText
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.components.ContentMaxWidth
 import com.medqb.app.shared.ui.components.EmptyStateMessage
 import com.medqb.app.shared.ui.components.ResponsiveContentContainer
 import com.medqb.app.shared.ui.dialogs.RenameDialog
-import com.medqb.app.shared.platform.setPlainText
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun HistoryPane(
-    historyEntries: List<QuizSessionRepository.QuizSession>,
-    onHistorySelected: (QuizSessionRepository.QuizSession) -> Unit,
+    historyEntries: List<QuizSession>,
+    onHistorySelected: (QuizSession) -> Unit,
     onDeleteHistoryEntries: (Set<String>) -> Unit,
     onRenameHistoryEntry: (String, String) -> Unit,
-    onCopyAllQids: (List<QuizSessionRepository.QuizSession>, (String) -> Unit) -> Unit,
+    onCopyAllQids: (List<QuizSession>, (String) -> Unit) -> Unit,
     onSelectionModeChanged: (Boolean) -> Unit,
-    onUndoDelete: (List<QuizSessionRepository.QuizSession>) -> Unit = {},
+    onUndoDelete: (List<QuizSession>) -> Unit = {},
     onShowSnackbar: suspend (SnackbarMessage) -> Unit = {},
     onDismissSnackbar: () -> Unit = {},
     hasFloatingToolbar: Boolean = true,
@@ -90,7 +91,7 @@ internal fun HistoryPane(
         historyEntries.filter { it.id !in pendingDeleteIds }
     }
 
-    fun deleteHistoryEntries(entriesToDelete: List<QuizSessionRepository.QuizSession>) {
+    fun deleteHistoryEntries(entriesToDelete: List<QuizSession>) {
         if (entriesToDelete.isEmpty()) return
 
         val deletedEntryIds = entriesToDelete.map { it.id }.toSet()

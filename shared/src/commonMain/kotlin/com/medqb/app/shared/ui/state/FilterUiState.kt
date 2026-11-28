@@ -1,13 +1,13 @@
 package com.medqb.app.shared.ui.state
 
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.models.Subject
-import com.medqb.app.shared.data.models.SubmissionMode
-import com.medqb.app.shared.data.models.System
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.Subject
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.System
 import com.medqb.app.shared.ui.screens.filter.FilterPane
-import com.medqb.app.shared.utils.Resource
 
 /**
  * UI State for the Filter hub screen.
@@ -28,7 +28,7 @@ data class FilterUiState(
     val isLoggingEnabled: Boolean = false,
     val submissionMode: SubmissionMode = SubmissionMode.INSTANT,
     val activePane: FilterPane = FilterPane.Filters,
-    val historyEntries: List<QuizSessionRepository.QuizSession> = emptyList(),
+    val historyEntries: List<QuizSession> = emptyList(),
     val markedQuestionCount: Int = 0,
 ) {
     companion object {

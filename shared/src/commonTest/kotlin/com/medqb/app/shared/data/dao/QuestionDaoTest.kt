@@ -2,18 +2,18 @@ package com.medqb.app.shared.data.dao
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import com.medqb.app.shared.data.database.StatusFilter
 import com.medqb.app.shared.data.local.dao.QuestionPerformanceResult
 import com.medqb.app.shared.data.local.dao.RoomLogDao
 import com.medqb.app.shared.data.local.entity.LogEntity
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.test.runTest
+import com.medqb.app.shared.model.StatusFilter
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.test.runTest
 
 class QuestionDaoTest {
 

@@ -1,11 +1,13 @@
-package com.medqb.app.shared.data
+package com.medqb.app.shared.domain.repository
 
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.models.SubmissionMode
-import kotlinx.coroutines.flow.StateFlow
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.canonicalizeDbName
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Quiz session history persistence (upsert/rename/delete/restore) with a reactive
@@ -66,21 +68,4 @@ interface QuizSessionRepository {
     suspend fun restoreDeletedHistoryEntry(entry: QuizSession)
 
     suspend fun restoreHistoryEntry(entryId: String): QuizSession?
-
-    data class QuizSession(
-        val id: String = "",
-        val databaseName: String,
-        val entryName: String = "",
-        val selectedSubjectIds: List<Long>,
-        val excludedSubjectIds: List<Long> = emptyList(),
-        val selectedSystemIds: List<Long>,
-        val excludedSystemIds: List<Long> = emptyList(),
-        val statusFilter: StatusFilter,
-        val currentQuestionIndex: Int,
-        val currentQuestionId: Long? = null,
-        val updatedAtEpochMillis: Long = 0,
-        val isLoggingEnabled: Boolean = false,
-        val submissionMode: SubmissionMode = SubmissionMode.INSTANT,
-        val selectedDifficultyTiers: Set<DifficultyTier> = emptySet(),
-    )
 }

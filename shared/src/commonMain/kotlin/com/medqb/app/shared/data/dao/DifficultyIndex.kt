@@ -1,6 +1,6 @@
 package com.medqb.app.shared.data.dao
 
-import com.medqb.app.shared.data.database.DifficultyTier
+import com.medqb.app.shared.model.DifficultyTier
 import kotlin.math.roundToInt
 
 class DifficultyIndex private constructor(

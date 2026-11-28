@@ -1,22 +1,23 @@
 package com.medqb.app.shared.orchestration
 
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.LocalContentRepository
+import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.data.ManagedDatabaseProvider
 import com.medqb.app.shared.data.database.DatabaseProvider
+import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.viewmodel.FakeDatabaseProvider
 import com.medqb.app.shared.viewmodel.FakeUserDataManager
+import java.util.Collections
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import java.util.Collections
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppStartupCoordinatorTest {
@@ -63,7 +64,7 @@ class AppStartupCoordinatorTest {
                 onInit = { events += "open:Renal.db" },
             )
             val coordinator = object : AppStartupCoordinator(
-                localContentRepository = LocalContentRepository(),
+                localContentRepository = LocalContentRepositoryImpl(),
                 activeDatabaseHolder = holder,
                 userDataManager = FakeUserDataManager(),
             ) {
@@ -102,7 +103,7 @@ class AppStartupCoordinatorTest {
 
         try {
             val coordinator = object : AppStartupCoordinator(
-                localContentRepository = LocalContentRepository(),
+                localContentRepository = LocalContentRepositoryImpl(),
                 activeDatabaseHolder = holder,
                 userDataManager = FakeUserDataManager(),
             ) {

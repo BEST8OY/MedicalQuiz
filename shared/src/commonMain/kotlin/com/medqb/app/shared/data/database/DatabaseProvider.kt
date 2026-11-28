@@ -1,9 +1,13 @@
 package com.medqb.app.shared.data.database
 
-import com.medqb.app.shared.data.models.Answer
-import com.medqb.app.shared.data.models.Question
-import com.medqb.app.shared.data.models.Subject
-import com.medqb.app.shared.data.models.System
+import com.medqb.app.shared.model.Answer
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.Question
+import com.medqb.app.shared.model.QuestionDetails
+import com.medqb.app.shared.model.QuestionPerformance
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.Subject
+import com.medqb.app.shared.model.System
 
 /**
  * A single question-bank database.

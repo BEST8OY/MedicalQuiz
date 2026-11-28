@@ -9,9 +9,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runComposeUiTest
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.StatusFilter
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -24,7 +25,7 @@ class HistoryListItemUiTest {
         databaseName: String = "USMLE Step 1",
         entryName: String = "Cardiology Review",
         currentQuestionIndex: Int = 4,
-    ) = QuizSessionRepository.QuizSession(
+    ) = QuizSession(
         id = id,
         databaseName = databaseName,
         entryName = entryName,

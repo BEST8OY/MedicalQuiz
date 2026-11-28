@@ -1,10 +1,10 @@
 package com.medqb.app.shared.domain
 
-import com.medqb.app.shared.data.MarkedQuestionsRepository
-import com.medqb.app.shared.data.TextHighlightsRepository
 import com.medqb.app.shared.data.database.DatabaseProvider
-import com.medqb.app.shared.data.database.QuestionDetails
-import com.medqb.app.shared.data.models.HighlightSection
+import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.QuestionDetails
 import com.medqb.app.shared.platform.Logger
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException

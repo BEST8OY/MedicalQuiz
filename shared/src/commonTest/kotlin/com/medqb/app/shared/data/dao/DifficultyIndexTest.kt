@@ -1,6 +1,6 @@
 package com.medqb.app.shared.data.dao
 
-import com.medqb.app.shared.data.database.DifficultyTier
+import com.medqb.app.shared.model.DifficultyTier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

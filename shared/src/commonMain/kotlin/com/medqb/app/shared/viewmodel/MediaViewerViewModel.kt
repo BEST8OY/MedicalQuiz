@@ -2,8 +2,8 @@ package com.medqb.app.shared.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.medqb.app.shared.data.MediaDescription
-import com.medqb.app.shared.data.SettingsRepository
+import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.model.MediaDescription
 import com.medqb.app.shared.orchestration.MediaNavigationCoordinator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

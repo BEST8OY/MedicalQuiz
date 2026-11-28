@@ -1,6 +1,6 @@
-package com.medqb.app.shared.data.models
+package com.medqb.app.shared.model
 
-data class Subject(
+data class System(
     val id: Long,
     val name: String,
     val count: Int?

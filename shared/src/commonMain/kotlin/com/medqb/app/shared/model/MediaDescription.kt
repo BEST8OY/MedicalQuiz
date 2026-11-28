@@ -1,4 +1,4 @@
-package com.medqb.app.shared.data
+package com.medqb.app.shared.model
 
 import kotlinx.serialization.Serializable
 

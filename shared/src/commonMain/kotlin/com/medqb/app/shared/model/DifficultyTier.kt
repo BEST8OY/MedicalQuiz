@@ -1,4 +1,4 @@
-package com.medqb.app.shared.data.database
+package com.medqb.app.shared.model
 
 /**
  * 5-tier difficulty system based on global empirical question correct rates:

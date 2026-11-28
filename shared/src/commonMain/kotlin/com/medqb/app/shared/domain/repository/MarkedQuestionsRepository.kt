@@ -1,4 +1,4 @@
-package com.medqb.app.shared.data
+package com.medqb.app.shared.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 

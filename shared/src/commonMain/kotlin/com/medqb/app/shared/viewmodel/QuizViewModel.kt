@@ -6,26 +6,28 @@ import androidx.lifecycle.viewModelScope
 import com.medqb.app.shared.data.ActiveDatabase
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.MarkedQuestionsRepository
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.SettingsRepository
-import com.medqb.app.shared.data.TextHighlightsRepository
-import com.medqb.app.shared.data.canonicalizeDbName
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.QuestionPerformance
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
-import com.medqb.app.shared.data.models.QuestionFilter
-import com.medqb.app.shared.data.models.SubmissionMode
-import com.medqb.app.shared.data.models.TextHighlight
 import com.medqb.app.shared.domain.LoadQuestionUseCase
 import com.medqb.app.shared.domain.SnackbarMessage
 import com.medqb.app.shared.domain.SnackbarSink
+import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.QuestionFilter
+import com.medqb.app.shared.model.QuestionPerformance
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.TextHighlight
+import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.ui.state.QuizUiState
 import dev.zacsweers.metro.Inject
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -50,8 +52,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Inject

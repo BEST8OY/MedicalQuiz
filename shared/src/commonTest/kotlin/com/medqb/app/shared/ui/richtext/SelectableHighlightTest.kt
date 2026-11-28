@@ -4,9 +4,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
-import com.medqb.app.shared.data.models.TextHighlight
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.ui.richtext.interaction.findTappedHighlight
 import com.medqb.app.shared.ui.richtext.positioning.SelectionToolbarPositionProvider
 import com.medqb.app.shared.ui.richtext.styling.resolveBlockHighlights

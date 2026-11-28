@@ -2,11 +2,11 @@ package com.medqb.app.shared.orchestration
 
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.DatabaseManager
-import com.medqb.app.shared.data.LocalContentRepository
 import com.medqb.app.shared.data.ManagedDatabaseProvider
 import com.medqb.app.shared.data.UserDataManager
-import com.medqb.app.shared.data.canonicalizeDbName
 import com.medqb.app.shared.di.AppScope
+import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.FileSystemHelper
 import com.medqb.app.shared.platform.Logger
 import dev.zacsweers.metro.Inject
