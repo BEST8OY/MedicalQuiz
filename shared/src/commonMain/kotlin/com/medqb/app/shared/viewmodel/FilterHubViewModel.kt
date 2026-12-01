@@ -21,7 +21,6 @@ import com.medqb.app.shared.viewmodel.filter.FilterResultsController
 import com.medqb.app.shared.viewmodel.filter.FilterSelectionController
 import com.medqb.app.shared.viewmodel.state.FilterPane
 import com.medqb.app.shared.viewmodel.state.FilterUiState
-import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,7 +35,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@Inject
 class FilterHubViewModel(
     activeDatabaseState: ActiveDatabaseState,
     applyFiltersUseCase: ApplyFiltersUseCase,

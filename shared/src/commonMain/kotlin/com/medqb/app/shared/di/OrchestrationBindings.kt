@@ -19,6 +19,8 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -34,6 +36,10 @@ interface OrchestrationBindings {
     fun bindMediaContentGateway(impl: MediaNavigationCoordinator): MediaContentGateway
 
     companion object {
+        @Provides
+        @SingleIn(AppScope::class)
+        fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
         @Provides
         @SingleIn(AppScope::class)
         fun provideAppHistoryCoordinator(

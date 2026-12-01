@@ -4,10 +4,8 @@ import androidx.lifecycle.ViewModel
 import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
 import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
 import com.medqb.app.shared.model.SubmissionMode
-import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.StateFlow
 
-@Inject
 class SettingsViewModel(
     observeSettingsUseCase: ObserveSettingsUseCase,
     private val updateSettingUseCase: UpdateSettingUseCase,

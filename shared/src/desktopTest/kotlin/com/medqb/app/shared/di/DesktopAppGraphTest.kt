@@ -1,0 +1,50 @@
+package com.medqb.app.shared.di
+
+import androidx.lifecycle.SavedStateHandle
+import dev.zacsweers.metro.createGraph
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DesktopAppGraphTest {
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(StandardTestDispatcher())
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun desktopAppGraphProvidesSingletonsAndViewModelFactories() {
+        val graph: AppGraph = createGraph<DesktopAppGraph>()
+
+        // Singleton identity checks across layered DataGraph / DomainGraph / FeatureGraph contracts
+        assertSame(graph.filterStateRepository, graph.filterStateRepository)
+        assertSame(graph.activeDatabaseState, graph.activeDatabaseState)
+        assertSame(graph.snackbarDispatcher, graph.snackbarDispatcher)
+        assertSame(graph.workflowCoordinator, graph.workflowCoordinator)
+        assertSame(graph.mediaNavigationCoordinator, graph.mediaNavigationCoordinator)
+        assertSame(graph.databaseCatalogGateway, graph.databaseCatalogGateway)
+        assertSame(graph.historyOperationsGateway, graph.historyOperationsGateway)
+        assertSame(graph.mediaContentGateway, graph.mediaContentGateway)
+        assertSame(graph.settingsRepository, graph.settingsRepository)
+        assertSame(graph.userDataManager, graph.userDataManager)
+
+        // Hermetic ViewModel construction (coroutines remain queued on StandardTestDispatcher)
+        assertNotNull(graph.createSettingsViewModel())
+        assertNotNull(graph.createFilterHubViewModel(SavedStateHandle()))
+        assertNotNull(graph.createQuizViewModel(SavedStateHandle()))
+    }
+}

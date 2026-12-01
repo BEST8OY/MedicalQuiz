@@ -27,7 +27,6 @@ import com.medqb.app.shared.viewmodel.quiz.QuizMarksController
 import com.medqb.app.shared.viewmodel.quiz.QuizSessionController
 import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
 import com.medqb.app.shared.viewmodel.state.QuizUiState
-import dev.zacsweers.metro.Inject
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +44,6 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@Inject
 class QuizViewModel(
     launchArgs: QuizLaunchArgs = QuizLaunchArgs(),
     savedStateHandle: SavedStateHandle,
