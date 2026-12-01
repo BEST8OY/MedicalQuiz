@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.platform.VlcDiscovery
 import com.medqb.app.shared.ui.components.ContentMaxWidth
 import kotlinx.coroutines.delay
@@ -38,7 +39,7 @@ actual fun AudioPlayer(
         vlcDiscovered = VlcDiscovery.isAvailable()
         if (!vlcDiscovered) {
             errorMessage = "VLC not found. Please install VLC media player."
-            println("VLC discovery failed: ${VlcDiscovery.getLastError()}")
+            Logger.w("AudioPlayer", "VLC discovery failed: ${VlcDiscovery.getLastError()}")
         }
     }
 
@@ -77,7 +78,7 @@ actual fun AudioPlayer(
             component.mediaPlayer().media().prepare(File(filePath).absolutePath)
         } catch (e: Exception) {
             errorMessage = "Failed to load audio: ${e.message}"
-            println("Audio player error: ${e.message}")
+            Logger.e("AudioPlayer", "Audio player error: ${e.message}", e)
         }
     }
 
