@@ -11,7 +11,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.RectangleShape
-import com.medqb.app.shared.utils.HtmlUtils
+import com.medqb.app.shared.model.HtmlSanitizer
 
 /**
  * Bounded LRU cache mapping resolved media paths/URLs to their decoded aspect ratios (`width / height`).
@@ -54,7 +54,7 @@ internal object MediaAspectRatioCache {
 }
 
 internal fun mediaSharedElementKey(mediaRef: String): String {
-    val normalized = HtmlUtils.normalizeFileName(mediaRef).lowercase()
+    val normalized = HtmlSanitizer.normalizeFileName(mediaRef).lowercase()
     return "media_${normalized.ifBlank { mediaRef.trim().lowercase() }}"
 }
 

@@ -3,13 +3,13 @@ package com.medqb.app.shared.ui.richtext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.medqb.app.shared.model.HtmlSanitizer
 import com.medqb.app.shared.ui.richtext.parser.CssParser
 import com.medqb.app.shared.ui.richtext.parser.HtmlEntities
 import com.medqb.app.shared.ui.richtext.parser.InlineHighlight
 import com.medqb.app.shared.ui.richtext.parser.InlineStyle
 import com.medqb.app.shared.ui.richtext.parser.RichTextParser
 import com.medqb.app.shared.ui.richtext.parser.applyClassStyles
-import com.medqb.app.shared.utils.HtmlUtils
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -214,7 +214,7 @@ class RichTextParserTest {
 <div><h4>[ C ] [ 13% ]</h4><p>The <span data-learningcard-id="kg0mv2" data-anker="Zd235f5f8bd029e49126829f0e80c2831" data-section-id="PJXW8_" data-sememe-id="Os0IEh">fractional excretion of sodium</span> should be determined in patients with <span data-learningcard-id="rg0f92" data-anker="Z76048ccb46e88843939709cf6efd2ab6" data-section-id="8G0Oa3" data-sememe-id="Lrcw3d0">hypotonic hyponatremia</a> to assess whether the cause is renal or extrarenal. However, first, it is important to establish whether the patient has hypotonic, isotonic, or <span data-learningcard-id="rg0f92" data-anker="Zcb41877d9f5bbc450e14fef0a51d0027" data-section-id="8G0Oa3" data-sememe-id="KrcURd0">hypertonic hyponatremia</a>.</p><p></p></div>
 <div><h4>[ E ] [ 2% ]</h4><p>Measuring serum <span data-learningcard-id="AT0Rt2" data-anker="Zbc03040ec893396d15c13d0b69e3dba4" data-section-id="XK19U30" data-sememe-id="jKa_Tl">TSH</span> and <span data-learningcard-id="V60GPS" data-anker="Z68437810c311fa1e0e910fecfa30be04" data-section-id="BtczfV0" data-sememe-id="-KaDQl">cortisol</span> levels may be appropriate later in the workup as both <span data-learningcard-id="cg0a82" data-anker="Z3fd41eef8b8ce3cec9c7eda727b6d1ce" data-section-id="HJ0KvS" data-sememe-id="CP0qST">hypothyroidism</span> and <span data-learningcard-id="Ug0bu2" data-anker="Z351bdb8ac6670de066f05e6a1a8a74a2" data-section-id="HJ0KvS" data-sememe-id="TlX6wy">hypocortisolism</span> can manifest with <span data-learningcard-id="rg0f92" data-anker="Z482f3cc1cfc32af07678821b7e06fb08" data-sememe-id="n_Y7K7">hyponatremia</a>. A different diagnostic study is more appropriate at this stage.</p><p></p></div>
 """
-        val sanitized = HtmlUtils.sanitizeForRichText(snippet)
+        val sanitized = HtmlSanitizer.sanitizeForRichText(snippet)
         val blocks = RichTextParser.parse(sanitized, dummyPalette, true)
         assertEquals(11, blocks.size)
 
@@ -250,7 +250,7 @@ class RichTextParserTest {
             <p>Valid external link: <a href="https://example.com/valid">External Site</a></p>
         """.trimIndent()
 
-        val sanitized = HtmlUtils.sanitizeForRichText(snippet)
+        val sanitized = HtmlSanitizer.sanitizeForRichText(snippet)
         val blocks = RichTextParser.parse(sanitized, dummyPalette, true)
 
         val allUrls = blocks.filterIsInstance<RichTextBlock.Paragraph>().flatMap { para ->

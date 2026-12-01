@@ -2,8 +2,8 @@ package com.medqb.app.shared.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.medqb.app.shared.data.LocalContentRepository
-import com.medqb.app.shared.data.SettingsRepository
+import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

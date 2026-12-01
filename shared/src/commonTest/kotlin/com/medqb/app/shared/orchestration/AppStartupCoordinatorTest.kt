@@ -1,22 +1,26 @@
 package com.medqb.app.shared.orchestration
 
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.LocalContentRepository
+import com.medqb.app.shared.data.DatabaseLifecycleRepositoryImpl
 import com.medqb.app.shared.data.ManagedDatabaseProvider
 import com.medqb.app.shared.data.database.DatabaseProvider
+import com.medqb.app.shared.viewmodel.FakeDatabaseLifecycleRepository
 import com.medqb.app.shared.viewmodel.FakeDatabaseProvider
+import com.medqb.app.shared.viewmodel.FakeLocalContentRepository
 import com.medqb.app.shared.viewmodel.FakeUserDataManager
+import java.util.Collections
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import java.util.Collections
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppStartupCoordinatorTest {
@@ -62,8 +66,7 @@ class AppStartupCoordinatorTest {
                 delegate = FakeDatabaseProvider("Renal.db"),
                 onInit = { events += "open:Renal.db" },
             )
-            val coordinator = object : AppStartupCoordinator(
-                localContentRepository = LocalContentRepository(),
+            val lifecycleRepository = object : DatabaseLifecycleRepositoryImpl(
                 activeDatabaseHolder = holder,
                 userDataManager = FakeUserDataManager(),
             ) {
@@ -71,6 +74,10 @@ class AppStartupCoordinatorTest {
                     return nextDb
                 }
             }
+            val coordinator = AppStartupCoordinator(
+                localContentRepository = FakeLocalContentRepository(),
+                databaseLifecycleRepository = lifecycleRepository,
+            )
 
             val closeJob = async { coordinator.closeActiveDatabase() }
             closeStarted.await()
@@ -101,8 +108,7 @@ class AppStartupCoordinatorTest {
         lateinit var createdDb: FakeManagedDatabase
 
         try {
-            val coordinator = object : AppStartupCoordinator(
-                localContentRepository = LocalContentRepository(),
+            val lifecycleRepository = object : DatabaseLifecycleRepositoryImpl(
                 activeDatabaseHolder = holder,
                 userDataManager = FakeUserDataManager(),
             ) {
@@ -113,6 +119,10 @@ class AppStartupCoordinatorTest {
                     ).also { createdDb = it }
                 }
             }
+            val coordinator = AppStartupCoordinator(
+                localContentRepository = FakeLocalContentRepository(),
+                databaseLifecycleRepository = lifecycleRepository,
+            )
 
             val openJob = async { coordinator.handleDatabaseSelection("Cardio.db") }
             runCurrent()
@@ -125,5 +135,72 @@ class AppStartupCoordinatorTest {
         } finally {
             initGate.complete(Unit)
         }
+    }
+
+    @Test
+    fun initializeAppAndRefreshDatabasesInitializeUserDataAndListDatabases() = runTest {
+        val localContent = FakeLocalContentRepository(databases = listOf("Step1.db", "Step2.db"))
+        val lifecycleRepo = FakeDatabaseLifecycleRepository()
+        val coordinator = AppStartupCoordinator(localContent, lifecycleRepo)
+
+        val initialized = coordinator.initializeApp()
+        assertEquals(listOf("Step1.db", "Step2.db"), initialized)
+        assertEquals(1, lifecycleRepo.initializeCount)
+
+        localContent.databases = listOf("Step1.db", "Step2.db", "Step3.db")
+        val refreshed = coordinator.refreshDatabases()
+        assertEquals(listOf("Step1.db", "Step2.db", "Step3.db"), refreshed)
+        assertEquals(2, lifecycleRepo.initializeCount)
+    }
+
+    @Test
+    fun handleDatabaseSelectionReportsFailureOnExceptionAndRethrowsCancellation() = runTest {
+        val lifecycleRepo = FakeDatabaseLifecycleRepository().apply {
+            openError = IllegalStateException("Corrupt DB")
+        }
+        val coordinator = AppStartupCoordinator(FakeLocalContentRepository(), lifecycleRepo)
+
+        val decision = coordinator.handleDatabaseSelection("Broken.db")
+        assertNull(decision)
+        assertEquals(1, lifecycleRepo.reportedFailures.size)
+        assertEquals("Broken.db", lifecycleRepo.reportedFailures.single().first)
+
+        lifecycleRepo.reportedFailures.clear()
+        lifecycleRepo.openError = CancellationException("cancelled")
+        assertFailsWith<CancellationException> {
+            coordinator.handleDatabaseSelection("Cancelled.db")
+        }
+        assertTrue(lifecycleRepo.reportedFailures.isEmpty())
+    }
+
+    @Test
+    fun openDatabaseSkipsReopenWhenMatchingDbAlreadyActiveAndClosesPreviousOnSwitch() = runTest {
+        val holder = ActiveDatabaseHolder()
+        val createdDbs = mutableListOf<FakeManagedDatabase>()
+        val lifecycleRepository = object : DatabaseLifecycleRepositoryImpl(
+            activeDatabaseHolder = holder,
+            userDataManager = FakeUserDataManager(),
+        ) {
+            override fun createDatabaseManager(dbPath: String, canonicalDbName: String): ManagedDatabaseProvider {
+                return FakeManagedDatabase(
+                    delegate = FakeDatabaseProvider(canonicalDbName),
+                ).also { createdDbs += it }
+            }
+        }
+
+        lifecycleRepository.openDatabase("Cardio.db")
+        assertEquals(1, createdDbs.size)
+        assertEquals("Cardio", holder.activeDatabase.value?.name)
+
+        // Same database (canonical match) is a no-op
+        lifecycleRepository.openDatabase("Cardio")
+        assertEquals(1, createdDbs.size)
+        assertEquals(0, createdDbs[0].closeCount)
+
+        // Different database closes previous before opening new
+        lifecycleRepository.openDatabase("Renal.db")
+        assertEquals(2, createdDbs.size)
+        assertEquals(1, createdDbs[0].closeCount)
+        assertEquals("Renal", holder.activeDatabase.value?.name)
     }
 }

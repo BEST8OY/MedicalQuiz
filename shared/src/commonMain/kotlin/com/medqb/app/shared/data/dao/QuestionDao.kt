@@ -1,19 +1,19 @@
 package com.medqb.app.shared.data.dao
 
 import androidx.sqlite.SQLiteConnection
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.QuestionStatus
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.database.StatusScope
 import com.medqb.app.shared.data.local.dao.RoomLogDao
 import com.medqb.app.shared.data.local.dao.RoomMarkedQuestionDao
-import com.medqb.app.shared.data.models.Answer
-import com.medqb.app.shared.data.models.Question
+import com.medqb.app.shared.model.Answer
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.Question
+import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.concurrent.Volatile
 
 class QuestionDao(
     private val getConnection: () -> SQLiteConnection,

@@ -18,8 +18,6 @@ actual object StorageProvider {
         return dir.absolutePath
     }
 
-    actual fun getAppStorageDirectory(): String = getContentDirectory()
-
     actual fun getMediaDirectory(): String = "${getContentDirectory()}/media"
 
     actual fun getDatabaseDirectory(): String = "${getContentDirectory()}/QBanks"

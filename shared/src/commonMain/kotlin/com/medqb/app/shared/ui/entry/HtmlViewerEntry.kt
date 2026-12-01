@@ -6,23 +6,23 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.medqb.app.shared.di.AppGraph
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.platform.rememberDropUnlessResumed
 import com.medqb.app.shared.ui.media.MediaHandler
 import com.medqb.app.shared.ui.screens.media.HtmlViewerScreen
+import com.medqb.app.shared.viewmodel.HtmlViewerViewModel
 
 @Composable
 fun HtmlViewerEntry(
     key: MedQBRoutes.HtmlViewer,
-    graph: AppGraph,
+    createViewModel: (fileName: String) -> HtmlViewerViewModel,
     navigator: AppNavigator,
     onOpenMedia: (files: List<String>, startIndex: Int) -> Unit,
     onOpenHtml: (fileName: String) -> Unit,
 ) {
     val viewModel = viewModel {
-        graph.createHtmlViewerViewModel(key.fileName)
+        createViewModel(key.fileName)
     }
     val htmlDocument by viewModel.htmlDocument.collectAsStateWithLifecycle()
     val richTextScale by viewModel.fontScalePreference.collectAsStateWithLifecycle()

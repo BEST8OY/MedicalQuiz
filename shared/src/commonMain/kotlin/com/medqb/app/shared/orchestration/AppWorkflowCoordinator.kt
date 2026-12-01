@@ -1,9 +1,6 @@
 package com.medqb.app.shared.orchestration
 
-import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.di.AppScope
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
+import com.medqb.app.shared.domain.repository.FilterStateRepository
 
 /**
  * Coordinates app-level database selection lifecycle and associated filter-state resets.
@@ -11,11 +8,9 @@ import dev.zacsweers.metro.SingleIn
  * The root `App` composable calls these methods via [rememberAppWorkflow];
  * navigation side-effects remain in the composable layer.
  */
-@Inject
-@SingleIn(AppScope::class)
 class AppWorkflowCoordinator(
     private val startupCoordinator: AppStartupCoordinator,
-    private val filterStateHolder: FilterStateHolder,
+    private val filterStateRepository: FilterStateRepository,
 ) {
     /**
      * Delegates to [AppStartupCoordinator] for serialized DB initialization.
@@ -36,7 +31,7 @@ class AppWorkflowCoordinator(
      * Called when the user picks a database from the selection screen.
      */
     fun onDatabaseSelected(dbName: String): String {
-        filterStateHolder.reset()
+        filterStateRepository.reset()
         return dbName
     }
 

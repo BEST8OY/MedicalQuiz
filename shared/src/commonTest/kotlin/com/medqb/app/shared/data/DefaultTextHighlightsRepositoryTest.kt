@@ -4,13 +4,13 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.data.local.UserDatabaseConstructor
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.viewmodel.FakeUserDataManager
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class DefaultTextHighlightsRepositoryTest {
 
@@ -23,7 +23,7 @@ class DefaultTextHighlightsRepositoryTest {
     fun addAndRetrieveHighlights() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultTextHighlightsRepository(FakeUserDataManager(db))
+            val repository = TextHighlightsRepositoryImpl(FakeUserDataManager(db))
 
             val highlights = repository.addHighlight(
                 dbName = "bank.db",
@@ -55,7 +55,7 @@ class DefaultTextHighlightsRepositoryTest {
     fun addIdenticalHighlightIsNoOp() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultTextHighlightsRepository(FakeUserDataManager(db))
+            val repository = TextHighlightsRepositoryImpl(FakeUserDataManager(db))
 
             repository.addHighlight(
                 dbName = "bank.db",
@@ -89,7 +89,7 @@ class DefaultTextHighlightsRepositoryTest {
     fun overlappingHighlightsMergeTogether() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultTextHighlightsRepository(FakeUserDataManager(db))
+            val repository = TextHighlightsRepositoryImpl(FakeUserDataManager(db))
 
             // First highlight [0, 5] = "Hello"
             repository.addHighlight(
@@ -131,7 +131,7 @@ class DefaultTextHighlightsRepositoryTest {
     fun overlappingLocalOffsetsAcrossDifferentBlockKeysDoNotMerge() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultTextHighlightsRepository(FakeUserDataManager(db))
+            val repository = TextHighlightsRepositoryImpl(FakeUserDataManager(db))
 
             repository.addHighlight(
                 dbName = "bank.db",
@@ -165,7 +165,7 @@ class DefaultTextHighlightsRepositoryTest {
     fun updateHighlightColorPersistsChange() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultTextHighlightsRepository(FakeUserDataManager(db))
+            val repository = TextHighlightsRepositoryImpl(FakeUserDataManager(db))
 
             val initial = repository.addHighlight(
                 dbName = "bank.db",
@@ -197,7 +197,7 @@ class DefaultTextHighlightsRepositoryTest {
     fun removeHighlightDeletesAndReturnsRemaining() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultTextHighlightsRepository(FakeUserDataManager(db))
+            val repository = TextHighlightsRepositoryImpl(FakeUserDataManager(db))
 
             val first = repository.addHighlight("bank.db", 1L, HighlightSection.QUESTION, "p:0", 0, 4, "One ", HighlightColor.YELLOW)
             val second = repository.addHighlight("bank.db", 1L, HighlightSection.QUESTION, "p:0", 10, 14, "Two ", HighlightColor.GREEN)
@@ -215,7 +215,7 @@ class DefaultTextHighlightsRepositoryTest {
     fun emptyDbNameReturnsEmptyList() = runTest {
         val db = buildDb()
         try {
-            val repository = DefaultTextHighlightsRepository(FakeUserDataManager(db))
+            val repository = TextHighlightsRepositoryImpl(FakeUserDataManager(db))
 
             val list = repository.getHighlightsForQuestion("", 1L)
             assertTrue(list.isEmpty())

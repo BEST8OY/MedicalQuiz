@@ -13,7 +13,7 @@ Kotlin Multiplatform (Android + Desktop) medical quiz app using Compose Multipla
   - Android: `androidApp/src/main/java/com/medqb/app/MainActivity.kt`
   - Desktop: `desktopApp/src/main/kotlin/com/medqb/app/desktop/Main.kt`
 - **Java 21** required for Gradle daemon; **JVM target 17** for Kotlin compilation
-- **Kotlin 2.4.20**, **AGP 9.4.0**, **Compose Multiplatform 1.13.0-alpha01**
+- **Kotlin 2.4.21**, **AGP 9.5.0**, **Compose Multiplatform 1.13.0-beta01**
 
 ## Build & Test Commands
 
@@ -48,15 +48,16 @@ See [`docs/testing.md`](docs/testing.md) for the complete testing strategy, test
 
 ## Architecture
 
-- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/`
-  - `ui/` — Compose screens, components, dialogs, rich text subsystem, theme
-  - `data/` — repositories, database, models, cache
-  - `domain/` — use cases, intent dispatcher, snackbar dispatcher
-  - `viewmodel/` — ViewModels (one per screen)
-  - `orchestration/` — workflow, navigation persistence, media navigation coordinators
-  - `navigation/` — Navigation 3 routes (sealed interface `MedQBRoutes`)
-  - `di/` — Metro DI graph (`AppGraph` interface, `AppScope`, platform-specific `@DependencyGraph`)
-  - `platform/` — expect/actual platform implementations (Logger, StorageProvider, FileSystemHelper)
+- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/` (enforced as a strict 9-layer DAG plus Compose/Metro/Room purity rules across `commonMain`, `androidMain`, and `desktopMain` by [`ArchitectureRulesTest`](shared/src/desktopTest/kotlin/com/medqb/app/shared/ArchitectureRulesTest.kt))
+  - `ui/` — Compose screens, entries (`ui/entry`), components, dialogs, rich text subsystem, theme (`-> viewmodel, model, navigation, platform`)
+  - `viewmodel/` — ViewModels, state types (`viewmodel/state`), and feature controllers (`viewmodel/quiz`, `viewmodel/filter`) (`-> domain, model, platform`; zero Compose/Metro)
+  - `domain/` — use cases, `SnackbarDispatcher`/`SnackbarSink`, and repository/gateway interfaces (`-> model, platform`; zero Compose/Metro)
+  - `data/` — repository implementations, Room 3 database/DAOs, DataStore settings, active DB/filter state holders (`-> model, platform, domain.repository.*`)
+  - `model/` — pure Kotlin domain models, `Resource`, `SnackbarMessage`, and `HtmlSanitizer` (leaf layer: zero internal or Compose/Ksoup/Metro/Room deps)
+  - `platform/` — expect/actual platform boundaries (`Logger`, `StorageProvider`, `FileSystemHelper`, `MediaPathResolver`, `MediaTypeUtils`) (leaf layer: zero internal deps)
+  - `orchestration/` — workflow, startup, history, and media navigation coordinators (`-> domain, model, platform, navigation`; zero Metro/`data`)
+  - `navigation/` — pure `@Serializable` Navigation 3 routes (`MedQBRoutes`), transitions, and `AppNavigator` (`-> model`)
+  - `di/` — Metro DI layered graph interfaces (`DataGraph`, `DomainGraph`, `FeatureGraph`, `AppGraph` facade), `AppScope`, binding containers (`DataBindings`, `DomainBindings`, `OrchestrationBindings`), and platform `@DependencyGraph` implementations
 - **Launcher modules**:
   - `androidApp/` — Android application launcher shell with runtime storage permissions
   - `desktopApp/` — Desktop application launcher with Compose Desktop windowing and native distribution packaging

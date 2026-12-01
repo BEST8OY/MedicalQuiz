@@ -45,8 +45,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.TextHighlight
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.ui.richtext.RichTextTooltipContent
 import com.medqb.app.shared.ui.richtext.styling.toSwatchColor
 

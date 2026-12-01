@@ -37,7 +37,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.medqb.app.shared.data.models.SubmissionMode
+import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.LocalActiveSharedElementKey
 import com.medqb.app.shared.ui.components.SnackbarBottomClearanceEffect
 import com.medqb.app.shared.ui.dialogs.JumpToDialog

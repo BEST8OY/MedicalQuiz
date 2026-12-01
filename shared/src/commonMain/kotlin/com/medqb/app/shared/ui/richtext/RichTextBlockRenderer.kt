@@ -14,6 +14,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +33,10 @@ import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.medqb.app.shared.data.models.HighlightColor
+import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.ui.richtext.interaction.handleAnnotatedTextTap
 import com.medqb.app.shared.ui.richtext.interaction.isPositionWithinTextBounds
 import com.medqb.app.shared.ui.richtext.styling.resolveBlockHighlights
-import androidx.compose.material3.Text as MaterialText
 
 private val OPTION_HEADING_REGEX = Regex("""^\[\s*[A-Za-z0-9]\s*\]\s*\[\s*\d+%\s*\]""")
 

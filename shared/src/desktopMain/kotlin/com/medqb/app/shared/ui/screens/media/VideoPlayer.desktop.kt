@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.platform.VlcDiscovery
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -40,7 +41,7 @@ actual fun VideoPlayer(
         vlcDiscovered = VlcDiscovery.isAvailable()
         if (!vlcDiscovered) {
             errorMessage = "VLC not found. Please install VLC media player."
-            println("VLC discovery failed: ${VlcDiscovery.getLastError()}")
+            Logger.w("VideoPlayer", "VLC discovery failed: ${VlcDiscovery.getLastError()}")
         }
     }
 
@@ -69,7 +70,7 @@ actual fun VideoPlayer(
                     component.mediaPlayer().controls().stop()
                     component.release()
                 } catch (e: Exception) {
-                    println("Error cleaning up video player: ${e.message}")
+                    Logger.e("VideoPlayer", "Error cleaning up video player: ${e.message}", e)
                 }
             }
             mediaPlayerComponent = null

@@ -2,30 +2,43 @@ package com.medqb.app.shared.viewmodel
 
 import androidx.room3.withWriteTransaction
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.LocalContentRepository
-import com.medqb.app.shared.data.MarkedQuestionsRepository
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.SettingsRepository
-import com.medqb.app.shared.data.TextHighlightsRepository
 import com.medqb.app.shared.data.UserDataManager
-import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.data.database.DatabaseProvider
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
+import com.medqb.app.shared.data.local.UserDatabase
+import com.medqb.app.shared.domain.SnackbarSink
+import com.medqb.app.shared.domain.repository.ActiveDatabaseState
+import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
+import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
+import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
+import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.MediaContentGateway
+import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
+import com.medqb.app.shared.model.ActiveDatabaseInfo
+import com.medqb.app.shared.model.Answer
+import com.medqb.app.shared.model.DatabaseOpenFailure
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.MediaDescription
+import com.medqb.app.shared.model.Question
+import com.medqb.app.shared.model.QuestionDetails
+import com.medqb.app.shared.model.QuestionFilter
+import com.medqb.app.shared.model.QuestionPerformance
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.SnackbarMessage
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.Subject
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.System
+import com.medqb.app.shared.model.TextHighlight
+import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.orchestration.AppStartupCoordinator
 import com.medqb.app.shared.orchestration.DatabaseSelectionDecision
-import com.medqb.app.shared.data.database.QuestionDetails
-import com.medqb.app.shared.data.database.QuestionPerformance
-import com.medqb.app.shared.data.models.Answer
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.HighlightSection
-import com.medqb.app.shared.data.models.Question
-import com.medqb.app.shared.data.models.Subject
-import com.medqb.app.shared.data.models.SubmissionMode
-import com.medqb.app.shared.data.models.System
-import com.medqb.app.shared.data.models.TextHighlight
-import com.medqb.app.shared.domain.SnackbarMessage
-import com.medqb.app.shared.domain.SnackbarSink
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -147,7 +160,7 @@ class FakeMarkedQuestionsRepository : MarkedQuestionsRepository {
     var failWrites: Boolean = false
     var failReads: Boolean = false
 
-    private fun canonical(dbName: String) = com.medqb.app.shared.data.canonicalizeDbName(dbName)
+    private fun canonical(dbName: String) = canonicalizeDbName(dbName)
 
     fun seedMarked(dbName: String, vararg questionIds: Long) {
         val c = canonical(dbName)
@@ -209,11 +222,11 @@ class FakeMarkedQuestionsRepository : MarkedQuestionsRepository {
 }
 
 class FakeQuizSessionRepository : QuizSessionRepository {
-    override val historyEntries = MutableStateFlow<List<QuizSessionRepository.QuizSession>>(emptyList())
+    override val historyEntries = MutableStateFlow<List<QuizSession>>(emptyList())
     var nextSessionId = "session-1"
     private var generatedCounter = 0
     val appended = mutableListOf<String>()
-    val appendedCalls = mutableListOf<QuizSessionRepository.QuizSession>()
+    val appendedCalls = mutableListOf<QuizSession>()
     var appendGate: CompletableDeferred<Unit>? = null
     var lastAppendedSubjectIds: Set<Long> = emptySet()
     var lastAppendedExcludedSubjectIds: Set<Long> = emptySet()
@@ -226,13 +239,13 @@ class FakeQuizSessionRepository : QuizSessionRepository {
     var lastAppendedQuestionIndex: Int = -1
     var lastAppendedIsLoggingEnabled: Boolean = false
     var lastAppendedSubmissionMode: SubmissionMode = SubmissionMode.INSTANT
-    val restorableEntries = mutableMapOf<String, QuizSessionRepository.QuizSession>()
+    val restorableEntries = mutableMapOf<String, QuizSession>()
 
     override fun generateSessionId(databaseName: String): String {
         return if (generatedCounter++ == 0) nextSessionId else "$nextSessionId-$generatedCounter"
     }
 
-    override suspend fun listHistory() = emptyList<QuizSessionRepository.QuizSession>()
+    override suspend fun listHistory() = emptyList<QuizSession>()
 
     var enqueueScope: CoroutineScope? = null
 
@@ -271,7 +284,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
                 )
             }
         } else {
-            val canonicalDbName = com.medqb.app.shared.data.canonicalizeDbName(databaseName)
+            val canonicalDbName = canonicalizeDbName(databaseName)
             if (canonicalDbName.isBlank() || currentSessionId.isBlank()) return
             recordAppend(
                 databaseName = canonicalDbName,
@@ -353,7 +366,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
         lastAppendedQuestionIndex = currentQuestionIndex
         lastAppendedIsLoggingEnabled = isLoggingEnabled
         lastAppendedSubmissionMode = submissionMode
-        appendedCalls += QuizSessionRepository.QuizSession(
+        appendedCalls += QuizSession(
             id = resolvedId,
             databaseName = databaseName,
             entryName = entryName,
@@ -374,9 +387,9 @@ class FakeQuizSessionRepository : QuizSessionRepository {
 
     override suspend fun renameHistoryEntry(entryId: String, newName: String) = Unit
 
-    override suspend fun restoreDeletedHistoryEntry(entry: QuizSessionRepository.QuizSession) = Unit
+    override suspend fun restoreDeletedHistoryEntry(entry: QuizSession) = Unit
 
-    override suspend fun restoreHistoryEntry(entryId: String): QuizSessionRepository.QuizSession? =
+    override suspend fun restoreHistoryEntry(entryId: String): QuizSession? =
         restorableEntries[entryId]
 }
 
@@ -589,13 +602,68 @@ open class FakeUserDataManager(
     }
 }
 
+class FakeLocalContentRepository(
+    var databases: List<String> = listOf("Cardio.db", "Renal.db"),
+    var existingMediaFiles: Set<String> = emptySet(),
+    var overlayPaths: Map<String, String?> = emptyMap(),
+    var saveResult: LocalContentRepository.SaveMediaResult =
+        LocalContentRepository.SaveMediaResult.Success("/saved/file"),
+    var pathPrefix: String = "/media/",
+) : LocalContentRepository {
+    var listDatabasesCount = 0
+
+    override suspend fun listDatabases(): List<String> {
+        listDatabasesCount++
+        return databases
+    }
+
+    override fun safeMediaFilePath(fileName: String): String? =
+        if (fileName.isBlank()) null else "$pathPrefix$fileName"
+
+    override fun mediaFilePath(fileName: String): String = "$pathPrefix$fileName"
+
+    override suspend fun loadHtmlDocument(fileName: String): LocalContentRepository.HtmlDocumentResult =
+        LocalContentRepository.HtmlDocumentResult(fileExists = false, sanitizedHtml = null)
+
+    override suspend fun mediaFileExists(fileName: String): Boolean = fileName in existingMediaFiles
+
+    override suspend fun resolveOverlayPaths(mediaFiles: List<String>): Map<String, String?> =
+        mediaFiles.associateWith { overlayPaths[it] }
+
+    override suspend fun saveMediaFile(fileName: String): LocalContentRepository.SaveMediaResult = saveResult
+}
+
+class FakeDatabaseLifecycleRepository : DatabaseLifecycleRepository {
+    var initializeCount = 0
+    val openedDatabases = mutableListOf<String>()
+    var closeCount = 0
+    val reportedFailures = mutableListOf<Pair<String, Throwable>>()
+    var openError: Throwable? = null
+
+    override suspend fun initializeUserData() {
+        initializeCount++
+    }
+
+    override suspend fun openDatabase(dbName: String) {
+        openError?.let { throw it }
+        openedDatabases += dbName
+    }
+
+    override suspend fun closeActiveDatabase() {
+        closeCount++
+    }
+
+    override fun reportOpenFailure(dbName: String, error: Throwable) {
+        reportedFailures += dbName to error
+    }
+}
+
 class FakeAppStartupCoordinator(
     var availableDatabasesResult: List<String> = listOf("Cardio.db", "Renal.db"),
     var shouldFail: Boolean = false,
 ) : AppStartupCoordinator(
-    LocalContentRepository(),
-    ActiveDatabaseHolder(),
-    FakeUserDataManager(),
+    FakeLocalContentRepository(),
+    FakeDatabaseLifecycleRepository(),
 ) {
     var initializedCount = 0
     var refreshCount = 0
@@ -627,4 +695,197 @@ class FakeAppStartupCoordinator(
         return selectedDatabase?.let { DatabaseSelectionDecision(it) }
     }
 }
+
+class FakeQuestionBankRepository(
+    var activeDbName: String? = "bank",
+    val delegate: FakeDatabaseProvider = FakeDatabaseProvider(activeDbName ?: "bank"),
+) : QuestionBankRepository {
+    var difficultyAvailableOverride: Boolean? = null
+    var failGetQuestionIds = false
+    var failGetQuestionDetails = false
+    var failClearLog = false
+    var logAnswerResultOverride: Boolean? = null
+    var clearLogResultOverride: Boolean? = null
+
+    private fun isMatchingActive(dbName: String): Boolean {
+        val active = activeDbName ?: return false
+        return dbName.isEmpty() || canonicalizeDbName(active) == canonicalizeDbName(dbName)
+    }
+
+    override fun isDatabaseActive(dbName: String): Boolean = isMatchingActive(dbName)
+
+    override fun isDifficultyAvailable(): Boolean? {
+        if (activeDbName == null) return null
+        return difficultyAvailableOverride ?: delegate.isDifficultyAvailable()
+    }
+
+    override suspend fun getSubjects(): List<Subject> =
+        if (activeDbName == null) emptyList() else delegate.getSubjects()
+
+    override suspend fun getSystems(subjectIds: List<Long>?): List<System> =
+        if (activeDbName == null) emptyList() else delegate.getSystems(subjectIds)
+
+    override suspend fun countQuestionIds(filter: QuestionFilter): Int {
+        if (activeDbName == null) return 0
+        return delegate.countQuestionIds(
+            subjectIds = filter.selectedSubjectIds.takeIf { it.isNotEmpty() }?.toList(),
+            excludedSubjectIds = filter.excludedSubjectIds.takeIf { it.isNotEmpty() }?.toList(),
+            systemIds = filter.selectedSystemIds.takeIf { it.isNotEmpty() }?.toList(),
+            excludedSystemIds = filter.excludedSystemIds.takeIf { it.isNotEmpty() }?.toList(),
+            statusFilter = filter.statusFilter,
+            difficultyFilters = filter.selectedDifficultyTiers,
+        )
+    }
+
+    override suspend fun getDifficultyCounts(filter: QuestionFilter): Map<DifficultyTier, Int> {
+        if (activeDbName == null) return emptyMap()
+        return delegate.getDifficultyCounts(
+            subjectIds = filter.selectedSubjectIds.takeIf { it.isNotEmpty() }?.toList(),
+            excludedSubjectIds = filter.excludedSubjectIds.takeIf { it.isNotEmpty() }?.toList(),
+            systemIds = filter.selectedSystemIds.takeIf { it.isNotEmpty() }?.toList(),
+            excludedSystemIds = filter.excludedSystemIds.takeIf { it.isNotEmpty() }?.toList(),
+            statusFilter = filter.statusFilter,
+        )
+    }
+
+    override suspend fun getQuestionIds(dbName: String, filter: QuestionFilter): List<Long> {
+        if (!isMatchingActive(dbName)) return emptyList()
+        if (failGetQuestionIds) throw RuntimeException("query boom")
+        return delegate.getQuestionIds(
+            subjectIds = filter.selectedSubjectIds.toList(),
+            excludedSubjectIds = filter.excludedSubjectIds.toList(),
+            systemIds = filter.selectedSystemIds.toList(),
+            excludedSystemIds = filter.excludedSystemIds.toList(),
+            statusFilter = filter.statusFilter,
+            difficultyFilters = filter.selectedDifficultyTiers,
+        )
+    }
+
+    override suspend fun getQuestionWithDetails(
+        dbName: String,
+        questionId: Long,
+        loadPerformance: Boolean,
+    ): QuestionDetails? {
+        if (!isMatchingActive(dbName)) return null
+        if (failGetQuestionDetails) throw RuntimeException("details boom")
+        return delegate.getQuestionWithDetails(questionId, loadPerformance)
+    }
+
+    override suspend fun logAnswer(
+        dbName: String,
+        qid: Long,
+        selectedAnswer: Int,
+        corrAnswer: Int,
+        time: Long,
+        sessionId: String,
+    ): Boolean {
+        logAnswerResultOverride?.let { return it }
+        if (!isMatchingActive(dbName)) return false
+        delegate.logAnswer(qid, selectedAnswer, corrAnswer, time, sessionId)
+        return true
+    }
+
+    override suspend fun clearLogForQuestion(dbName: String, questionId: Long): Boolean {
+        clearLogResultOverride?.let { return it }
+        if (!isMatchingActive(dbName)) return false
+        if (failClearLog) throw RuntimeException("clear log boom")
+        delegate.clearLogForQuestion(questionId)
+        return true
+    }
+}
+
+class FakeMediaDescriptionRepository(
+    var descriptions: Map<String, MediaDescription> = emptyMap(),
+    var failLoad: Boolean = false,
+) : MediaDescriptionRepository {
+    var loadCalls = 0
+
+    override suspend fun load(): Map<String, MediaDescription> {
+        loadCalls++
+        if (failLoad) throw RuntimeException("load failed")
+        return descriptions
+    }
+}
+
+class FakeActiveDatabaseState(
+    initialActive: ActiveDatabaseInfo? = null,
+    initialFailure: DatabaseOpenFailure? = null,
+) : ActiveDatabaseState {
+    override val activeDatabaseInfo = MutableStateFlow(initialActive)
+    override val openFailure = MutableStateFlow(initialFailure)
+}
+
+class FakeDatabaseCatalogGateway(
+    var availableDatabasesResult: List<String> = listOf("Cardio.db", "Renal.db"),
+    var shouldFail: Boolean = false,
+) : DatabaseCatalogGateway {
+    var initializedCount = 0
+    var refreshCount = 0
+
+    override suspend fun initializeApp(): List<String> {
+        initializedCount++
+        if (shouldFail) throw RuntimeException("Failed to scan databases")
+        return availableDatabasesResult
+    }
+
+    override suspend fun refreshDatabases(): List<String> {
+        refreshCount++
+        if (shouldFail) throw RuntimeException("Failed to refresh")
+        return availableDatabasesResult
+    }
+}
+
+class FakeHistoryOperationsGateway(
+    var restoreResult: String? = null,
+    var questionIdsResult: String = "",
+    var restoreGate: CompletableDeferred<Unit>? = null,
+    var throwOnRestore: Boolean = false,
+    var throwOnCopy: Boolean = false,
+) : HistoryOperationsGateway {
+    val deletedSets = mutableListOf<Set<String>>()
+    val renamedCalls = mutableListOf<Pair<String, String>>()
+    val restoredEntries = mutableListOf<QuizSession>()
+    val copiedRequests = mutableListOf<List<QuizSession>>()
+
+    override suspend fun deleteHistoryEntries(entryIds: Set<String>) {
+        deletedSets += entryIds
+    }
+
+    override suspend fun renameHistoryEntry(entryId: String, newName: String) {
+        renamedCalls += entryId to newName
+    }
+
+    override suspend fun restoreHistoryEntry(entry: QuizSession): String? {
+        restoredEntries += entry
+        restoreGate?.await()
+        if (throwOnRestore) throw RuntimeException("restore boom")
+        return restoreResult
+    }
+
+    override suspend fun getQuestionIdsForHistoryEntries(entries: List<QuizSession>): String {
+        copiedRequests += entries
+        if (throwOnCopy) throw RuntimeException("copy boom")
+        return questionIdsResult
+    }
+}
+
+class FakeMediaContentGateway(
+    var pathPrefix: String = "/media/",
+    var existingFiles: Set<String> = emptySet(),
+    var overlayPaths: Map<String, String?> = emptyMap(),
+) : MediaContentGateway {
+    val savedFiles = mutableListOf<String>()
+
+    override fun resolveMediaFilePath(fileName: String): String = "$pathPrefix$fileName"
+
+    override suspend fun mediaFileExists(fileName: String): Boolean = fileName in existingFiles
+
+    override suspend fun resolveOverlayPaths(files: List<String>): Map<String, String?> = overlayPaths
+
+    override fun saveMediaFileAsync(fileName: String) {
+        savedFiles += fileName
+    }
+}
+
+
 

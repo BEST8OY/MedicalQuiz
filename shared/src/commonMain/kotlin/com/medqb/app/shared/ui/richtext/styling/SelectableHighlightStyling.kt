@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.TextHighlight
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.TextHighlight
 import kotlin.math.abs
 
 internal fun HighlightColor.toSwatchColor(isDarkTheme: Boolean): Color = if (isDarkTheme) {

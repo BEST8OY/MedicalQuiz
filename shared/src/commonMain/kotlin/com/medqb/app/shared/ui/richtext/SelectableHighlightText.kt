@@ -22,9 +22,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.models.HighlightColor
-import com.medqb.app.shared.data.models.TextHighlight
-import com.medqb.app.shared.domain.SnackbarMessage
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.SnackbarMessage
+import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.platform.PlatformKind
 import com.medqb.app.shared.platform.getPlatformKind
 import com.medqb.app.shared.ui.richtext.interaction.TextSelectionState

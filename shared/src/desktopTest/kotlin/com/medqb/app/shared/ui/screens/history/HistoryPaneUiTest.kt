@@ -8,8 +8,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.database.StatusFilter
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.StatusFilter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -20,7 +20,7 @@ class HistoryPaneUiTest {
     private fun sampleSession(
         id: String,
         entryName: String,
-    ) = QuizSessionRepository.QuizSession(
+    ) = QuizSession(
         id = id,
         databaseName = "USMLE Step 1",
         entryName = entryName,
@@ -54,7 +54,7 @@ class HistoryPaneUiTest {
             sampleSession("1", "Pathology Quiz"),
             sampleSession("2", "Pharmacology Quiz"),
         )
-        var selectedEntry: QuizSessionRepository.QuizSession? = null
+        var selectedEntry: QuizSession? = null
 
         setContent {
             HistoryPane(

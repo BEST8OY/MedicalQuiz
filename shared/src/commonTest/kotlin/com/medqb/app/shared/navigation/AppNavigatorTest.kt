@@ -3,13 +3,13 @@ package com.medqb.app.shared.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
-import com.medqb.app.shared.data.models.SubmissionMode
-import kotlinx.serialization.PolymorphicSerializer
-import kotlinx.serialization.json.Json
+import com.medqb.app.shared.model.SubmissionMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.json.Json
 
 class AppNavigatorTest {
 

@@ -1,17 +1,18 @@
 package com.medqb.app.shared.data
 
+import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.platform.StorageProvider
-import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class LocalContentRepositoryTest {
 
-    private val repository = LocalContentRepository()
+    private val repository = LocalContentRepositoryImpl()
 
     @Test
     fun safeMediaFilePathRejectsTraversalAndInvalidNames() {

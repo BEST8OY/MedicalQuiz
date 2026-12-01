@@ -41,14 +41,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.medqb.app.shared.viewmodel.state.FilterPane
 
-enum class FilterPane(
-    val icon: ImageVector,
-    val label: String,
-) {
-    Filters(icon = Icons.Filled.FilterAlt, label = "Filter"),
-    History(icon = Icons.Filled.History, label = "History"),
-}
+private val FilterPane.icon: ImageVector
+    get() = when (this) {
+        FilterPane.Filters -> Icons.Filled.FilterAlt
+        FilterPane.History -> Icons.Filled.History
+    }
+
+private val FilterPane.label: String
+    get() = when (this) {
+        FilterPane.Filters -> "Filter"
+        FilterPane.History -> "History"
+    }
 
 @Composable
 internal fun FilterPaneScaffold(

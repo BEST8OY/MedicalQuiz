@@ -2,7 +2,8 @@ package com.medqb.app.shared.ui.media
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import com.medqb.app.shared.utils.HtmlUtils
+import com.medqb.app.shared.model.HtmlSanitizer
+import com.medqb.app.shared.platform.MediaTypeUtils
 
 class MediaHandler(
     private val onOpenMedia: (List<String>, Int) -> Unit,
@@ -33,7 +34,7 @@ class MediaHandler(
             val cleaned = raw.substringBefore('?').substringBefore('#').trim()
             if (cleaned.isEmpty()) return null
             val lastSegment = cleaned.substringAfterLast('/')
-            return HtmlUtils.normalizeFileName(lastSegment).takeIf { it.isNotBlank() }
+            return HtmlSanitizer.normalizeFileName(lastSegment).takeIf { it.isNotBlank() }
         }
 
         if (trimmed.startsWith("media://")) {
@@ -64,7 +65,7 @@ class MediaHandler(
 
         // Check if it's a media file using centralized MediaTypeUtils
         val extractedName = extractedFileName(trimmed)
-        if (extractedName != null && com.medqb.app.shared.utils.MediaTypeUtils.isMediaFile(extractedName)) {
+        if (extractedName != null && MediaTypeUtils.isMediaFile(extractedName)) {
             return openMediaFromCache(extractedName, sharedElementOwnerKey)
         }
 

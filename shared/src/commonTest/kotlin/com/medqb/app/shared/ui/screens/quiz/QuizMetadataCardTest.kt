@@ -1,6 +1,6 @@
 package com.medqb.app.shared.ui.screens.quiz
 
-import com.medqb.app.shared.data.models.Question
+import com.medqb.app.shared.model.Question
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -27,12 +27,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import coil3.compose.rememberAsyncImagePainter
+import com.medqb.app.shared.model.HtmlSanitizer
+import com.medqb.app.shared.platform.MediaPathResolver
 import com.medqb.app.shared.ui.LocalActiveSharedElementKey
 import com.medqb.app.shared.ui.LocalSharedTransitionScope
 import com.medqb.app.shared.ui.media.MediaAspectRatioCache
 import com.medqb.app.shared.ui.media.mediaSharedElement
 import com.medqb.app.shared.ui.media.mediaSharedElementKey
-import com.medqb.app.shared.utils.HtmlUtils
 
 /**
  * Renders a media element (image) with optional description.
@@ -60,7 +61,7 @@ internal fun RichMedia(
 
     val clickTarget = remember(block.source, block.mediaRef) {
         val raw = block.mediaRef ?: extractMediaRef(block.source) ?: block.source
-        HtmlUtils.normalizeFileName(raw).ifBlank { raw }
+        HtmlSanitizer.normalizeFileName(raw).ifBlank { raw }
     }
     val ownerToken = remember(mediaOwnerPrefix, blockIndex, clickTarget) {
         computeMediaOwnerKey(mediaOwnerPrefix, blockIndex, clickTarget)
@@ -174,7 +175,7 @@ internal fun computeMediaOwnerKey(
     blockIndex: Int,
     mediaRef: String,
 ): String {
-    val normalized = HtmlUtils.normalizeFileName(mediaRef).lowercase().ifBlank { mediaRef.trim().lowercase() }
+    val normalized = HtmlSanitizer.normalizeFileName(mediaRef).lowercase().ifBlank { mediaRef.trim().lowercase() }
     return if (ownerPrefix.isNotBlank()) "$ownerPrefix:$blockIndex:$normalized" else "$blockIndex:$normalized"
 }
 
@@ -190,9 +191,9 @@ private val MaxEmbeddedImageWidth = 512.dp
  */
 internal fun mediaModelForSource(source: String, mediaRef: String?): String {
     val rawName = mediaRef ?: extractMediaRef(source)
-    val filename = rawName?.let { HtmlUtils.normalizeFileName(it) }?.takeIf { it.isNotBlank() }
+    val filename = rawName?.let { HtmlSanitizer.normalizeFileName(it) }?.takeIf { it.isNotBlank() }
     if (filename != null) {
-        HtmlUtils.getMediaPath(filename)?.let { path ->
+        MediaPathResolver.getMediaPath(filename)?.let { path ->
             // Coil 3 supports file paths as strings
             return path
         }

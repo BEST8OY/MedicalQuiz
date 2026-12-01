@@ -24,20 +24,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.models.SubmissionMode
-import com.medqb.app.shared.domain.SnackbarMessage
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.SnackbarMessage
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.dialogs.DifficultyFilterBottomSheet
 import com.medqb.app.shared.ui.dialogs.StatusFilterBottomSheet
 import com.medqb.app.shared.ui.dialogs.SubjectFilterBottomSheet
 import com.medqb.app.shared.ui.dialogs.SystemFilterBottomSheet
 import com.medqb.app.shared.ui.screens.history.HistoryPane
-import com.medqb.app.shared.ui.state.FilterUiState
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import com.medqb.app.shared.viewmodel.FilterHubViewModel
+import com.medqb.app.shared.viewmodel.state.FilterPane
+import com.medqb.app.shared.viewmodel.state.FilterUiState
 import kotlin.math.roundToInt
 
 private enum class ActiveFilterSheet { Subjects, Systems, Status, Difficulty }
@@ -46,7 +47,7 @@ private enum class ActiveFilterSheet { Subjects, Systems, Status, Difficulty }
 internal fun FilterHubScreen(
     viewModel: FilterHubViewModel,
     onStartQuiz: () -> Unit,
-    onHistorySelected: (QuizSessionRepository.QuizSession) -> Unit,
+    onHistorySelected: (QuizSession) -> Unit,
     onShowSnackbar: suspend (SnackbarMessage) -> Unit = {},
     onDismissSnackbar: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -86,15 +87,15 @@ internal fun FilterHubScreen(
 internal fun FilterHubContent(
     state: FilterUiState,
     onStartQuiz: () -> Unit,
-    onHistorySelected: (QuizSessionRepository.QuizSession) -> Unit,
+    onHistorySelected: (QuizSession) -> Unit,
     onLoggingToggle: (Boolean) -> Unit,
     onSubmissionModeToggle: (SubmissionMode) -> Unit,
     onPaneSelected: (FilterPane) -> Unit,
     onClearFilters: () -> Unit,
     onDeleteHistoryEntries: (Set<String>) -> Unit,
     onRenameHistoryEntry: (String, String) -> Unit,
-    onCopyAllQids: (List<QuizSessionRepository.QuizSession>, (String) -> Unit) -> Unit,
-    onUndoDelete: (List<QuizSessionRepository.QuizSession>) -> Unit,
+    onCopyAllQids: (List<QuizSession>, (String) -> Unit) -> Unit,
+    onUndoDelete: (List<QuizSession>) -> Unit,
     onFetchSubjects: () -> Unit,
     onApplySelectedSubjects: (Set<Long>, Set<Long>) -> Unit,
     onFetchSystems: () -> Unit,

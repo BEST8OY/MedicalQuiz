@@ -7,10 +7,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.QuizSessionRepository
-import com.medqb.app.shared.data.database.StatusFilter
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
-import com.medqb.app.shared.ui.state.FilterUiState
+import com.medqb.app.shared.viewmodel.state.FilterPane
+import com.medqb.app.shared.viewmodel.state.FilterUiState
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
@@ -21,7 +22,7 @@ class FilterHubAdaptiveUiTest {
         previewQuestionCount = 42,
         activePane = activePane,
         historyEntries = listOf(
-            QuizSessionRepository.QuizSession(
+            QuizSession(
                 id = "session-1",
                 databaseName = "USMLE Step 1",
                 entryName = "Cardiology Review",

@@ -3,13 +3,27 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.LocalContentRepository
-import com.medqb.app.shared.data.database.DifficultyTier
-import com.medqb.app.shared.data.database.QuestionStatus
-import com.medqb.app.shared.data.database.StatusFilter
-import com.medqb.app.shared.data.database.StatusScope
-import com.medqb.app.shared.domain.ApplyFiltersUseCase
+import com.medqb.app.shared.data.QuestionBankRepositoryImpl
+import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
+import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
+import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
+import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
+import com.medqb.app.shared.model.Subject
+import com.medqb.app.shared.model.System
 import com.medqb.app.shared.orchestration.AppHistoryCoordinator
+import com.medqb.app.shared.ui.dialogs.ItemFilterState
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,16 +34,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import com.medqb.app.shared.data.models.Subject
-import com.medqb.app.shared.data.models.System
-import com.medqb.app.shared.utils.Resource
-import com.medqb.app.shared.ui.dialogs.ItemFilterState
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FilterHubViewModelTest {
@@ -58,17 +62,22 @@ class FilterHubViewModelTest {
         markedQuestionsRepository: FakeMarkedQuestionsRepository = FakeMarkedQuestionsRepository(),
     ): FilterHubViewModel {
         val sessionRepository = FakeQuizSessionRepository()
+        val questionBankRepository = QuestionBankRepositoryImpl(holder)
+        val settingsRepository = FakeSettingsRepository(isLoggingEnabled = true)
         return FilterHubViewModel(
-            activeDatabaseHolder = holder,
-            applyFiltersUseCase = ApplyFiltersUseCase(),
-            settingsRepository = FakeSettingsRepository(isLoggingEnabled = true),
+            activeDatabaseState = holder,
+            applyFiltersUseCase = ApplyFiltersUseCase(questionBankRepository),
+            normalizeSystemSelectionUseCase = NormalizeSystemSelectionUseCase(questionBankRepository),
+            observeSettingsUseCase = ObserveSettingsUseCase(settingsRepository),
+            updateSettingUseCase = UpdateSettingUseCase(settingsRepository),
             snackbarSink = FakeSnackbarSink(),
-            filterStateHolder = filterStateHolder,
+            filterStateRepository = filterStateHolder,
             savedStateHandle = savedStateHandle,
-            historyCoordinator = AppHistoryCoordinator(
+            historyOperationsGateway = AppHistoryCoordinator(
                 sessionRepository = sessionRepository,
-                localContentRepository = LocalContentRepository(),
-                activeDatabaseHolder = holder,
+                localContentRepository = FakeLocalContentRepository(),
+                questionBankRepository = questionBankRepository,
+                ioDispatcher = StandardTestDispatcher(scheduler),
             ),
             sessionRepository = sessionRepository,
             markedQuestionsRepository = markedQuestionsRepository,
@@ -706,7 +715,7 @@ class FilterHubViewModelTest {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val holder = ActiveDatabaseHolder()
         val vm = createViewModel(FakeDatabaseProvider(), holder)
-        val entry = com.medqb.app.shared.data.QuizSessionRepository.QuizSession(
+        val entry = com.medqb.app.shared.model.QuizSession(
             id = "s1",
             databaseName = "bank",
             selectedSubjectIds = emptyList(),

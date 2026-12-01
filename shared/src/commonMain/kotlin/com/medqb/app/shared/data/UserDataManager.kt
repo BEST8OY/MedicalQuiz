@@ -9,11 +9,9 @@ import com.medqb.app.shared.data.local.dao.RoomLogDao
 import com.medqb.app.shared.data.local.dao.RoomMarkedQuestionDao
 import com.medqb.app.shared.data.local.dao.RoomSessionHistoryDao
 import com.medqb.app.shared.data.local.dao.RoomTextHighlightDao
-import com.medqb.app.shared.di.AppScope
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.platform.StorageProvider
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -28,7 +26,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.concurrent.Volatile
 
 /**
  * Owns the single user database (logs, text highlights, quiz sessions/history) via Room.
@@ -36,8 +33,6 @@ import kotlin.concurrent.Volatile
  * All multi-statement writes that span DAOs (e.g. log insert + session link) must go
  * through [withTransaction] so they commit atomically — there is only one database now.
  */
-@Inject
-@SingleIn(AppScope::class)
 open class UserDataManager {
     sealed interface DbState {
         data object Closed : DbState

@@ -17,8 +17,8 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.data.models.Answer
-import com.medqb.app.shared.data.models.HighlightSection
+import com.medqb.app.shared.model.Answer
+import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.ui.screens.quiz.AnswerOptions
 import com.medqb.app.shared.ui.theme.AppTheme
 import kotlin.test.Test
