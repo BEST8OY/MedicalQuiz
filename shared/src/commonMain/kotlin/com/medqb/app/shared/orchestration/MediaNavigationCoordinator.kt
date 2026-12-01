@@ -3,6 +3,7 @@ package com.medqb.app.shared.orchestration
 import com.medqb.app.shared.di.AppScope
 import com.medqb.app.shared.domain.SnackbarSink
 import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.domain.repository.MediaContentGateway
 import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
 import com.medqb.app.shared.model.MediaDescription
 import com.medqb.app.shared.model.SnackbarMessage
@@ -26,7 +27,7 @@ class MediaNavigationCoordinator(
     private val mediaDescriptionRepository: MediaDescriptionRepository,
     private val snackbarSink: SnackbarSink,
     private val applicationScope: CoroutineScope,
-) {
+) : MediaContentGateway {
 
     /**
      * Resolves a list of file names into a [MedQBRoutes.MediaViewer] route that is
@@ -68,13 +69,13 @@ class MediaNavigationCoordinator(
         )
     }
 
-    fun resolveMediaFilePath(fileName: String): String =
+    override fun resolveMediaFilePath(fileName: String): String =
         localContentRepository.mediaFilePath(fileName)
 
-    suspend fun mediaFileExists(fileName: String): Boolean =
+    override suspend fun mediaFileExists(fileName: String): Boolean =
         localContentRepository.mediaFileExists(fileName)
 
-    suspend fun resolveOverlayPaths(files: List<String>): Map<String, String?> =
+    override suspend fun resolveOverlayPaths(files: List<String>): Map<String, String?> =
         localContentRepository.resolveOverlayPaths(files)
 
     /**
@@ -90,7 +91,7 @@ class MediaNavigationCoordinator(
      * Executes media saving in an application-scoped background coroutine, ensuring
      * completion even if the user navigates away or pops the media viewer screen.
      */
-    fun saveMediaFileAsync(fileName: String) {
+    override fun saveMediaFileAsync(fileName: String) {
         applicationScope.launch {
             when (val result = localContentRepository.saveMediaFile(fileName)) {
                 is LocalContentRepository.SaveMediaResult.Success ->

@@ -5,6 +5,7 @@ import com.medqb.app.shared.data.DatabaseManager
 import com.medqb.app.shared.data.ManagedDatabaseProvider
 import com.medqb.app.shared.data.UserDataManager
 import com.medqb.app.shared.di.AppScope
+import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.FileSystemHelper
@@ -26,15 +27,15 @@ open class AppStartupCoordinator(
     private val localContentRepository: LocalContentRepository,
     private val activeDatabaseHolder: ActiveDatabaseHolder,
     private val userDataManager: UserDataManager,
-) {
+) : DatabaseCatalogGateway {
     private val dbLifecycleMutex = Mutex()
 
-    open suspend fun initializeApp(): List<String> {
+    override suspend fun initializeApp(): List<String> {
         userDataManager.init()
         return localContentRepository.listDatabases()
     }
 
-    open suspend fun refreshDatabases(): List<String> {
+    override suspend fun refreshDatabases(): List<String> {
         userDataManager.init()
         return localContentRepository.listDatabases()
     }

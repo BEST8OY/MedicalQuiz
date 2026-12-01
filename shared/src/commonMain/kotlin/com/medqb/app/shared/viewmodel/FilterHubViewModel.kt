@@ -3,360 +3,89 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.medqb.app.shared.data.ActiveDatabase
-import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.FilterStateHolder
 import com.medqb.app.shared.domain.SnackbarSink
 import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
+import com.medqb.app.shared.domain.repository.ActiveDatabaseState
+import com.medqb.app.shared.domain.repository.FilterStateRepository
+import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
 import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
 import com.medqb.app.shared.model.DifficultyTier
-import com.medqb.app.shared.model.QuestionFilter
-import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.QuizSession
-import com.medqb.app.shared.model.Resource
-import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.SubmissionMode
-import com.medqb.app.shared.orchestration.AppHistoryCoordinator
-import com.medqb.app.shared.platform.Logger
-import com.medqb.app.shared.ui.screens.filter.FilterPane
-import com.medqb.app.shared.ui.state.FilterUiState
+import com.medqb.app.shared.viewmodel.filter.FilterResultsController
+import com.medqb.app.shared.viewmodel.filter.FilterSelectionController
+import com.medqb.app.shared.viewmodel.state.FilterPane
+import com.medqb.app.shared.viewmodel.state.FilterUiState
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Inject
 class FilterHubViewModel(
-    private val activeDatabaseHolder: ActiveDatabaseHolder,
-    private val applyFiltersUseCase: ApplyFiltersUseCase,
-    private val normalizeSystemSelectionUseCase: NormalizeSystemSelectionUseCase,
+    activeDatabaseState: ActiveDatabaseState,
+    applyFiltersUseCase: ApplyFiltersUseCase,
+    normalizeSystemSelectionUseCase: NormalizeSystemSelectionUseCase,
     private val observeSettingsUseCase: ObserveSettingsUseCase,
     private val updateSettingUseCase: UpdateSettingUseCase,
-    private val snackbarSink: SnackbarSink,
-    private val filterStateHolder: FilterStateHolder,
-    private val savedStateHandle: SavedStateHandle,
-    private val historyCoordinator: AppHistoryCoordinator,
-    private val sessionRepository: QuizSessionRepository,
-    private val markedQuestionsRepository: MarkedQuestionsRepository,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    snackbarSink: SnackbarSink,
+    filterStateRepository: FilterStateRepository,
+    savedStateHandle: SavedStateHandle,
+    historyOperationsGateway: HistoryOperationsGateway,
+    sessionRepository: QuizSessionRepository,
+    markedQuestionsRepository: MarkedQuestionsRepository,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
-
-    private companion object {
-        const val KEY_DATABASE_NAME = "database_name"
-        const val KEY_SELECTED_SUBJECT_IDS = "selected_subject_ids"
-        const val KEY_EXCLUDED_SUBJECT_IDS = "excluded_subject_ids"
-        const val KEY_SELECTED_SYSTEM_IDS = "selected_system_ids"
-        const val KEY_EXCLUDED_SYSTEM_IDS = "excluded_system_ids"
-        const val KEY_STATUS_FILTER = "status_filter"
-        const val KEY_SELECTED_DIFFICULTY_TIERS = "selected_difficulty_tiers"
-        const val KEY_ACTIVE_PANE = "activePane"
-
-        private data class PreviewFilterParameters(
-            val filter: QuestionFilter,
-            val active: ActiveDatabase?,
-            val markedIdsTrigger: Set<Long> = emptySet(),
-        )
-
-        private data class DifficultyFilterParameters(
-            val active: ActiveDatabase?,
-            val filter: QuestionFilter,
-            val markedIdsTrigger: Set<Long> = emptySet(),
-        )
-    }
 
     private val _state = MutableStateFlow(FilterUiState.EMPTY)
     val state: StateFlow<FilterUiState> = _state.asStateFlow()
 
-    private val _subjectsRetry = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    private val _systemsRetry = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val selectionController = FilterSelectionController(
+        scope = viewModelScope,
+        state = _state,
+        activeDatabaseState = activeDatabaseState,
+        filterStateRepository = filterStateRepository,
+        savedStateHandle = savedStateHandle,
+        applyFiltersUseCase = applyFiltersUseCase,
+        normalizeSystemSelectionUseCase = normalizeSystemSelectionUseCase,
+        ioDispatcher = ioDispatcher,
+    )
 
-    private var lastKnownDbName: String? = null
-    private var applySubjectsJob: Job? = null
-    private var applySystemsJob: Job? = null
-    private var restoreHistoryJob: Job? = null
-    private val _isRestoringHistory = MutableStateFlow(false)
-    val isRestoringHistory: StateFlow<Boolean> = _isRestoringHistory.asStateFlow()
+    private val resultsController = FilterResultsController(
+        scope = viewModelScope,
+        state = _state,
+        activeDatabaseState = activeDatabaseState,
+        filterStateRepository = filterStateRepository,
+        applyFiltersUseCase = applyFiltersUseCase,
+        snackbarSink = snackbarSink,
+        historyOperationsGateway = historyOperationsGateway,
+        sessionRepository = sessionRepository,
+        markedQuestionsRepository = markedQuestionsRepository,
+        ioDispatcher = ioDispatcher,
+    )
 
-    private val markedQuestionIdsState: StateFlow<Set<Long>> = activeDatabaseHolder.activeDatabase
-        .map { it?.name.orEmpty() }
-        .distinctUntilChanged()
-        .flatMapLatest { dbName ->
-            if (dbName.isBlank()) flowOf(emptySet())
-            else markedQuestionsRepository.observeMarkedQuestionIds(dbName)
-        }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    val isRestoringHistory: StateFlow<Boolean> = resultsController.isRestoringHistory
 
     init {
-        val restoredDbName = savedStateHandle.get<String>(KEY_DATABASE_NAME).orEmpty()
-        if (restoredDbName.isNotEmpty()) {
-            lastKnownDbName = restoredDbName
-            _state.update { it.copy(databaseName = restoredDbName) }
-        }
-
-        // Seed difficulty availability synchronously if the matching database is already open so
-        // frame 0 doesn't render pending/unavailable state before collectors run.
-        activeDatabaseHolder.activeDatabase.value?.let { active ->
-            if (restoredDbName.isEmpty() || restoredDbName == active.name) {
-                _state.update {
-                    it.copy(
-                        databaseName = active.name,
-                        isDifficultyAvailable = applyFiltersUseCase.isDifficultyAvailable(),
-                    )
-                }
-            }
-        }
-
-        val restoredPaneStr = savedStateHandle.get<String>(KEY_ACTIVE_PANE).orEmpty()
-        if (restoredPaneStr.isNotEmpty()) {
-            runCatching { FilterPane.valueOf(restoredPaneStr) }.getOrNull()?.let { pane ->
-                _state.update { it.copy(activePane = pane) }
-            }
-        }
-
-        restoreSavedFilters()
-        setupDatabaseNameTracking()
-        setupMarkedQuestionTracking()
-        setupDifficultyTracking()
-        setupSubjectsFlow()
-        setupSystemsFlow()
-        setupPreviewCountFlow()
+        selectionController.restoreInitialState()
+        selectionController.start()
+        resultsController.start()
         setupSettingsCollectors()
-        setupFilterSelectionSync()
-        setupHistoryEntriesFlow()
-        setupFilterPersistence()
-    }
-
-    private fun setupMarkedQuestionTracking() {
-        markedQuestionIdsState
-            .onEach { ids ->
-                _state.update { it.copy(markedQuestionCount = ids.size) }
-            }
-            .launchIn(viewModelScope)
-    }
-
-    fun setActivePane(pane: FilterPane) {
-        _state.update { it.copy(activePane = pane) }
-        savedStateHandle[KEY_ACTIVE_PANE] = pane.name
-    }
-
-    private fun setupDatabaseNameTracking() {
-        var hasObservedActiveDb = activeDatabaseHolder.activeDatabase.value != null
-        activeDatabaseHolder.activeDatabase
-            .map { it?.name.orEmpty() }
-            .onEach { dbName ->
-                if (dbName.isNotEmpty()) {
-                    hasObservedActiveDb = true
-                    val previous = lastKnownDbName
-                    val dbChanged = previous != null && previous != dbName
-                    lastKnownDbName = dbName
-                    _state.update { it.copy(databaseName = dbName) }
-                    savedStateHandle[KEY_DATABASE_NAME] = dbName
-                    if (dbChanged) {
-                        filterStateHolder.reset()
-                    }
-                } else if (hasObservedActiveDb) {
-                    _state.update { it.copy(databaseName = "") }
-                    savedStateHandle[KEY_DATABASE_NAME] = ""
-                }
-            }
-            .launchIn(viewModelScope)
-        activeDatabaseHolder.openFailure
-            .onEach { failure ->
-                if (failure != null && activeDatabaseHolder.activeDatabase.value == null) {
-                    _state.update { it.copy(databaseName = "") }
-                    savedStateHandle[KEY_DATABASE_NAME] = ""
-                }
-            }
-            .launchIn(viewModelScope)
-    }
-
-    private fun setupDifficultyTracking() {
-        activeDatabaseHolder.activeDatabase
-            .map { active -> active?.let { applyFiltersUseCase.isDifficultyAvailable() } }
-            .distinctUntilChanged()
-            .onEach { isAvail ->
-                _state.update { it.copy(isDifficultyAvailable = isAvail) }
-            }
-            .launchIn(viewModelScope)
-
-        combine(
-            activeDatabaseHolder.activeDatabase,
-            filterStateHolder.filter,
-            markedQuestionIdsState,
-        ) { active, filter, markedIds ->
-            DifficultyFilterParameters(
-                active = active,
-                filter = filter.copy(selectedDifficultyTiers = emptySet()),
-                markedIdsTrigger = if (QuestionStatus.MARKED in filter.statusFilter.statuses) markedIds else emptySet(),
-            )
-        }
-            .distinctUntilChanged()
-            .flatMapLatest { params ->
-                flow {
-                    if (params.active == null || applyFiltersUseCase.isDifficultyAvailable() != true) {
-                        emit(emptyMap())
-                    } else {
-                        val counts = withContext(ioDispatcher) {
-                            try {
-                                applyFiltersUseCase.getDifficultyCounts(params.filter)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Logger.e("FilterHubViewModel", "Error fetching difficulty counts", e)
-                                emptyMap()
-                            }
-                        }
-                        emit(counts)
-                    }
-                }
-            }
-            .onEach { counts ->
-                _state.update { it.copy(difficultyCounts = counts) }
-            }
-            .launchIn(viewModelScope)
-    }
-
-    private fun setupSubjectsFlow() {
-        combine(
-            activeDatabaseHolder.activeDatabase,
-            _subjectsRetry.onStart { emit(Unit) },
-        ) { active, _ -> active }
-            .flatMapLatest { active ->
-                flow {
-                    if (active == null) {
-                        emit(Resource.Success(emptyList()))
-                        return@flow
-                    }
-                    emit(Resource.Loading)
-                    try {
-                        val subjects = withContext(ioDispatcher) { applyFiltersUseCase.getSubjects() }
-                        emit(Resource.Success(subjects))
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        val msg = e.message ?: "Unknown error"
-                        emit(Resource.Error(msg))
-                        snackbarSink.emitSnackbar(SnackbarMessage.Simple("Error fetching subjects: $msg"))
-                    }
-                }
-            }
-            .onEach { resource -> _state.update { it.copy(subjectsResource = resource) } }
-            .launchIn(viewModelScope)
-    }
-
-    private fun setupSystemsFlow() {
-        combine(
-            activeDatabaseHolder.activeDatabase,
-            filterStateHolder.filter.map { it.selectedSubjectIds }.distinctUntilChanged(),
-            _systemsRetry.onStart { emit(Unit) },
-        ) { active, subjectIds, _ -> active to subjectIds }
-            .flatMapLatest { (active, subjectIds) ->
-                flow {
-                    if (active == null) {
-                        emit(Resource.Success(emptyList()))
-                        return@flow
-                    }
-                    emit(Resource.Loading)
-                    try {
-                        val systems = withContext(ioDispatcher) {
-                            applyFiltersUseCase.getSystems(subjectIds)
-                        }
-                        emit(Resource.Success(systems))
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        val msg = e.message ?: "Unknown error"
-                        emit(Resource.Error(msg))
-                        snackbarSink.emitSnackbar(SnackbarMessage.Simple("Error fetching systems: $msg"))
-                    }
-                }
-            }
-            .onEach { resource -> _state.update { it.copy(systemsResource = resource) } }
-            .launchIn(viewModelScope)
-    }
-
-    private fun setupPreviewCountFlow() {
-        combine(
-            filterStateHolder.filter,
-            activeDatabaseHolder.activeDatabase,
-            markedQuestionIdsState,
-        ) { filter, active, markedIds ->
-            PreviewFilterParameters(
-                filter = filter,
-                active = active,
-                markedIdsTrigger = if (QuestionStatus.MARKED in filter.statusFilter.statuses) markedIds else emptySet(),
-            )
-        }
-            .distinctUntilChanged()
-            .flatMapLatest { params ->
-                flow {
-                    if (params.active == null) {
-                        emit(0)
-                    } else {
-                        val count = withContext(ioDispatcher) {
-                            try {
-                                applyFiltersUseCase.previewQuestionCount(params.filter)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Logger.e("FilterHubViewModel", "Error computing preview question count", e)
-                                0
-                            }
-                        }
-                        emit(count)
-                    }
-                }
-            }
-            .onEach { count -> _state.update { it.copy(previewQuestionCount = count) } }
-            .launchIn(viewModelScope)
-    }
-
-    /**
-     * Single reduction of shared filter-holder state into UiState — one collector
-     * instead of parallel mirrors, so partial-update interleavings are impossible.
-     */
-    private fun setupFilterSelectionSync() {
-        filterStateHolder.filter
-            .onEach { filter ->
-                _state.update {
-                    it.copy(
-                        selectedSubjectIds = filter.selectedSubjectIds,
-                        excludedSubjectIds = filter.excludedSubjectIds,
-                        selectedSystemIds = filter.selectedSystemIds,
-                        excludedSystemIds = filter.excludedSystemIds,
-                        statusFilter = filter.statusFilter,
-                        selectedDifficultyTiers = filter.selectedDifficultyTiers,
-                    )
-                }
-            }
-            .launchIn(viewModelScope)
     }
 
     private fun setupSettingsCollectors() {
@@ -371,131 +100,23 @@ class FilterHubViewModel(
             .launchIn(viewModelScope)
     }
 
-    private fun setupHistoryEntriesFlow() {
-        combine(
-            sessionRepository.historyEntries,
-            activeDatabaseHolder.activeDatabase,
-        ) { entries, active ->
-            val cleanDbName = active?.name.orEmpty()
-            entries.filter { it.databaseName == cleanDbName }
-        }
-            .distinctUntilChanged()
-            .onEach { filtered -> _state.update { it.copy(historyEntries = filtered) } }
-            .launchIn(viewModelScope)
-    }
+    fun setActivePane(pane: FilterPane) = selectionController.setActivePane(pane)
 
-    /**
-     * Hydrates the holder from SavedStateHandle once at creation. Persistence in
-     * the other direction is continuous — see [setupFilterPersistence].
-     */
-    private fun restoreSavedFilters() {
-        val subjectIds = savedStateHandle.get<List<Long>>(KEY_SELECTED_SUBJECT_IDS)?.toSet() ?: emptySet()
-        val excludedSubjectIds = savedStateHandle.get<List<Long>>(KEY_EXCLUDED_SUBJECT_IDS)?.toSet() ?: emptySet()
-        val systemIds = savedStateHandle.get<List<Long>>(KEY_SELECTED_SYSTEM_IDS)?.toSet() ?: emptySet()
-        val excludedSystemIds = savedStateHandle.get<List<Long>>(KEY_EXCLUDED_SYSTEM_IDS)?.toSet() ?: emptySet()
-        val statusFilter = savedStateHandle.get<String>(KEY_STATUS_FILTER)?.let { StatusFilter.deserialize(it) } ?: StatusFilter.ALL
-        val difficultyTiers = savedStateHandle.get<List<String>>(KEY_SELECTED_DIFFICULTY_TIERS)?.mapNotNull { name ->
-            runCatching { DifficultyTier.valueOf(name) }.getOrNull()
-        }?.toSet() ?: emptySet()
+    fun fetchSubjects() = resultsController.fetchSubjects()
 
-        val restoredFilter = QuestionFilter.create(
-            selectedSubjectIds = subjectIds,
-            excludedSubjectIds = excludedSubjectIds,
-            selectedSystemIds = systemIds,
-            excludedSystemIds = excludedSystemIds,
-            statusFilter = statusFilter,
-            selectedDifficultyTiers = difficultyTiers,
-        )
-        if (!restoredFilter.isDefault) {
-            filterStateHolder.updateFilter(restoredFilter)
-        }
-    }
+    fun fetchSystems() = resultsController.fetchSystems()
 
-    /**
-     * Single-writer persistence: SavedStateHandle reactively mirrors the holder,
-     * so mutations write only to the holder and can never diverge from what is
-     * persisted. External resets (e.g. a database switch) propagate automatically.
-     */
-    private fun setupFilterPersistence() {
-        filterStateHolder.filter
-            .onEach { filter ->
-                savedStateHandle[KEY_SELECTED_SUBJECT_IDS] = filter.selectedSubjectIds.toList()
-                savedStateHandle[KEY_EXCLUDED_SUBJECT_IDS] = filter.excludedSubjectIds.toList()
-                savedStateHandle[KEY_SELECTED_SYSTEM_IDS] = filter.selectedSystemIds.toList()
-                savedStateHandle[KEY_EXCLUDED_SYSTEM_IDS] = filter.excludedSystemIds.toList()
-                savedStateHandle[KEY_STATUS_FILTER] = filter.statusFilter.serialize()
-                savedStateHandle[KEY_SELECTED_DIFFICULTY_TIERS] = filter.selectedDifficultyTiers.map { it.name }
-            }
-            .launchIn(viewModelScope)
-    }
+    fun applySelectedSubjects(newSubjectIds: Set<Long>, excludedSubjectIds: Set<Long> = emptySet()) =
+        selectionController.applySelectedSubjects(newSubjectIds, excludedSubjectIds)
 
-    fun fetchSubjects() {
-        _subjectsRetry.tryEmit(Unit)
-    }
+    fun applySelectedSystems(newSystemIds: Set<Long>, excludedSystemIds: Set<Long> = emptySet()) =
+        selectionController.applySelectedSystems(newSystemIds, excludedSystemIds)
 
-    fun fetchSystems() {
-        _systemsRetry.tryEmit(Unit)
-    }
+    fun setStatusFilter(filter: StatusFilter) = selectionController.setStatusFilter(filter)
 
-    fun applySelectedSubjects(newSubjectIds: Set<Long>, excludedSubjectIds: Set<Long> = emptySet()) {
-        applySubjectsJob?.cancel()
-        applySystemsJob?.cancel()
-        applySubjectsJob = viewModelScope.launch {
-            try {
-                val currentFilter = filterStateHolder.filter.value
-                val (prunedSelectedSystems, prunedExcludedSystems) = withContext(ioDispatcher) {
-                    normalizeSystemSelectionUseCase.pruneSystemsForSubjects(
-                        newSubjectIds = newSubjectIds,
-                        selectedSystems = currentFilter.selectedSystemIds,
-                        excludedSystems = currentFilter.excludedSystemIds,
-                    )
-                }
-                filterStateHolder.setSubjectsAndSystems(
-                    selectedSubjects = newSubjectIds,
-                    excludedSubjects = excludedSubjectIds,
-                    selectedSystems = prunedSelectedSystems,
-                    excludedSystems = prunedExcludedSystems,
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Logger.e("FilterHubViewModel", "Error applying selected subjects", e)
-            }
-        }
-    }
+    fun setDifficultyFilters(tiers: Set<DifficultyTier>) = selectionController.setDifficultyFilters(tiers)
 
-    fun applySelectedSystems(newSystemIds: Set<Long>, excludedSystemIds: Set<Long> = emptySet()) {
-        applySystemsJob?.cancel()
-        applySystemsJob = viewModelScope.launch {
-            try {
-                val selectedSubjectIds = filterStateHolder.filter.value.selectedSubjectIds
-                val (normalizedSelection, normalizedExcluded) = withContext(ioDispatcher) {
-                    normalizeSystemSelectionUseCase.normalizeSelectedSystems(
-                        selectedSubjectIds = selectedSubjectIds,
-                        selectedSystems = newSystemIds,
-                        excludedSystems = excludedSystemIds,
-                    )
-                }
-                filterStateHolder.setSystems(normalizedSelection, normalizedExcluded)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Logger.e("FilterHubViewModel", "Error applying selected systems", e)
-            }
-        }
-    }
-
-    fun setStatusFilter(filter: StatusFilter) {
-        filterStateHolder.updateStatusFilter(filter)
-    }
-
-    fun setDifficultyFilters(tiers: Set<DifficultyTier>) {
-        filterStateHolder.updateDifficultyTiers(tiers)
-    }
-
-    fun clearAllFilters() {
-        filterStateHolder.reset()
-    }
+    fun clearAllFilters() = selectionController.clearAllFilters()
 
     fun setLoggingEnabled(enabled: Boolean) {
         viewModelScope.launch {
@@ -509,64 +130,21 @@ class FilterHubViewModel(
         }
     }
 
-    // History Pane logic
-    fun deleteHistoryEntries(entryIds: Set<String>) {
-        viewModelScope.launch {
-            historyCoordinator.deleteHistoryEntries(entryIds)
-        }
-    }
+    fun deleteHistoryEntries(entryIds: Set<String>) = resultsController.deleteHistoryEntries(entryIds)
 
-    fun renameHistoryEntry(entryId: String, newName: String) {
-        viewModelScope.launch {
-            historyCoordinator.renameHistoryEntry(entryId = entryId, newName = newName)
-        }
-    }
+    fun renameHistoryEntry(entryId: String, newName: String) =
+        resultsController.renameHistoryEntry(entryId, newName)
 
-    fun undoHistoryEntries(entries: List<QuizSession>) {
-        viewModelScope.launch {
-            entries.forEach { sessionRepository.restoreDeletedHistoryEntry(it) }
-        }
-    }
+    fun undoHistoryEntries(entries: List<QuizSession>) = resultsController.undoHistoryEntries(entries)
 
     fun restoreHistoryEntry(
         entry: QuizSession,
         onSuccess: suspend (String) -> Unit,
-        onFailure: suspend () -> Unit
-    ) {
-        if (restoreHistoryJob?.isActive == true || _isRestoringHistory.value) return
-        _isRestoringHistory.value = true
-        restoreHistoryJob = viewModelScope.launch {
-            try {
-                val dbName = historyCoordinator.restoreHistoryEntry(entry)
-                if (dbName != null) {
-                    onSuccess(dbName)
-                } else {
-                    onFailure()
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                onFailure()
-            } finally {
-                _isRestoringHistory.value = false
-            }
-        }
-    }
+        onFailure: suspend () -> Unit,
+    ) = resultsController.restoreHistoryEntry(entry, onSuccess, onFailure)
 
     fun copyQuestionIdsForHistoryEntries(
         entries: List<QuizSession>,
         onCopied: (String) -> Unit,
-    ) {
-        viewModelScope.launch {
-            try {
-                val qids = historyCoordinator.getQuestionIdsForHistoryEntries(entries)
-                onCopied(qids)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Logger.e("FilterHubViewModel", "Error copying question ids for history entries", e)
-                onCopied("")
-            }
-        }
-    }
+    ) = resultsController.copyQuestionIdsForHistoryEntries(entries, onCopied)
 }

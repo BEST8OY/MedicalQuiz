@@ -34,10 +34,10 @@ class DatabaseSelectionViewModelTest {
 
     @Test
     fun initializationLoadsAvailableDatabasesSuccessfully() = runTest(StandardTestDispatcher(scheduler)) {
-        val coordinator = FakeAppStartupCoordinator(
+        val gateway = FakeDatabaseCatalogGateway(
             availableDatabasesResult = listOf("USMLE_Step1.db", "USMLE_Step2.db")
         )
-        val viewModel = DatabaseSelectionViewModel(coordinator)
+        val viewModel = DatabaseSelectionViewModel(gateway)
 
         assertTrue(viewModel.isLoading.value)
         advanceUntilIdle()
@@ -45,13 +45,13 @@ class DatabaseSelectionViewModelTest {
         assertFalse(viewModel.isLoading.value)
         assertNull(viewModel.errorMessage.value)
         assertEquals(listOf("USMLE_Step1.db", "USMLE_Step2.db"), viewModel.availableDatabases.value)
-        assertEquals(1, coordinator.initializedCount)
+        assertEquals(1, gateway.initializedCount)
     }
 
     @Test
     fun initializationFailureSetsErrorMessage() = runTest(StandardTestDispatcher(scheduler)) {
-        val coordinator = FakeAppStartupCoordinator(shouldFail = true)
-        val viewModel = DatabaseSelectionViewModel(coordinator)
+        val gateway = FakeDatabaseCatalogGateway(shouldFail = true)
+        val viewModel = DatabaseSelectionViewModel(gateway)
 
         advanceUntilIdle()
 
@@ -63,32 +63,32 @@ class DatabaseSelectionViewModelTest {
 
     @Test
     fun refreshDatabasesUpdatesDatabaseList() = runTest(StandardTestDispatcher(scheduler)) {
-        val coordinator = FakeAppStartupCoordinator(
+        val gateway = FakeDatabaseCatalogGateway(
             availableDatabasesResult = listOf("Initial.db")
         )
-        val viewModel = DatabaseSelectionViewModel(coordinator)
+        val viewModel = DatabaseSelectionViewModel(gateway)
         advanceUntilIdle()
         assertEquals(listOf("Initial.db"), viewModel.availableDatabases.value)
 
         // Prepare new list and trigger refresh
-        coordinator.availableDatabasesResult = listOf("Initial.db", "AddedLater.db")
+        gateway.availableDatabasesResult = listOf("Initial.db", "AddedLater.db")
         viewModel.refreshDatabases()
         advanceUntilIdle()
 
         assertFalse(viewModel.isLoading.value)
         assertEquals(listOf("Initial.db", "AddedLater.db"), viewModel.availableDatabases.value)
-        assertEquals(1, coordinator.refreshCount)
+        assertEquals(1, gateway.refreshCount)
     }
 
     @Test
     fun refreshFailurePreservesPreviousStateAndSetsError() = runTest(StandardTestDispatcher(scheduler)) {
-        val coordinator = FakeAppStartupCoordinator(
+        val gateway = FakeDatabaseCatalogGateway(
             availableDatabasesResult = listOf("Initial.db")
         )
-        val viewModel = DatabaseSelectionViewModel(coordinator)
+        val viewModel = DatabaseSelectionViewModel(gateway)
         advanceUntilIdle()
 
-        coordinator.shouldFail = true
+        gateway.shouldFail = true
         viewModel.refreshDatabases()
         advanceUntilIdle()
 

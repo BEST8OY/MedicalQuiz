@@ -1,6 +1,7 @@
 package com.medqb.app.shared.orchestration
 
 import com.medqb.app.shared.data.ActiveDatabaseHolder
+import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.model.QuizSession
@@ -14,8 +15,8 @@ class AppHistoryCoordinator(
     private val sessionRepository: QuizSessionRepository,
     private val localContentRepository: LocalContentRepository,
     private val activeDatabaseHolder: ActiveDatabaseHolder,
-) {
-    suspend fun restoreHistoryEntry(
+) : HistoryOperationsGateway {
+    override suspend fun restoreHistoryEntry(
         entry: QuizSession,
     ): String? {
         val canonicalEntryDb = canonicalizeDbName(entry.databaseName)
@@ -31,16 +32,16 @@ class AppHistoryCoordinator(
         return matchingDatabase
     }
 
-    suspend fun deleteHistoryEntries(entryIds: Set<String>) {
+    override suspend fun deleteHistoryEntries(entryIds: Set<String>) {
         if (entryIds.isEmpty()) return
         sessionRepository.deleteHistoryEntries(entryIds)
     }
 
-    suspend fun renameHistoryEntry(entryId: String, newName: String) {
+    override suspend fun renameHistoryEntry(entryId: String, newName: String) {
         sessionRepository.renameHistoryEntry(entryId, newName)
     }
 
-    suspend fun getQuestionIdsForHistoryEntries(
+    override suspend fun getQuestionIdsForHistoryEntries(
         entries: List<QuizSession>,
     ): String = withContext(Dispatchers.IO) {
         // One atomic snapshot — the connection and its name always agree.

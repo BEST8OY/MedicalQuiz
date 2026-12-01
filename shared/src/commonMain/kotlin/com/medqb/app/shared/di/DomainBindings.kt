@@ -15,7 +15,10 @@ import com.medqb.app.shared.domain.quiz.ClearQuestionLogUseCase
 import com.medqb.app.shared.domain.quiz.RecordHistoryUseCase
 import com.medqb.app.shared.domain.quiz.RestoreQuizSessionUseCase
 import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
+import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
+import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.MediaContentGateway
 import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
 import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
@@ -23,6 +26,9 @@ import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.domain.repository.TextHighlightsRepository
 import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
 import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
+import com.medqb.app.shared.orchestration.AppHistoryCoordinator
+import com.medqb.app.shared.orchestration.AppStartupCoordinator
+import com.medqb.app.shared.orchestration.MediaNavigationCoordinator
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
@@ -35,6 +41,15 @@ interface DomainBindings {
 
     @Binds
     fun bindSnackbarSink(impl: SnackbarDispatcher): SnackbarSink
+
+    @Binds
+    fun bindDatabaseCatalogGateway(impl: AppStartupCoordinator): DatabaseCatalogGateway
+
+    @Binds
+    fun bindHistoryOperationsGateway(impl: AppHistoryCoordinator): HistoryOperationsGateway
+
+    @Binds
+    fun bindMediaContentGateway(impl: MediaNavigationCoordinator): MediaContentGateway
 
     companion object {
         @Provides

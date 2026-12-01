@@ -18,14 +18,18 @@ import com.medqb.app.shared.domain.quiz.ClearQuestionLogUseCase
 import com.medqb.app.shared.domain.quiz.RecordHistoryUseCase
 import com.medqb.app.shared.domain.quiz.RestoreQuizSessionUseCase
 import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
+import com.medqb.app.shared.domain.repository.ActiveDatabaseState
+import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
+import com.medqb.app.shared.domain.repository.FilterStateRepository
+import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.MediaContentGateway
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.domain.repository.TextHighlightsRepository
 import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
 import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
-import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.orchestration.AppHistoryCoordinator
 import com.medqb.app.shared.orchestration.AppStartupCoordinator
 import com.medqb.app.shared.orchestration.AppWorkflowCoordinator
@@ -36,6 +40,7 @@ import com.medqb.app.shared.viewmodel.HtmlViewerViewModel
 import com.medqb.app.shared.viewmodel.MediaViewerViewModel
 import com.medqb.app.shared.viewmodel.QuizViewModel
 import com.medqb.app.shared.viewmodel.SettingsViewModel
+import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +53,7 @@ import kotlinx.coroutines.SupervisorJob
  */
 interface AppGraph {
     val activeDatabaseHolder: ActiveDatabaseHolder
+    val activeDatabaseState: ActiveDatabaseState
     val settingsRepository: SettingsRepository
     val localContentRepository: LocalContentRepository
     val userDataManager: UserDataManager
@@ -55,6 +61,7 @@ interface AppGraph {
     val textHighlightsRepository: TextHighlightsRepository
     val markedQuestionsRepository: MarkedQuestionsRepository
     val filterStateHolder: FilterStateHolder
+    val filterStateRepository: FilterStateRepository
     val snackbarDispatcher: SnackbarDispatcher
     val applyFiltersUseCase: ApplyFiltersUseCase
     val normalizeSystemSelectionUseCase: NormalizeSystemSelectionUseCase
@@ -72,9 +79,12 @@ interface AppGraph {
     val updateSettingUseCase: UpdateSettingUseCase
     val resolveMediaDescriptionUseCase: ResolveMediaDescriptionUseCase
     val historyCoordinator: AppHistoryCoordinator
+    val historyOperationsGateway: HistoryOperationsGateway
     val startupCoordinator: AppStartupCoordinator
+    val databaseCatalogGateway: DatabaseCatalogGateway
     val workflowCoordinator: AppWorkflowCoordinator
     val mediaNavigationCoordinator: MediaNavigationCoordinator
+    val mediaContentGateway: MediaContentGateway
 
     @Provides
     @SingleIn(AppScope::class)
@@ -82,21 +92,21 @@ interface AppGraph {
 
     fun createDatabaseSelectionViewModel(): DatabaseSelectionViewModel {
         return DatabaseSelectionViewModel(
-            startupCoordinator = startupCoordinator
+            databaseCatalogGateway = databaseCatalogGateway
         )
     }
 
     fun createFilterHubViewModel(savedStateHandle: SavedStateHandle): FilterHubViewModel {
         return FilterHubViewModel(
-            activeDatabaseHolder = activeDatabaseHolder,
+            activeDatabaseState = activeDatabaseState,
             applyFiltersUseCase = applyFiltersUseCase,
             normalizeSystemSelectionUseCase = normalizeSystemSelectionUseCase,
             observeSettingsUseCase = observeSettingsUseCase,
             updateSettingUseCase = updateSettingUseCase,
             snackbarSink = snackbarDispatcher,
-            filterStateHolder = filterStateHolder,
+            filterStateRepository = filterStateRepository,
             savedStateHandle = savedStateHandle,
-            historyCoordinator = historyCoordinator,
+            historyOperationsGateway = historyOperationsGateway,
             sessionRepository = sessionRepository,
             markedQuestionsRepository = markedQuestionsRepository,
         )
@@ -104,12 +114,12 @@ interface AppGraph {
 
     fun createQuizViewModel(
         savedStateHandle: SavedStateHandle,
-        route: MedQBRoutes.Quiz = MedQBRoutes.Quiz(),
+        launchArgs: QuizLaunchArgs = QuizLaunchArgs(),
     ): QuizViewModel {
         return QuizViewModel(
-            route = route,
+            launchArgs = launchArgs,
             savedStateHandle = savedStateHandle,
-            activeDatabaseHolder = activeDatabaseHolder,
+            activeDatabaseState = activeDatabaseState,
             loadQuestionUseCase = loadQuestionUseCase,
             loadFilteredQuestionsUseCase = loadFilteredQuestionsUseCase,
             submitAnswerUseCase = submitAnswerUseCase,
@@ -122,7 +132,7 @@ interface AppGraph {
             changeHighlightColorUseCase = changeHighlightColorUseCase,
             observeSettingsUseCase = observeSettingsUseCase,
             snackbarSink = snackbarDispatcher,
-            filterStateHolder = filterStateHolder,
+            filterStateRepository = filterStateRepository,
         )
     }
 
@@ -143,7 +153,7 @@ interface AppGraph {
 
     fun createMediaViewerViewModel(): MediaViewerViewModel {
         return MediaViewerViewModel(
-            mediaNavigationCoordinator = mediaNavigationCoordinator,
+            mediaContentGateway = mediaContentGateway,
             resolveMediaDescriptionUseCase = resolveMediaDescriptionUseCase,
             observeSettingsUseCase = observeSettingsUseCase,
         )

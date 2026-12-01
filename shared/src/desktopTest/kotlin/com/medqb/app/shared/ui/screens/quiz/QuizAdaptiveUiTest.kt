@@ -15,7 +15,7 @@ import com.medqb.app.shared.model.Answer
 import com.medqb.app.shared.model.Question
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.media.MediaHandler
-import com.medqb.app.shared.ui.state.QuizUiState
+import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

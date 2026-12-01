@@ -3,9 +3,9 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.medqb.app.shared.domain.media.ResolveMediaDescriptionUseCase
+import com.medqb.app.shared.domain.repository.MediaContentGateway
 import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
 import com.medqb.app.shared.model.MediaDescription
-import com.medqb.app.shared.orchestration.MediaNavigationCoordinator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MediaViewerViewModel(
-    private val mediaNavigationCoordinator: MediaNavigationCoordinator,
+    private val mediaContentGateway: MediaContentGateway,
     private val resolveMediaDescriptionUseCase: ResolveMediaDescriptionUseCase,
     observeSettingsUseCase: ObserveSettingsUseCase,
 ) : ViewModel() {
@@ -38,15 +38,15 @@ class MediaViewerViewModel(
     }
 
     fun resolveMediaFilePath(fileName: String): String =
-        mediaNavigationCoordinator.resolveMediaFilePath(fileName)
+        mediaContentGateway.resolveMediaFilePath(fileName)
 
     suspend fun mediaFileExists(fileName: String): Boolean =
-        mediaNavigationCoordinator.mediaFileExists(fileName)
+        mediaContentGateway.mediaFileExists(fileName)
 
     suspend fun resolveOverlayPaths(files: List<String>): Map<String, String?> =
-        mediaNavigationCoordinator.resolveOverlayPaths(files)
+        mediaContentGateway.resolveOverlayPaths(files)
 
     fun saveMedia(fileName: String) {
-        mediaNavigationCoordinator.saveMediaFileAsync(fileName)
+        mediaContentGateway.saveMediaFileAsync(fileName)
     }
 }

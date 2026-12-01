@@ -1,4 +1,4 @@
-package com.medqb.app.shared.ui.state
+package com.medqb.app.shared.viewmodel.state
 
 import com.medqb.app.shared.model.Answer
 import com.medqb.app.shared.model.Question
@@ -27,7 +27,7 @@ data class QuizUiState(
     val answerSubmitted: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    
+
     val currentPerformance: QuestionPerformance? = null,
     val isLoggingEnabled: Boolean = false,
     val submissionMode: SubmissionMode = SubmissionMode.INSTANT,
@@ -59,7 +59,7 @@ data class QuizUiState(
         questionHighlights: List<TextHighlight>,
         explanationHighlights: List<TextHighlight>,
         isMarked: Boolean = false,
-        resetAnswerState: Boolean
+        resetAnswerState: Boolean,
     ): QuizUiState {
         return copy(
             currentQuestion = question,
@@ -71,7 +71,7 @@ data class QuizUiState(
             isCurrentQuestionMarked = isMarked,
             selectedAnswerId = if (resetAnswerState) null else selectedAnswerId,
             answerSubmitted = if (resetAnswerState) false else answerSubmitted,
-            errorMessage = null
+            errorMessage = null,
         )
     }
 }

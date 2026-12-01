@@ -64,8 +64,8 @@ import com.medqb.app.shared.ui.richtext.RichTextHighlightHost
 import com.medqb.app.shared.ui.richtext.RichTextScaleProvider
 import com.medqb.app.shared.ui.richtext.rememberRichTextHighlightHostState
 import com.medqb.app.shared.ui.screens.quiz.labs.LabsBottomSheet
-import com.medqb.app.shared.ui.state.QuizUiState
 import com.medqb.app.shared.utils.HtmlUtils
+import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

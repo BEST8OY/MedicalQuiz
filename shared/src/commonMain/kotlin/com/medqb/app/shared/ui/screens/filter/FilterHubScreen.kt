@@ -35,9 +35,10 @@ import com.medqb.app.shared.ui.dialogs.StatusFilterBottomSheet
 import com.medqb.app.shared.ui.dialogs.SubjectFilterBottomSheet
 import com.medqb.app.shared.ui.dialogs.SystemFilterBottomSheet
 import com.medqb.app.shared.ui.screens.history.HistoryPane
-import com.medqb.app.shared.ui.state.FilterUiState
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import com.medqb.app.shared.viewmodel.FilterHubViewModel
+import com.medqb.app.shared.viewmodel.state.FilterPane
+import com.medqb.app.shared.viewmodel.state.FilterUiState
 import kotlin.math.roundToInt
 
 private enum class ActiveFilterSheet { Subjects, Systems, Status, Difficulty }

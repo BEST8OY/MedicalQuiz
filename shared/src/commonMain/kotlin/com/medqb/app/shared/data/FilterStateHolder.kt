@@ -1,5 +1,6 @@
 package com.medqb.app.shared.data
 
+import com.medqb.app.shared.domain.repository.FilterStateRepository
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionFilter
 import com.medqb.app.shared.model.StatusFilter
@@ -12,27 +13,27 @@ import kotlinx.coroutines.flow.update
  * Shared filter state holder scoped to the app graph.
  * Holds active query filter selections as a single atomic [QuestionFilter].
  */
-class FilterStateHolder {
+class FilterStateHolder : FilterStateRepository {
     private val _filter = MutableStateFlow(QuestionFilter.EMPTY)
-    val filter: StateFlow<QuestionFilter> = _filter.asStateFlow()
+    override val filter: StateFlow<QuestionFilter> = _filter.asStateFlow()
 
     private val _selectedSubjectIds = MutableStateFlow<Set<Long>>(emptySet())
-    val selectedSubjectIds: StateFlow<Set<Long>> = _selectedSubjectIds.asStateFlow()
+    override val selectedSubjectIds: StateFlow<Set<Long>> = _selectedSubjectIds.asStateFlow()
 
     private val _excludedSubjectIds = MutableStateFlow<Set<Long>>(emptySet())
-    val excludedSubjectIds: StateFlow<Set<Long>> = _excludedSubjectIds.asStateFlow()
+    override val excludedSubjectIds: StateFlow<Set<Long>> = _excludedSubjectIds.asStateFlow()
 
     private val _selectedSystemIds = MutableStateFlow<Set<Long>>(emptySet())
-    val selectedSystemIds: StateFlow<Set<Long>> = _selectedSystemIds.asStateFlow()
+    override val selectedSystemIds: StateFlow<Set<Long>> = _selectedSystemIds.asStateFlow()
 
     private val _excludedSystemIds = MutableStateFlow<Set<Long>>(emptySet())
-    val excludedSystemIds: StateFlow<Set<Long>> = _excludedSystemIds.asStateFlow()
+    override val excludedSystemIds: StateFlow<Set<Long>> = _excludedSystemIds.asStateFlow()
 
     private val _statusFilter = MutableStateFlow(StatusFilter.ALL)
-    val statusFilter: StateFlow<StatusFilter> = _statusFilter.asStateFlow()
+    override val statusFilter: StateFlow<StatusFilter> = _statusFilter.asStateFlow()
 
     private val _selectedDifficultyTiers = MutableStateFlow<Set<DifficultyTier>>(emptySet())
-    val selectedDifficultyTiers: StateFlow<Set<DifficultyTier>> = _selectedDifficultyTiers.asStateFlow()
+    override val selectedDifficultyTiers: StateFlow<Set<DifficultyTier>> = _selectedDifficultyTiers.asStateFlow()
 
     private fun updateFilterInternal(transform: (QuestionFilter) -> QuestionFilter) {
         _filter.update { transform(it).sanitized() }
@@ -45,31 +46,31 @@ class FilterStateHolder {
         _selectedDifficultyTiers.value = latest.selectedDifficultyTiers
     }
 
-    fun updateSubjectIds(ids: Set<Long>) {
+    override fun updateSubjectIds(ids: Set<Long>) {
         updateFilterInternal { it.copy(selectedSubjectIds = ids, excludedSubjectIds = it.excludedSubjectIds - ids) }
     }
 
-    fun updateExcludedSubjectIds(ids: Set<Long>) {
+    override fun updateExcludedSubjectIds(ids: Set<Long>) {
         updateFilterInternal { it.copy(excludedSubjectIds = ids, selectedSubjectIds = it.selectedSubjectIds - ids) }
     }
 
-    fun setSubjects(included: Set<Long>, excluded: Set<Long>) {
+    override fun setSubjects(included: Set<Long>, excluded: Set<Long>) {
         updateFilterInternal { it.copy(selectedSubjectIds = included, excludedSubjectIds = excluded - included) }
     }
 
-    fun updateSystemIds(ids: Set<Long>) {
+    override fun updateSystemIds(ids: Set<Long>) {
         updateFilterInternal { it.copy(selectedSystemIds = ids, excludedSystemIds = it.excludedSystemIds - ids) }
     }
 
-    fun updateExcludedSystemIds(ids: Set<Long>) {
+    override fun updateExcludedSystemIds(ids: Set<Long>) {
         updateFilterInternal { it.copy(excludedSystemIds = ids, selectedSystemIds = it.selectedSystemIds - ids) }
     }
 
-    fun setSystems(included: Set<Long>, excluded: Set<Long>) {
+    override fun setSystems(included: Set<Long>, excluded: Set<Long>) {
         updateFilterInternal { it.copy(selectedSystemIds = included, excludedSystemIds = excluded - included) }
     }
 
-    fun setSubjectsAndSystems(
+    override fun setSubjectsAndSystems(
         selectedSubjects: Set<Long>,
         excludedSubjects: Set<Long>,
         selectedSystems: Set<Long>,
@@ -85,19 +86,19 @@ class FilterStateHolder {
         }
     }
 
-    fun updateStatusFilter(filter: StatusFilter) {
+    override fun updateStatusFilter(filter: StatusFilter) {
         updateFilterInternal { it.copy(statusFilter = filter) }
     }
 
-    fun updateDifficultyTiers(tiers: Set<DifficultyTier>) {
+    override fun updateDifficultyTiers(tiers: Set<DifficultyTier>) {
         updateFilterInternal { it.copy(selectedDifficultyTiers = tiers) }
     }
 
-    fun updateFilter(filter: QuestionFilter) {
+    override fun updateFilter(filter: QuestionFilter) {
         updateFilterInternal { filter }
     }
 
-    fun reset() {
+    override fun reset() {
         updateFilterInternal { QuestionFilter.EMPTY }
     }
 }

@@ -67,15 +67,15 @@ class FilterHubViewModelTest {
         val questionBankRepository = QuestionBankRepositoryImpl(holder)
         val settingsRepository = FakeSettingsRepository(isLoggingEnabled = true)
         return FilterHubViewModel(
-            activeDatabaseHolder = holder,
+            activeDatabaseState = holder,
             applyFiltersUseCase = ApplyFiltersUseCase(questionBankRepository),
             normalizeSystemSelectionUseCase = NormalizeSystemSelectionUseCase(questionBankRepository),
             observeSettingsUseCase = ObserveSettingsUseCase(settingsRepository),
             updateSettingUseCase = UpdateSettingUseCase(settingsRepository),
             snackbarSink = FakeSnackbarSink(),
-            filterStateHolder = filterStateHolder,
+            filterStateRepository = filterStateHolder,
             savedStateHandle = savedStateHandle,
-            historyCoordinator = AppHistoryCoordinator(
+            historyOperationsGateway = AppHistoryCoordinator(
                 sessionRepository = sessionRepository,
                 localContentRepository = LocalContentRepositoryImpl(StandardTestDispatcher(scheduler)),
                 activeDatabaseHolder = holder,

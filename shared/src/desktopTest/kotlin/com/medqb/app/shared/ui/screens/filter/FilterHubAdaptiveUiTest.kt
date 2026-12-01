@@ -11,7 +11,8 @@ import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
-import com.medqb.app.shared.ui.state.FilterUiState
+import com.medqb.app.shared.viewmodel.state.FilterPane
+import com.medqb.app.shared.viewmodel.state.FilterUiState
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)

@@ -14,6 +14,7 @@ import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.ui.media.MediaHandler
 import com.medqb.app.shared.ui.screens.quiz.QuizRoot
+import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
 
 @Composable
 fun QuizEntry(
@@ -24,7 +25,7 @@ fun QuizEntry(
     onOpenHtml: (fileName: String) -> Unit,
 ) {
     val quizVM = viewModel {
-        graph.createQuizViewModel(createSavedStateHandle(), route)
+        graph.createQuizViewModel(createSavedStateHandle(), route.toLaunchArgs())
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     // Survives QuizEntry leaving composition after the forward transition completes so the
@@ -50,3 +51,13 @@ fun QuizEntry(
         }
     )
 }
+
+private fun MedQBRoutes.Quiz.toLaunchArgs(): QuizLaunchArgs = QuizLaunchArgs(
+    sessionId = sessionId,
+    databaseName = databaseName,
+    entryName = entryName,
+    initialQuestionIndex = initialQuestionIndex,
+    initialQuestionId = initialQuestionId,
+    isLoggingEnabled = isLoggingEnabled,
+    submissionMode = submissionMode,
+)

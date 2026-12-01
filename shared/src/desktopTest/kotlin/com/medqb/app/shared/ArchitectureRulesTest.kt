@@ -181,6 +181,9 @@ class ArchitectureRulesTest {
          * Phase 3 removed 7 (SnackbarMessage moved to model, SnackbarDispatcher DI
          * moved to DomainBindings, domain -> data replaced by QuestionBankRepository):
          * 30 remain.
+         * Phase 4 removed 8 (ui/state -> viewmodel/state, FilterPane moved out of ui,
+         * QuizLaunchArgs replaces MedQBRoutes.Quiz in QuizViewModel, domain gateways/state
+         * decouple ViewModels from data/orchestration, ViewModels split): 22 remain.
          *
          * Each group names the phase that removes it. Do not add entries without a
          * phase reference; the stale-entry test will force their removal.
@@ -199,16 +202,6 @@ class ArchitectureRulesTest {
             "orchestration/AppStartupCoordinator.kt: orchestration -> di",
             "orchestration/AppWorkflowCoordinator.kt: orchestration -> di",
             "orchestration/MediaNavigationCoordinator.kt: orchestration -> di",
-
-            // --- phase 4: split ViewModels, move ui/state to viewmodel/state ---
-            "viewmodel/FilterHubViewModel.kt: viewmodel -> data",
-            "viewmodel/QuizViewModel.kt: viewmodel -> data",
-            "viewmodel/QuizViewModel.kt: viewmodel -> navigation",
-            "viewmodel/DatabaseSelectionViewModel.kt: viewmodel -> orchestration",
-            "viewmodel/FilterHubViewModel.kt: viewmodel -> orchestration",
-            "viewmodel/MediaViewerViewModel.kt: viewmodel -> orchestration",
-            "viewmodel/FilterHubViewModel.kt: viewmodel -> ui",
-            "viewmodel/QuizViewModel.kt: viewmodel -> ui",
 
             // --- phase 6a: screens/entries stop reading di, orchestration, utils ---
             "ui/entry/DatabaseSelectionEntry.kt: ui -> di",

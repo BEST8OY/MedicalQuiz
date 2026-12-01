@@ -1,4 +1,4 @@
-package com.medqb.app.shared.ui.state
+package com.medqb.app.shared.viewmodel.state
 
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuizSession
@@ -7,7 +7,6 @@ import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.Subject
 import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.model.System
-import com.medqb.app.shared.ui.screens.filter.FilterPane
 
 /**
  * UI State for the Filter hub screen.
@@ -35,4 +34,3 @@ data class FilterUiState(
         val EMPTY = FilterUiState()
     }
 }
-

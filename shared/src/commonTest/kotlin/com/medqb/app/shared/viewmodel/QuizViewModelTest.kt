@@ -26,6 +26,7 @@ import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.StatusScope
 import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.model.TextHighlight
+import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -67,7 +68,7 @@ class QuizViewModelTest {
 
     private fun buildQuizViewModel(
         activeDatabaseHolder: ActiveDatabaseHolder,
-        route: com.medqb.app.shared.navigation.MedQBRoutes.Quiz = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(),
+        launchArgs: QuizLaunchArgs = QuizLaunchArgs(),
         settingsRepository: FakeSettingsRepository = FakeSettingsRepository(),
         textHighlightsRepository: FakeTextHighlightsRepository = FakeTextHighlightsRepository(),
         markedQuestionsRepository: FakeMarkedQuestionsRepository = FakeMarkedQuestionsRepository(),
@@ -79,9 +80,9 @@ class QuizViewModelTest {
     ): QuizViewModel {
         val questionBankRepository = QuestionBankRepositoryImpl(activeDatabaseHolder)
         return QuizViewModel(
-            route = route,
+            launchArgs = launchArgs,
             savedStateHandle = savedStateHandle,
-            activeDatabaseHolder = activeDatabaseHolder,
+            activeDatabaseState = activeDatabaseHolder,
             loadQuestionUseCase = LoadQuestionUseCase(
                 questionBankRepository = questionBankRepository,
                 textHighlightsRepository = textHighlightsRepository,
@@ -101,7 +102,7 @@ class QuizViewModelTest {
             changeHighlightColorUseCase = ChangeHighlightColorUseCase(textHighlightsRepository),
             observeSettingsUseCase = ObserveSettingsUseCase(settingsRepository),
             snackbarSink = snackbarSink,
-            filterStateHolder = filterStateHolder,
+            filterStateRepository = filterStateHolder,
             ioDispatcher = StandardTestDispatcher(scheduler),
             timeSource = timeSource,
         )
@@ -1104,7 +1105,7 @@ class QuizViewModelTest {
 
         val sessionRepo = FakeQuizSessionRepository()
         val viewModel = buildQuizViewModel(
-            route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
+            launchArgs = QuizLaunchArgs(
                 sessionId = "sess-B",
                 databaseName = "bankB",
                 entryName = "B Quiz",
@@ -1264,7 +1265,7 @@ class QuizViewModelTest {
         }
         val holder = ActiveDatabaseHolder()
         val viewModel = buildQuizViewModel(
-            route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
+            launchArgs = QuizLaunchArgs(
                 sessionId = "sess-shift",
                 databaseName = "bank",
                 initialQuestionIndex = 1,
@@ -1351,7 +1352,7 @@ class QuizViewModelTest {
         }
 
         val viewModel = buildQuizViewModel(
-            route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
+            launchArgs = QuizLaunchArgs(
                 sessionId = "sess-repo-restore",
                 databaseName = "bank",
             ),
@@ -1417,7 +1418,7 @@ class QuizViewModelTest {
         val sessionRepo = FakeQuizSessionRepository()
         val handle = SavedStateHandle()
         val viewModel = buildQuizViewModel(
-            route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
+            launchArgs = QuizLaunchArgs(
                 sessionId = "sess-A",
                 databaseName = "bankA",
                 entryName = "Restored A",
@@ -1464,7 +1465,7 @@ class QuizViewModelTest {
     fun expectedDatabaseOpenFailureClearsLoadingAndShowsError() = runQuizTest {
         val holder = ActiveDatabaseHolder()
         val viewModel = buildQuizViewModel(
-            route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
+            launchArgs = QuizLaunchArgs(
                 sessionId = "sess-missing",
                 databaseName = "missingBank",
             ),
@@ -1488,7 +1489,7 @@ class QuizViewModelTest {
 
         holder.clearOpenFailure()
         val retryVm = buildQuizViewModel(
-            route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
+            launchArgs = QuizLaunchArgs(
                 sessionId = "sess-missing",
                 databaseName = "missingBank",
             ),
@@ -1528,7 +1529,7 @@ class QuizViewModelTest {
             )
         }
         val viewModel = buildQuizViewModel(
-            route = com.medqb.app.shared.navigation.MedQBRoutes.Quiz(
+            launchArgs = QuizLaunchArgs(
                 sessionId = "sess-retry",
                 databaseName = "bank",
                 initialQuestionIndex = 1,

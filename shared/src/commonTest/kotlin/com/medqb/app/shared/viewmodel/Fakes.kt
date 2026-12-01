@@ -7,14 +7,20 @@ import com.medqb.app.shared.data.UserDataManager
 import com.medqb.app.shared.data.database.DatabaseProvider
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.domain.SnackbarSink
+import com.medqb.app.shared.domain.repository.ActiveDatabaseState
+import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
+import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.MediaContentGateway
 import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
 import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.domain.repository.TextHighlightsRepository
+import com.medqb.app.shared.model.ActiveDatabaseInfo
 import com.medqb.app.shared.model.Answer
+import com.medqb.app.shared.model.DatabaseOpenFailure
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
@@ -745,5 +751,86 @@ class FakeMediaDescriptionRepository(
         return descriptions
     }
 }
+
+class FakeActiveDatabaseState(
+    initialActive: ActiveDatabaseInfo? = null,
+    initialFailure: DatabaseOpenFailure? = null,
+) : ActiveDatabaseState {
+    override val activeDatabaseInfo = MutableStateFlow(initialActive)
+    override val openFailure = MutableStateFlow(initialFailure)
+}
+
+class FakeDatabaseCatalogGateway(
+    var availableDatabasesResult: List<String> = listOf("Cardio.db", "Renal.db"),
+    var shouldFail: Boolean = false,
+) : DatabaseCatalogGateway {
+    var initializedCount = 0
+    var refreshCount = 0
+
+    override suspend fun initializeApp(): List<String> {
+        initializedCount++
+        if (shouldFail) throw RuntimeException("Failed to scan databases")
+        return availableDatabasesResult
+    }
+
+    override suspend fun refreshDatabases(): List<String> {
+        refreshCount++
+        if (shouldFail) throw RuntimeException("Failed to refresh")
+        return availableDatabasesResult
+    }
+}
+
+class FakeHistoryOperationsGateway(
+    var restoreResult: String? = null,
+    var questionIdsResult: String = "",
+    var restoreGate: CompletableDeferred<Unit>? = null,
+    var throwOnRestore: Boolean = false,
+    var throwOnCopy: Boolean = false,
+) : HistoryOperationsGateway {
+    val deletedSets = mutableListOf<Set<String>>()
+    val renamedCalls = mutableListOf<Pair<String, String>>()
+    val restoredEntries = mutableListOf<QuizSession>()
+    val copiedRequests = mutableListOf<List<QuizSession>>()
+
+    override suspend fun deleteHistoryEntries(entryIds: Set<String>) {
+        deletedSets += entryIds
+    }
+
+    override suspend fun renameHistoryEntry(entryId: String, newName: String) {
+        renamedCalls += entryId to newName
+    }
+
+    override suspend fun restoreHistoryEntry(entry: QuizSession): String? {
+        restoredEntries += entry
+        restoreGate?.await()
+        if (throwOnRestore) throw RuntimeException("restore boom")
+        return restoreResult
+    }
+
+    override suspend fun getQuestionIdsForHistoryEntries(entries: List<QuizSession>): String {
+        copiedRequests += entries
+        if (throwOnCopy) throw RuntimeException("copy boom")
+        return questionIdsResult
+    }
+}
+
+class FakeMediaContentGateway(
+    var pathPrefix: String = "/media/",
+    var existingFiles: Set<String> = emptySet(),
+    var overlayPaths: Map<String, String?> = emptyMap(),
+) : MediaContentGateway {
+    val savedFiles = mutableListOf<String>()
+
+    override fun resolveMediaFilePath(fileName: String): String = "$pathPrefix$fileName"
+
+    override suspend fun mediaFileExists(fileName: String): Boolean = fileName in existingFiles
+
+    override suspend fun resolveOverlayPaths(files: List<String>): Map<String, String?> = overlayPaths
+
+    override fun saveMediaFileAsync(fileName: String) {
+        savedFiles += fileName
+    }
+}
+
 
 

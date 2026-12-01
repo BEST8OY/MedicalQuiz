@@ -1,6 +1,9 @@
 package com.medqb.app.shared.data
 
 import com.medqb.app.shared.data.database.DatabaseProvider
+import com.medqb.app.shared.domain.repository.ActiveDatabaseState
+import com.medqb.app.shared.model.ActiveDatabaseInfo
+import com.medqb.app.shared.model.DatabaseOpenFailure
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.Logger
 import kotlinx.coroutines.Dispatchers
@@ -32,24 +35,28 @@ data class ActiveDatabase(
 /**
  * Thread-safe holder for the active database connection and its identity.
  */
-class ActiveDatabaseHolder {
-    data class DatabaseOpenFailure(
-        val dbName: String,
-        val message: String,
-    )
-
+class ActiveDatabaseHolder : ActiveDatabaseState {
     private val mutex = Mutex()
+    private var nextInstanceId = 0L
 
     private val _activeDatabase = MutableStateFlow<ActiveDatabase?>(null)
     val activeDatabase: StateFlow<ActiveDatabase?> = _activeDatabase.asStateFlow()
 
+    private val _activeDatabaseInfo = MutableStateFlow<ActiveDatabaseInfo?>(null)
+    override val activeDatabaseInfo: StateFlow<ActiveDatabaseInfo?> = _activeDatabaseInfo.asStateFlow()
+
     private val _openFailure = MutableStateFlow<DatabaseOpenFailure?>(null)
-    val openFailure: StateFlow<DatabaseOpenFailure?> = _openFailure.asStateFlow()
+    override val openFailure: StateFlow<DatabaseOpenFailure?> = _openFailure.asStateFlow()
 
     suspend fun setDatabase(name: String, provider: DatabaseProvider) = mutex.withLock {
         val old = _activeDatabase.value
+        val canonical = canonicalizeDbName(name)
+        val instanceId = ++nextInstanceId
         _openFailure.value = null
-        _activeDatabase.value = ActiveDatabase(canonicalizeDbName(name), provider)
+        // Ordering invariant: update _activeDatabase BEFORE _activeDatabaseInfo so any
+        // collector waking on activeDatabaseInfo observes the matching provider in QuestionBankRepositoryImpl.
+        _activeDatabase.value = ActiveDatabase(canonical, provider)
+        _activeDatabaseInfo.value = ActiveDatabaseInfo(name = canonical, instanceId = instanceId)
         closeQuietly(old?.provider, unlessSameAs = provider)
     }
 
@@ -58,6 +65,7 @@ class ActiveDatabaseHolder {
             val old = _activeDatabase.value
             _openFailure.value = null
             _activeDatabase.value = null
+            _activeDatabaseInfo.value = null
             closeQuietly(old?.provider)
         }
     }

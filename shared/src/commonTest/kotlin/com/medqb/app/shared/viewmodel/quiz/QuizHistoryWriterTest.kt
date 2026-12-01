@@ -1,0 +1,138 @@
+package com.medqb.app.shared.viewmodel.quiz
+
+import androidx.lifecycle.SavedStateHandle
+import com.medqb.app.shared.data.FilterStateHolder
+import com.medqb.app.shared.domain.quiz.RecordHistoryUseCase
+import com.medqb.app.shared.model.AppSettings
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionFilter
+import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.viewmodel.FakeQuizSessionRepository
+import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
+import com.medqb.app.shared.viewmodel.state.QuizUiState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class QuizHistoryWriterTest {
+
+    @Test
+    fun restoresInitialStateFromLaunchArgsAndPersistsBundleSafeFilters() {
+        val handle = SavedStateHandle()
+        val filterRepo = FilterStateHolder().apply {
+            updateSubjectIds(setOf(1L, 2L))
+            updateExcludedSubjectIds(setOf(3L))
+            updateStatusFilter(StatusFilter(setOf(QuestionStatus.ANSWERED_INCORRECTLY), StatusScope.LATEST_ATTEMPT))
+            updateDifficultyTiers(setOf(DifficultyTier.EASY, DifficultyTier.DIFFICULT))
+        }
+        val sessionRepo = FakeQuizSessionRepository()
+        val writer = QuizHistoryWriter(
+            launchArgs = QuizLaunchArgs(
+                sessionId = "",
+                databaseName = "cardio.db",
+                entryName = "My Quiz",
+                initialQuestionIndex = 4,
+                initialQuestionId = 99L,
+                isLoggingEnabled = true,
+                submissionMode = SubmissionMode.MANUAL,
+            ),
+            savedStateHandle = handle,
+            filterStateRepository = filterRepo,
+            recordHistoryUseCase = RecordHistoryUseCase(sessionRepo),
+        )
+
+        val initialState = writer.restoreInitialState(
+            AppSettings(
+                showMetadata = true,
+                fontScalePreference = null,
+                isLoggingEnabled = false,
+                submissionMode = SubmissionMode.INSTANT,
+            ),
+        )
+        assertEquals("My Quiz", initialState.entryName)
+        assertEquals(4, initialState.currentQuestionIndex)
+        assertTrue(initialState.isLoggingEnabled)
+        assertEquals(SubmissionMode.MANUAL, initialState.submissionMode)
+        assertTrue(initialState.isLoading)
+        assertTrue(writer.isLoggingSettingLocked)
+        assertTrue(writer.isSubmissionModeLocked)
+        assertEquals("cardio", writer.expectedDatabaseName)
+        assertEquals(99L, writer.currentQuestionId)
+        assertTrue(handle.get<Any>(QuizHistoryWriter.KEY_FILTER_SELECTED_SUBJECTS) is LongArray)
+        assertTrue(handle.get<Any>(QuizHistoryWriter.KEY_FILTER_DIFFICULTY_TIERS) is String)
+    }
+
+    @Test
+    fun resetForDifferentDatabaseClearsSessionLocksAndEntryName() {
+        val handle = SavedStateHandle()
+        val filterRepo = FilterStateHolder().apply { updateSubjectIds(setOf(10L)) }
+        val writer = QuizHistoryWriter(
+            launchArgs = QuizLaunchArgs(
+                sessionId = "sess-a",
+                databaseName = "bankA",
+                entryName = "Old Quiz",
+                initialQuestionId = 5L,
+                isLoggingEnabled = false,
+                submissionMode = SubmissionMode.MANUAL,
+            ),
+            savedStateHandle = handle,
+            filterStateRepository = filterRepo,
+            recordHistoryUseCase = RecordHistoryUseCase(FakeQuizSessionRepository()),
+        )
+
+        filterRepo.updateSubjectIds(setOf(20L))
+        writer.resetForDifferentDatabase(
+            AppSettings(
+                showMetadata = true,
+                fontScalePreference = null,
+                isLoggingEnabled = true,
+                submissionMode = SubmissionMode.INSTANT,
+            ),
+        )
+
+        assertEquals("", writer.sessionId)
+        assertNull(writer.currentQuestionId)
+        assertFalse(writer.isLoggingSettingLocked)
+        assertFalse(writer.isSubmissionModeLocked)
+        assertEquals(setOf(20L), writer.sessionFilter.selectedSubjectIds)
+        assertEquals("", handle.get<String>(QuizHistoryWriter.KEY_ENTRY_NAME))
+        assertEquals(true, handle.get<Boolean>(QuizHistoryWriter.KEY_IS_LOGGING_ENABLED))
+        assertEquals(SubmissionMode.INSTANT.name, handle.get<String>(QuizHistoryWriter.KEY_SUBMISSION_MODE))
+    }
+
+    @Test
+    fun ensureSessionIdAndEnqueueHistoryWriteDelegateToUseCase() {
+        val handle = SavedStateHandle()
+        val sessionRepo = FakeQuizSessionRepository().apply { nextSessionId = "generated-1" }
+        val writer = QuizHistoryWriter(
+            launchArgs = QuizLaunchArgs(databaseName = "bank"),
+            savedStateHandle = handle,
+            filterStateRepository = FilterStateHolder(),
+            recordHistoryUseCase = RecordHistoryUseCase(sessionRepo),
+        )
+
+        val resolved = writer.ensureSessionId("bank")
+        assertEquals("generated-1", resolved)
+        assertEquals("generated-1", writer.sessionId)
+
+        val snapshot = QuizUiState(
+            databaseName = "bank",
+            entryName = "Session",
+            currentQuestionIndex = 2,
+            isLoggingEnabled = true,
+            submissionMode = SubmissionMode.INSTANT,
+        )
+        writer.saveFilter(QuestionFilter.create(selectedSubjectIds = setOf(7L)))
+        writer.enqueueHistoryWrite(snapshot, questionId = 42L)
+
+        assertEquals("generated-1", sessionRepo.lastAppendedSessionId)
+        assertEquals(42L, sessionRepo.lastAppendedQuestionId)
+        assertEquals(2, sessionRepo.lastAppendedQuestionIndex)
+        assertEquals(setOf(7L), sessionRepo.lastAppendedSubjectIds)
+    }
+}
