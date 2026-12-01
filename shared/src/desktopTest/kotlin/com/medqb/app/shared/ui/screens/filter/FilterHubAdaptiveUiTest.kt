@@ -7,7 +7,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo

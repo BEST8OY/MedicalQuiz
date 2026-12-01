@@ -187,23 +187,15 @@ class ArchitectureRulesTest {
          * Phase 5 removed 9 (MedQBNavEntries moved to ui/entry, DatabaseLifecycleRepository
          * decouples orchestration from data, OrchestrationBindings owns coordinator DI):
          * 13 remain.
+         * Phase 6a removed 8 (ui/entry files decoupled from di.AppGraph & orchestration via
+         * factory lambdas/callbacks in App.kt): 5 remain.
          *
          * Each group names the phase that removes it. Do not add entries without a
          * phase reference; the stale-entry test will force their removal.
          */
         val ALLOWLIST: Set<String> = setOf(
-            // --- phase 6b: HtmlUtils moves out of utils (deferred from phase 2) ---
+            // --- phase 6b: HtmlUtils moves out of utils ---
             "data/LocalContentRepositoryImpl.kt: data -> utils",
-
-            // --- phase 6a: screens/entries stop reading di, orchestration, utils ---
-            "ui/entry/DatabaseSelectionEntry.kt: ui -> di",
-            "ui/entry/FilterEntry.kt: ui -> di",
-            "ui/entry/HtmlViewerEntry.kt: ui -> di",
-            "ui/entry/MediaViewerEntry.kt: ui -> di",
-            "ui/entry/QuizEntry.kt: ui -> di",
-            "ui/entry/SettingsEntry.kt: ui -> di",
-            "ui/entry/DatabaseSelectionEntry.kt: ui -> orchestration",
-            "ui/entry/FilterEntry.kt: ui -> orchestration",
             "ui/media/MediaHandler.kt: ui -> utils",
             "ui/media/MediaImageSurface.kt: ui -> utils",
             "ui/richtext/RichTextMedia.kt: ui -> utils",

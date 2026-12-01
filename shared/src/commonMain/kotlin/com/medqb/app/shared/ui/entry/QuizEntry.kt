@@ -5,27 +5,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.medqb.app.shared.di.AppGraph
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.ui.media.MediaHandler
 import com.medqb.app.shared.ui.screens.quiz.QuizRoot
+import com.medqb.app.shared.viewmodel.QuizViewModel
 import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
 
 @Composable
 fun QuizEntry(
     route: MedQBRoutes.Quiz,
-    graph: AppGraph,
+    createViewModel: (SavedStateHandle, QuizLaunchArgs) -> QuizViewModel,
     navigator: AppNavigator,
     onOpenMedia: (files: List<String>, startIndex: Int) -> Unit,
     onOpenHtml: (fileName: String) -> Unit,
 ) {
     val quizVM = viewModel {
-        graph.createQuizViewModel(createSavedStateHandle(), route.toLaunchArgs())
+        createViewModel(createSavedStateHandle(), route.toLaunchArgs())
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     // Survives QuizEntry leaving composition after the forward transition completes so the

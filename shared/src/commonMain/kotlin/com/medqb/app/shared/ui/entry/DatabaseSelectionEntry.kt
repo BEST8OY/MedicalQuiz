@@ -7,21 +7,21 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.medqb.app.shared.di.AppGraph
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBRoutes
-import com.medqb.app.shared.orchestration.AppWorkflowHandle
 import com.medqb.app.shared.platform.rememberDropUnlessResumed
 import com.medqb.app.shared.ui.screens.DatabaseSelectionScreen
+import com.medqb.app.shared.viewmodel.DatabaseSelectionViewModel
 
 @Composable
 fun DatabaseSelectionEntry(
-    graph: AppGraph,
-    workflow: AppWorkflowHandle,
+    createViewModel: () -> DatabaseSelectionViewModel,
+    onDatabaseSelectionRequested: () -> Unit,
+    onDatabaseSelected: (String) -> Unit,
     navigator: AppNavigator,
 ) {
     val dbVM = viewModel {
-        graph.createDatabaseSelectionViewModel()
+        createViewModel()
     }
     val databases by dbVM.availableDatabases.collectAsStateWithLifecycle()
     val isLoading by dbVM.isLoading.collectAsStateWithLifecycle()
@@ -29,11 +29,12 @@ fun DatabaseSelectionEntry(
 
     // Defer clearing the active DB selection until DatabaseSelection is RESUMED so exiting
     // Filter/Quiz entries finish their pop animation before the database closes.
-    // Keep the effect keyed on Unit with rememberUpdatedState so recomposing workflow
+    // Keep the effect keyed on Unit with rememberUpdatedState so recomposing callbacks
     // mid-transition never re-fires onDatabaseSelectionRequested() and wipes the new DB selection.
-    val currentWorkflow by rememberUpdatedState(workflow)
+    val currentOnDatabaseSelectionRequested by rememberUpdatedState(onDatabaseSelectionRequested)
+    val currentOnDatabaseSelected by rememberUpdatedState(onDatabaseSelected)
     LifecycleResumeEffect(Unit) {
-        currentWorkflow.onDatabaseSelectionRequested()
+        currentOnDatabaseSelectionRequested()
         onPauseOrDispose { }
     }
 
@@ -43,7 +44,7 @@ fun DatabaseSelectionEntry(
         errorMessage = errorMessage,
         onRefreshDatabases = { dbVM.refreshDatabases() },
         onDatabaseSelected = rememberDropUnlessResumed { dbName ->
-            workflow.onDatabaseSelected(dbName)
+            currentOnDatabaseSelected(dbName)
             navigator.navigateTo(MedQBRoutes.Filter)
         },
         onOpenSettings = dropUnlessResumed {

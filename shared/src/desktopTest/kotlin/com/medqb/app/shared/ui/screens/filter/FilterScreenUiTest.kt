@@ -1,6 +1,5 @@
 package com.medqb.app.shared.ui.screens.filter
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi

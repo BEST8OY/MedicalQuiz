@@ -43,6 +43,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEvent
 import coil3.compose.setSingletonImageLoaderFactory
 import com.medqb.app.shared.di.LocalAppGraph
+import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.SnackbarDuration
 import com.medqb.app.shared.model.SnackbarEvent
 import com.medqb.app.shared.model.SnackbarMessage
@@ -155,25 +156,48 @@ fun App() {
             }
         }
 
+        val onShowSnackbar: suspend (SnackbarMessage) -> Unit = remember(graph.snackbarDispatcher) {
+            { message -> graph.snackbarDispatcher.emitSnackbar(message) }
+        }
+        val onDismissSnackbar: () -> Unit = remember(graph.snackbarDispatcher) {
+            { graph.snackbarDispatcher.tryDismiss() }
+        }
+        val onPrepareHistoryLaunch: (QuizSession, String) -> Unit = remember(workflow) {
+            { entry, matchingDatabase ->
+                workflow.onFilterSubjectsSync(
+                    entry.selectedSubjectIds.toSet(),
+                    entry.excludedSubjectIds.toSet(),
+                    entry.selectedSystemIds.toSet(),
+                    entry.excludedSystemIds.toSet(),
+                    entry.statusFilter,
+                    entry.selectedDifficultyTiers,
+                )
+                workflow.onHistoryLaunchPrepared(matchingDatabase)
+            }
+        }
+
         val entryProvider = rememberMedQBNavEntries(
             databaseSelectionContent = {
                 DatabaseSelectionEntry(
-                    graph = graph,
-                    workflow = workflow,
+                    createViewModel = { graph.createDatabaseSelectionViewModel() },
+                    onDatabaseSelectionRequested = workflow.onDatabaseSelectionRequested,
+                    onDatabaseSelected = workflow.onDatabaseSelected,
                     navigator = navigator,
                 )
             },
             filterContent = {
                 FilterEntry(
-                    graph = graph,
-                    workflow = workflow,
+                    createViewModel = { handle -> graph.createFilterHubViewModel(handle) },
+                    onPrepareHistoryLaunch = onPrepareHistoryLaunch,
+                    onShowSnackbar = onShowSnackbar,
+                    onDismissSnackbar = onDismissSnackbar,
                     navigator = navigator,
                 )
             },
             quizContent = { route ->
                 QuizEntry(
                     route = route,
-                    graph = graph,
+                    createViewModel = { handle, args -> graph.createQuizViewModel(handle, args) },
                     navigator = navigator,
                     onOpenMedia = navigateToMediaViewer,
                     onOpenHtml = openHtmlViewer,
@@ -181,14 +205,14 @@ fun App() {
             },
             settingsContent = {
                 SettingsEntry(
-                    graph = graph,
+                    createViewModel = { graph.createSettingsViewModel() },
                     navigator = navigator,
                 )
             },
             mediaViewerContent = { key ->
                 MediaViewerEntry(
                     key = key,
-                    graph = graph,
+                    createViewModel = { graph.createMediaViewerViewModel() },
                     navigator = navigator,
                     onOpenMedia = navigateToMediaViewer,
                     onOpenHtml = openHtmlViewer,
@@ -197,7 +221,7 @@ fun App() {
             htmlViewerContent = { key ->
                 HtmlViewerEntry(
                     key = key,
-                    graph = graph,
+                    createViewModel = { fileName -> graph.createHtmlViewerViewModel(fileName) },
                     navigator = navigator,
                     onOpenMedia = navigateToMediaViewer,
                     onOpenHtml = openHtmlViewer,

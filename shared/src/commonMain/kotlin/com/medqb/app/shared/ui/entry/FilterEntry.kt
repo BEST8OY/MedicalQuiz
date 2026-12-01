@@ -1,56 +1,56 @@
 package com.medqb.app.shared.ui.entry
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.medqb.app.shared.di.AppGraph
 import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBRoutes
-import com.medqb.app.shared.orchestration.AppWorkflowHandle
 import com.medqb.app.shared.platform.rememberDropUnlessResumed
 import com.medqb.app.shared.ui.screens.filter.FilterHubScreen
+import com.medqb.app.shared.viewmodel.FilterHubViewModel
 
 @Composable
 fun FilterEntry(
-    graph: AppGraph,
-    workflow: AppWorkflowHandle,
+    createViewModel: (SavedStateHandle) -> FilterHubViewModel,
+    onPrepareHistoryLaunch: (entry: QuizSession, matchingDatabase: String) -> Unit,
+    onShowSnackbar: suspend (SnackbarMessage) -> Unit,
+    onDismissSnackbar: () -> Unit,
     navigator: AppNavigator,
 ) {
     val filterVM = viewModel {
-        graph.createFilterHubViewModel(createSavedStateHandle())
+        createViewModel(createSavedStateHandle())
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnPrepareHistoryLaunch by rememberUpdatedState(onPrepareHistoryLaunch)
+    val currentOnShowSnackbar by rememberUpdatedState(onShowSnackbar)
+    val currentOnDismissSnackbar by rememberUpdatedState(onDismissSnackbar)
 
     val onStartQuiz = dropUnlessResumed {
         if (filterVM.isRestoringHistory.value) return@dropUnlessResumed
-        graph.snackbarDispatcher.tryDismiss()
+        currentOnDismissSnackbar()
         navigator.navigateTo(MedQBRoutes.Quiz())
     }
 
     val onHistorySelected = rememberDropUnlessResumed<QuizSession> { entry ->
         if (filterVM.isRestoringHistory.value) return@rememberDropUnlessResumed
-        graph.snackbarDispatcher.tryDismiss()
+        currentOnDismissSnackbar()
         filterVM.restoreHistoryEntry(
             entry = entry,
             onSuccess = { matchingDatabase ->
                 if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                     return@restoreHistoryEntry
                 }
-                workflow.onFilterSubjectsSync(
-                    entry.selectedSubjectIds.toSet(),
-                    entry.excludedSubjectIds.toSet(),
-                    entry.selectedSystemIds.toSet(),
-                    entry.excludedSystemIds.toSet(),
-                    entry.statusFilter,
-                    entry.selectedDifficultyTiers,
-                )
-                workflow.onHistoryLaunchPrepared(matchingDatabase)
+                currentOnPrepareHistoryLaunch(entry, matchingDatabase)
                 navigator.navigateTo(
                     MedQBRoutes.Quiz(
                         sessionId = entry.id,
@@ -64,7 +64,9 @@ fun FilterEntry(
                 )
             },
             onFailure = {
-                graph.snackbarDispatcher.emitSnackbar("Database files for this entry could not be found.")
+                currentOnShowSnackbar(
+                    SnackbarMessage.Simple("Database files for this entry could not be found.")
+                )
             }
         )
     }
@@ -73,7 +75,7 @@ fun FilterEntry(
         viewModel = filterVM,
         onStartQuiz = onStartQuiz,
         onHistorySelected = onHistorySelected,
-        onShowSnackbar = { message -> graph.snackbarDispatcher.emitSnackbar(message) },
-        onDismissSnackbar = { graph.snackbarDispatcher.tryDismiss() },
+        onShowSnackbar = currentOnShowSnackbar,
+        onDismissSnackbar = currentOnDismissSnackbar,
     )
 }

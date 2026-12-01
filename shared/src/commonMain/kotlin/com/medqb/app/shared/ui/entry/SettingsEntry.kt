@@ -5,17 +5,17 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.medqb.app.shared.di.AppGraph
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.ui.screens.SettingsScreen
+import com.medqb.app.shared.viewmodel.SettingsViewModel
 
 @Composable
 fun SettingsEntry(
-    graph: AppGraph,
+    createViewModel: () -> SettingsViewModel,
     navigator: AppNavigator,
 ) {
     val settingsVM = viewModel {
-        graph.createSettingsViewModel()
+        createViewModel()
     }
 
     val showMetadata by settingsVM.showMetadata.collectAsStateWithLifecycle()
