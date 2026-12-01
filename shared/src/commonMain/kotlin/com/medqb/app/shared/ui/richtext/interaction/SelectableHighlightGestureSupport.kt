@@ -71,7 +71,19 @@ internal fun handleTapOrMouseDoubleClick(
         }
     }
 
-    // Check exact highlight hit first (so highlights covering links/tooltips remain editable)
+    // Check links/tooltips first so highlighted metalinks and tooltips remain directly clickable on tap
+    // and highlights adjacent to links/tooltips never hijack them.
+    val handledAnnotatedTap = handleAnnotatedTextTap(
+        text = text,
+        offset = offset,
+        onLinkClick = onLinkClick,
+        onTooltipClick = onTooltipClick
+    )
+    if (handledAnnotatedTap) {
+        clearSelectionAndEditing()
+        return true
+    }
+
     val exactHighlight = findTappedHighlight(
         highlights = highlights,
         tappedOffset = offset,
@@ -88,19 +100,6 @@ internal fun handleTapOrMouseDoubleClick(
                 overlappingUrl = extractUrlAtOffset(text, offset),
             )
         )
-        return true
-    }
-
-    // Check links/tooltips before ±1 adjacent-highlight fuzz so a highlight ending at offset N
-    // never hijacks a link/tooltip starting at offset N.
-    val handledAnnotatedTap = handleAnnotatedTextTap(
-        text = text,
-        offset = offset,
-        onLinkClick = onLinkClick,
-        onTooltipClick = onTooltipClick
-    )
-    if (handledAnnotatedTap) {
-        clearSelectionAndEditing()
         return true
     }
 

@@ -132,4 +132,35 @@ class QuizHighlightsControllerTest {
         assertEquals(1, repo.highlightsFor("bank", 1L).size)
         controllerScope.cancel()
     }
+
+    @Test
+    fun rapidBackToBackRemovalsSerializeWithoutStaleStateOverwrite() = runTest(StandardTestDispatcher(scheduler)) {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val controllerScope = CoroutineScope(dispatcher)
+        val repo = FakeTextHighlightsRepository()
+        val state = MutableStateFlow(
+            QuizUiState(databaseName = "bank", currentQuestion = sampleQuestion(1L)),
+        )
+        val controller = QuizHighlightsController(
+            scope = controllerScope,
+            state = state,
+            addHighlightUseCase = AddHighlightUseCase(repo),
+            removeHighlightUseCase = RemoveHighlightUseCase(repo),
+            changeHighlightColorUseCase = ChangeHighlightColorUseCase(repo),
+            ioDispatcher = dispatcher,
+        )
+
+        controller.addHighlight(HighlightSection.QUESTION, "p:0", 0, 4, "stem", HighlightColor.YELLOW)
+        controller.addHighlight(HighlightSection.QUESTION, "p:0", 10, 14, "word", HighlightColor.BLUE)
+        advanceUntilIdle()
+        assertEquals(2, state.value.questionHighlights.size)
+
+        val ids = state.value.questionHighlights.map { it.id }
+        ids.forEach { controller.removeHighlight(it) }
+        advanceUntilIdle()
+
+        assertTrue(state.value.questionHighlights.isEmpty())
+        assertTrue(repo.highlightsFor("bank", 1L).isEmpty())
+        controllerScope.cancel()
+    }
 }

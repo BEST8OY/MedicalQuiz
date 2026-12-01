@@ -64,7 +64,10 @@ private object HighlightToolbarDefaults {
 internal sealed interface HighlightToolbarMode {
     val text: String
 
-    data class Create(val selectedText: String) : HighlightToolbarMode {
+    data class Create(
+        val selectedText: String,
+        val hasOverlappingHighlights: Boolean = false,
+    ) : HighlightToolbarMode {
         override val text: String get() = selectedText
     }
 
@@ -147,7 +150,11 @@ internal fun HighlightFloatingToolbar(
                     onClick = onLookup
                 )
 
-                if (mode is HighlightToolbarMode.Edit && onDelete != null) {
+                val showDeleteButton = when (mode) {
+                    is HighlightToolbarMode.Edit -> true
+                    is HighlightToolbarMode.Create -> mode.hasOverlappingHighlights
+                }
+                if (showDeleteButton && onDelete != null) {
                     IconButton(
                         onClick = onDelete,
                         modifier = Modifier

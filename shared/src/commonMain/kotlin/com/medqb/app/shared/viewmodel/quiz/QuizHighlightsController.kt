@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -29,6 +31,7 @@ internal class QuizHighlightsController(
     private val changeHighlightColorUseCase: ChangeHighlightColorUseCase,
     private val ioDispatcher: CoroutineDispatcher,
 ) {
+    private val mutationMutex = Mutex()
     fun addHighlight(
         section: HighlightSection,
         blockKey: String,
@@ -72,10 +75,12 @@ internal class QuizHighlightsController(
 
         scope.launch {
             try {
-                val updated = withContext(ioDispatcher) {
-                    block(dbName, questionId)
+                mutationMutex.withLock {
+                    val updated = withContext(ioDispatcher) {
+                        block(dbName, questionId)
+                    }
+                    publishHighlights(dbName, questionId, updated)
                 }
-                publishHighlights(dbName, questionId, updated)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

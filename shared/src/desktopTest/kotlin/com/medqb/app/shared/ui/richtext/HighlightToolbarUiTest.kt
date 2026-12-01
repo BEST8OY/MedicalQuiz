@@ -99,6 +99,7 @@ class HighlightToolbarUiTest {
 
         val copyNode = onNodeWithText("Copy").assertIsDisplayed()
         onNodeWithText("Look up").assertIsDisplayed()
+        onNodeWithContentDescription("Delete highlight").assertDoesNotExist()
         assertTrue(copyNode.fetchSemanticsNode().boundsInRoot.right <= maxWidthPx + 1f)
 
         isEditMode = true
@@ -967,5 +968,211 @@ class HighlightToolbarUiTest {
             capturedText != null && capturedText.contains("hyponatremia") && capturedText.contains("causes"),
             "Expected expanded selection in p:1 containing 'hyponatremia' and 'causes', got '$capturedText'"
         )
+    }
+
+    @Test
+    fun tappingHighlightedMetalinkOpensLinkAndSelectingItDeletesHighlight() = runComposeUiTest {
+        var clickedUrl: String? = null
+        val deletedIds = mutableListOf<Long>()
+        val html = "<p>See <a class=\"metalink\" href=\"media://ecg.png\">ECG strip</a> now</p>"
+        val textStr = "See ECG strip now"
+        val linkHighlight = TextHighlight(
+            id = 42L,
+            dbName = "db",
+            questionId = 1L,
+            section = HighlightSection.QUESTION,
+            blockKey = "p:0",
+            startOffset = 0,
+            endOffset = "See ECG strip".length,
+            highlightedText = "See ECG strip",
+            color = HighlightColor.YELLOW,
+            createdAt = 1L,
+        )
+
+        setContent {
+            AppTheme {
+                Box(modifier = Modifier.requiredSize(500.dp, 500.dp).padding(top = 180.dp)) {
+                    RichText(
+                        html = html,
+                        onLinkClick = { clickedUrl = it },
+                        highlightConfig = RichTextHighlightConfig(
+                            section = HighlightSection.QUESTION,
+                            highlights = listOf(linkHighlight),
+                            onHighlightAdd = { _, _, _, _, _, _ -> },
+                            onHighlightRemove = { deletedIds.add(it) },
+                            onHighlightColorChange = { _, _ -> },
+                        ),
+                    )
+                }
+            }
+        }
+
+        val textNode = onNodeWithText(textStr).assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.first()
+
+        // 1. Tapping inside the highlighted metalink opens the link directly instead of edit toolbar
+        val ecgCharBox = layout.getBoundingBox(textStr.indexOf("ECG") + 1)
+        textNode.performTouchInput {
+            click(Offset(ecgCharBox.left + 1f, (ecgCharBox.top + ecgCharBox.bottom) / 2f))
+        }
+        waitForIdle()
+        assertEquals("media://ecg.png", clickedUrl)
+        onNodeWithContentDescription("Delete highlight").assertDoesNotExist()
+
+        // 2. Tapping non-link text inside the same highlight still opens Edit toolbar
+        val seeCharBox = layout.getBoundingBox(1)
+        textNode.performTouchInput {
+            click(Offset(seeCharBox.left + 1f, (seeCharBox.top + seeCharBox.bottom) / 2f))
+        }
+        waitForIdle()
+        onNodeWithContentDescription("Delete highlight").assertIsDisplayed()
+
+        // Dismiss Edit toolbar by tapping non-highlighted "now"
+        val nowCharBox = layout.getBoundingBox(textStr.indexOf("now") + 1)
+        textNode.performTouchInput {
+            click(Offset(nowCharBox.left + 1f, (nowCharBox.top + nowCharBox.bottom) / 2f))
+        }
+        waitForIdle()
+        onNodeWithContentDescription("Delete highlight").assertDoesNotExist()
+
+        // 3. Long-pressing the highlighted metalink selects it and offers Delete highlight
+        textNode.performTouchInput {
+            longClick(Offset(ecgCharBox.left + 1f, (ecgCharBox.top + ecgCharBox.bottom) / 2f))
+        }
+        waitForIdle()
+        onNodeWithContentDescription("Delete highlight").assertIsDisplayed().performClick()
+        waitForIdle()
+
+        assertEquals(listOf(42L), deletedIds)
+        onNodeWithTag("selection_handle_start").assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingHighlightedTooltipOpensTooltipDirectly() = runComposeUiTest {
+        var clickedTooltip: String? = null
+        val html = "<p>Check <span data-tooltip-text=\"Low sodium\">hyponatremia</span> level</p>"
+        val textStr = "Check hyponatremia level"
+        val tooltipHighlight = TextHighlight(
+            id = 55L,
+            dbName = "db",
+            questionId = 1L,
+            section = HighlightSection.QUESTION,
+            blockKey = "p:0",
+            startOffset = textStr.indexOf("hyponatremia"),
+            endOffset = textStr.indexOf(" level"),
+            highlightedText = "hyponatremia",
+            color = HighlightColor.BLUE,
+            createdAt = 1L,
+        )
+
+        setContent {
+            AppTheme {
+                Box(modifier = Modifier.requiredSize(500.dp, 400.dp).padding(top = 120.dp)) {
+                    RichText(
+                        html = html,
+                        onTooltipClick = { clickedTooltip = it },
+                        highlightConfig = RichTextHighlightConfig(
+                            section = HighlightSection.QUESTION,
+                            highlights = listOf(tooltipHighlight),
+                            onHighlightAdd = { _, _, _, _, _, _ -> },
+                            onHighlightRemove = {},
+                            onHighlightColorChange = { _, _ -> },
+                        ),
+                    )
+                }
+            }
+        }
+
+        val textNode = onNodeWithText(textStr).assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val tipCharBox = layouts.first().getBoundingBox(textStr.indexOf("hyponatremia") + 3)
+
+        textNode.performTouchInput {
+            click(Offset(tipCharBox.left + 1f, (tipCharBox.top + tipCharBox.bottom) / 2f))
+        }
+        waitForIdle()
+
+        assertEquals("Low sodium", clickedTooltip)
+        onNodeWithContentDescription("Delete highlight").assertDoesNotExist()
+    }
+
+    @Test
+    fun mouseSelectionAcrossMultipleHighlightsShowsDeleteAndRemovesAllOverlapped() = runComposeUiTest {
+        val deletedIds = mutableListOf<Long>()
+        val textStr = "Alpha beta gamma delta"
+        val h1 = TextHighlight(
+            id = 11L,
+            dbName = "db",
+            questionId = 1L,
+            section = HighlightSection.QUESTION,
+            blockKey = "p:0",
+            startOffset = 0,
+            endOffset = "Alpha".length,
+            highlightedText = "Alpha",
+            color = HighlightColor.YELLOW,
+            createdAt = 1L,
+        )
+        val h2 = TextHighlight(
+            id = 22L,
+            dbName = "db",
+            questionId = 1L,
+            section = HighlightSection.QUESTION,
+            blockKey = "p:0",
+            startOffset = textStr.indexOf("gamma"),
+            endOffset = textStr.indexOf(" delta"),
+            highlightedText = "gamma",
+            color = HighlightColor.GREEN,
+            createdAt = 2L,
+        )
+
+        setContent {
+            AppTheme {
+                Box(modifier = Modifier.requiredSize(500.dp, 500.dp).padding(top = 180.dp)) {
+                    RichText(
+                        html = "<p>$textStr</p>",
+                        highlightConfig = RichTextHighlightConfig(
+                            section = HighlightSection.QUESTION,
+                            highlights = listOf(h1, h2),
+                            onHighlightAdd = { _, _, _, _, _, _ -> },
+                            onHighlightRemove = { deletedIds.add(it) },
+                            onHighlightColorChange = { _, _ -> },
+                        ),
+                    )
+                }
+            }
+        }
+
+        val textNode = onNodeWithText(textStr).assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.first()
+
+        // Selecting unhighlighted "beta" does NOT show Delete highlight
+        val betaBox = layout.getBoundingBox(textStr.indexOf("beta") + 1)
+        textNode.performMouseInput {
+            doubleClick(Offset(betaBox.left + 1f, (betaBox.top + betaBox.bottom) / 2f))
+        }
+        waitForIdle()
+        onNodeWithText("Copy").assertIsDisplayed()
+        onNodeWithContentDescription("Delete highlight").assertDoesNotExist()
+
+        // Mouse drag across both "Alpha" and "gamma" shows Delete highlight and removes both
+        val alphaBox = layout.getBoundingBox(1)
+        val gammaBox = layout.getBoundingBox(textStr.indexOf("gamma") + 2)
+        textNode.performMouseInput {
+            moveTo(Offset(alphaBox.left + 1f, (alphaBox.top + alphaBox.bottom) / 2f))
+            press()
+            moveTo(Offset(gammaBox.right + 1f, (gammaBox.top + gammaBox.bottom) / 2f))
+            release()
+        }
+        waitForIdle()
+        onNodeWithContentDescription("Delete highlight").assertIsDisplayed().performClick()
+        waitForIdle()
+
+        assertEquals(listOf(11L, 22L), deletedIds)
+        onNodeWithText("Copy").assertDoesNotExist()
     }
 }

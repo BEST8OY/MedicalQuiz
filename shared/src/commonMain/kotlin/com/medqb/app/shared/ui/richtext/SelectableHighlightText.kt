@@ -56,6 +56,7 @@ internal fun SelectableHighlightText(
     val block = remember(text) { HighlightBlockRegistration(text = text) }
 
     SideEffect {
+        block.highlights = highlights
         block.onHighlightAdd = onHighlightAdd
         block.onHighlightRemove = onHighlightRemove
         block.onHighlightColorChange = onHighlightColorChange

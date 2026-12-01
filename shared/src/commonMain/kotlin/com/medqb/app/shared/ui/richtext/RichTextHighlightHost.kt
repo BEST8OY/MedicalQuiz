@@ -56,6 +56,7 @@ internal class HighlightBlockRegistration(
     val text: AnnotatedString,
 ) {
     var layoutResult by mutableStateOf<TextLayoutResult?>(null)
+    var highlights by mutableStateOf<List<TextHighlight>>(emptyList())
     var textCoordinates: LayoutCoordinates? = null
     var positionInRoot by mutableStateOf(Offset.Zero)
     var dragPosition by mutableStateOf(Offset.Zero)
@@ -288,9 +289,20 @@ private fun RichTextHighlightOverlay(state: RichTextHighlightHostState) {
         )
     }
 
+    val overlappingHighlightIds = if (ui is ActiveHighlightUi.Create && ui.showSelectionToolbar) {
+        block.highlights
+            .filter { it.overlaps(ui.startOffset, ui.endOffset) }
+            .map { it.id }
+    } else {
+        emptyList()
+    }
+
     val activeToolbarMode: HighlightToolbarMode? = when (ui) {
         is ActiveHighlightUi.Create -> if (ui.showSelectionToolbar) {
-            HighlightToolbarMode.Create(selectedText = ui.selectedText)
+            HighlightToolbarMode.Create(
+                selectedText = ui.selectedText,
+                hasOverlappingHighlights = overlappingHighlightIds.isNotEmpty(),
+            )
         } else {
             null
         }
@@ -401,12 +413,22 @@ private fun RichTextHighlightOverlay(state: RichTextHighlightHostState) {
                         }
                     }
                 },
-                onDelete = if (activeToolbarMode is HighlightToolbarMode.Edit) {
-                    {
-                        block.onHighlightRemove(activeToolbarMode.highlight.id)
-                        state.dismiss()
+                onDelete = when (activeToolbarMode) {
+                    is HighlightToolbarMode.Edit -> {
+                        {
+                            block.onHighlightRemove(activeToolbarMode.highlight.id)
+                            state.dismiss()
+                        }
                     }
-                } else null,
+                    is HighlightToolbarMode.Create -> if (overlappingHighlightIds.isNotEmpty()) {
+                        {
+                            overlappingHighlightIds.forEach { block.onHighlightRemove(it) }
+                            state.dismiss()
+                        }
+                    } else {
+                        null
+                    }
+                },
                 onOpenTooltip = block.onTooltipClick?.let { openTooltip ->
                     (activeToolbarMode as? HighlightToolbarMode.Edit)?.overlappingTooltip?.let { tip ->
                         {
