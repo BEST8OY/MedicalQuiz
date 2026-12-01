@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.HtmlSanitizer
 import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.components.ContentMaxWidth
@@ -35,9 +36,9 @@ import com.medqb.app.shared.ui.components.ResponsiveContentContainer
 import com.medqb.app.shared.ui.media.MediaHandler
 import com.medqb.app.shared.ui.richtext.RichTextHighlightHost
 import com.medqb.app.shared.ui.richtext.RichTextScaleProvider
+import com.medqb.app.shared.ui.richtext.parser.QuestionHtmlExtractor
 import com.medqb.app.shared.ui.richtext.rememberRichTextHighlightHostState
 import com.medqb.app.shared.ui.screens.quiz.labs.LabsBottomSheet
-import com.medqb.app.shared.utils.HtmlUtils
 import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -165,7 +166,7 @@ private fun QuizQuestionCard(
     LaunchedEffect(question?.id, question != null) {
         if (question != null) {
             val mediaFiles = withContext(Dispatchers.IO) {
-                HtmlUtils.collectMediaFiles(question)
+                HtmlSanitizer.collectMediaFiles(question)
             }
             mediaHandler.updateMedia(question.id, mediaFiles)
         } else {
@@ -185,24 +186,24 @@ private fun QuizQuestionCard(
     }
 
     val questionParts = remember(question.id, question.question) {
-        HtmlUtils.extractQuestionHtmlParts(question.question)
+        QuestionHtmlExtractor.extractQuestionHtmlParts(question.question)
     }
     val questionHtml = questionParts.contentHtml.ifBlank { "<p>Question content unavailable.</p>" }
     val hintHtml = questionParts.hintHtml
     val explanationHtml = remember(question.id, question.explanation) {
-        HtmlUtils.sanitizeForRichText(question.explanation)
+        HtmlSanitizer.sanitizeForRichText(question.explanation)
     }
     val sanitizedAnswers = remember(question.id, answers) {
         answers.associate { answer ->
-            val normalized = HtmlUtils.normalizeAnswerHtml(answer.answerText)
-            val sanitized = HtmlUtils.sanitizeForRichText(normalized)
+            val normalized = HtmlSanitizer.normalizeAnswerHtml(answer.answerText)
+            val sanitized = HtmlSanitizer.sanitizeForRichText(normalized)
             answer.answerId to sanitized
         }
     }
     val correctAnswerId = state.correctAnswerId
     val answerPercentages = remember(answers) { computeAnswerPercentages(answers) }
     val hasKeyInfo = remember(question.id, questionHtml) {
-        HtmlUtils.hasKeyInfo(questionHtml)
+        HtmlSanitizer.hasKeyInfo(questionHtml)
     }
     var keyInfoToggled by rememberSaveable(question.id) { mutableStateOf<Boolean?>(null) }
     val isKeyInfoActive = keyInfoToggled ?: state.answerSubmitted

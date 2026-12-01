@@ -1,9 +1,9 @@
 package com.medqb.app.shared.data
 
 import com.medqb.app.shared.domain.repository.LocalContentRepository
+import com.medqb.app.shared.model.HtmlSanitizer
 import com.medqb.app.shared.platform.FileSystemHelper
 import com.medqb.app.shared.platform.StorageProvider
-import com.medqb.app.shared.utils.HtmlUtils
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -40,7 +40,7 @@ class LocalContentRepositoryImpl(
         val raw = FileSystemHelper.readText(path)
         LocalContentRepository.HtmlDocumentResult(
             fileExists = true,
-            sanitizedHtml = raw?.let(HtmlUtils::sanitizeForRichText),
+            sanitizedHtml = raw?.let(HtmlSanitizer::sanitizeForRichText),
         )
     }
 

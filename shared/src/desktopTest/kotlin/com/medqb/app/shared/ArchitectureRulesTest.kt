@@ -149,16 +149,17 @@ class ArchitectureRulesTest {
         /**
          * Final target dependency table.
          *
-         * `utils` is intentionally a forbidden target: it is a legacy grab-bag that
-         * must dissolve by phase 6b. Phase 1 moved `MediaTypeUtils` to `platform` and
-         * phase 2 moved `Resource` to `model`; only `HtmlUtils` remains in `utils`.
+         * All 9 production layers form a strict DAG (`utils` was dissolved in phase 6b:
+         * `MediaTypeUtils` -> `platform`, `Resource` -> `model`, `HtmlUtils` ->
+         * `model.HtmlSanitizer` + `platform.MediaPathResolver` +
+         * `ui.richtext.parser.QuestionHtmlExtractor`).
          *
          * `data` is additionally restricted to `domain.repository` only: it may not
          * import `domain` use cases or `SnackbarDispatcher` (see
          * [DATA_DOMAIN_ALLOWED_PREFIX]).
          *
          * `navigation` may not import `ui`: `MedQBNavEntries.kt` (route -> composable
-         * wiring) moves to `ui/entry` in phase 5, leaving `navigation` as pure routes.
+         * wiring) moved to `ui/entry` in phase 5, leaving `navigation` as pure routes.
          */
         val ALLOWED_DEPENDENCIES: Map<String, Set<String>> = mapOf(
             "ui" to setOf("viewmodel", "model", "navigation", "platform"),
@@ -167,7 +168,6 @@ class ArchitectureRulesTest {
             "data" to setOf("model", "platform"), // `domain.repository` allowed via prefix
             "model" to emptySet(),
             "platform" to emptySet(),
-            "utils" to setOf("model", "platform"),
             "orchestration" to setOf("domain", "model", "platform", "navigation"),
             "navigation" to setOf("model"),
             "di" to setOf("*"),
@@ -189,17 +189,12 @@ class ArchitectureRulesTest {
          * 13 remain.
          * Phase 6a removed 8 (ui/entry files decoupled from di.AppGraph & orchestration via
          * factory lambdas/callbacks in App.kt): 5 remain.
+         * Phase 6b removed 5 (HtmlUtils dissolved into model.HtmlSanitizer,
+         * platform.MediaPathResolver, and ui.richtext.parser.QuestionHtmlExtractor): 0 remain.
          *
-         * Each group names the phase that removes it. Do not add entries without a
-         * phase reference; the stale-entry test will force their removal.
+         * Zero cross-layer violations remain. Do not add entries without an explicit
+         * temporary phase reference.
          */
-        val ALLOWLIST: Set<String> = setOf(
-            // --- phase 6b: HtmlUtils moves out of utils ---
-            "data/LocalContentRepositoryImpl.kt: data -> utils",
-            "ui/media/MediaHandler.kt: ui -> utils",
-            "ui/media/MediaImageSurface.kt: ui -> utils",
-            "ui/richtext/RichTextMedia.kt: ui -> utils",
-            "ui/screens/quiz/QuizScreen.kt: ui -> utils",
-        )
+        val ALLOWLIST: Set<String> = emptySet()
     }
 }

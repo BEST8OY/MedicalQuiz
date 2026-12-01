@@ -1,9 +1,9 @@
 package com.medqb.app.shared.ui.richtext
 
 import androidx.compose.ui.graphics.Color
+import com.medqb.app.shared.ui.richtext.parser.QuestionHtmlExtractor
 import com.medqb.app.shared.ui.richtext.parser.RichTextParser
 import com.medqb.app.shared.ui.richtext.parser.RichTextParserConfig
-import com.medqb.app.shared.utils.HtmlUtils
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -330,7 +330,7 @@ class RichTextTableTest {
 <p>Repeat laboratory studies confirm hyponatremia. Which of the following is the most appropriate next step in management?</p>
 </div><button style="margin-bottom: 20px" onclick="var x = document.getElementById('hintdiv');if (x.style.display === 'none') {x.style.display = 'block'; } else {x.style.display = 'none';}">Show Hint</button><div id="hintdiv" style="display:none;"><p>After excluding <a ng-click="toLearningcard('3g0SE2','Z41765cf0097c7ea6f788430b14b10a35',${'$'}event);" ng-href="{{ linkLearningcard('3g0SE2','Z41765cf0097c7ea6f788430b14b10a35'); }}" class="autolink" data-learningcard-id="3g0SE2" data-anker="Z41765cf0097c7ea6f788430b14b10a35" data-learningcard-id="3g0SE2" data-section-id="8I0Oeh" miamed-smartip='{"master_phrase":"Classic symptoms of hyperglycemia","translation":"","synonym":["Hyperglycemia"],"description":"A condition of elevated blood glucose levels. Classically causes polyuria, polydipsia, and polyphagia.","destinations":[{"label":"Diabetes mellitus \u2192 Clinical features","learning_card_xid":"3g0SE2","anchor_hash":"Z41765cf0097c7ea6f788430b14b10a35"},{"label":"Inpatient management of hyperglycemia \u2192 Summary","learning_card_xid":"1q02xS","anchor_hash":"Zf53b332e5515f8665a7edc7633691a44"}]}' data-phrasegroup-id="41W3S40" id="L3e0452a196cb5e88c42240f3cc33ec4a" data-source="L3e0452a196cb5e88c42240f3cc33ec4a">hyperglycemia</a>, additional management depends on an important first step in evaluating <span class="wichtig">confirmed <a ng-click="toLearningcard('rg0f92','Z482f3cc1cfc32af07678821b7e06fb08',${'$'}event);" ng-href="{{ linkLearningcard('rg0f92','Z482f3cc1cfc32af07678821b7e06fb08'); }}" class="autolink" data-learningcard-id="rg0f92" data-anker="Z482f3cc1cfc32af07678821b7e06fb08" data-learningcard-id="rg0f92" miamed-smartip='{"master_phrase":"Hyponatremia","translation":"","synonym":[],"description":"A serum sodium concentration of &lt; 135 mEq\/L (some sources may use a cutoff of &lt; 136 mEq\/L). Etiologies include thiazide diuretic use, adrenal insufficiency, and syndrome of inappropriate antidiuretic hormone secretion. Manifestations include altered mental status, nausea, vomiting, muscle weakness, and hyporeflexia. If severe, can cause seizures, coma, and death.","destinations":[{"label":"Hyponatremia","learning_card_xid":"rg0f92","anchor_hash":"Z482f3cc1cfc32af07678821b7e06fb08"}]}' data-phrasegroup-id="n_Y7K7" id="L7050a76e36a047e64ccc69ad3fcd37a3" data-source="L7050a76e36a047e64ccc69ad3fcd37a3">hyponatremia</a></span>.</p></div>
 """
-        val parts = HtmlUtils.extractQuestionHtmlParts(snippet)
+        val parts = QuestionHtmlExtractor.extractQuestionHtmlParts(snippet)
         val blocks = RichTextParser.parse(parts.contentHtml, dummyPalette, true)
         val hintHtml = parts.hintHtml
         assertEquals(23, blocks.size)

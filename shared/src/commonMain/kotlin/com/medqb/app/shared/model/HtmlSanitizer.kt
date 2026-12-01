@@ -1,12 +1,11 @@
-package com.medqb.app.shared.utils
+package com.medqb.app.shared.model
 
-import com.medqb.app.shared.platform.FileSystemHelper
-import com.mohamedrejeb.ksoup.html.parser.KsoupHtmlHandler
-import com.mohamedrejeb.ksoup.html.parser.KsoupHtmlParser
-
-object HtmlUtils {
+/**
+ * Pure Kotlin HTML sanitization, normalization, and media reference extraction utilities.
+ */
+object HtmlSanitizer {
     private const val MEDIA_URI_PREFIX = "file:///media/"
-    
+
     // Regex patterns
     private val STYLE_REGEX = Regex("<style[\\s\\S]*?</style>", setOf(RegexOption.IGNORE_CASE))
     private val SCRIPT_REGEX = Regex("<script[\\s\\S]*?</script>", setOf(RegexOption.IGNORE_CASE))
@@ -21,124 +20,15 @@ object HtmlUtils {
     private val GENERIC_SRC_REGEX = Regex("""src=\s*['\"]([^'\"]+)['\"]""", setOf(RegexOption.IGNORE_CASE))
     private val CLASS_ATTR_CAPTURE_REGEX = Regex("""class=(['"])(.*?)\1""", RegexOption.IGNORE_CASE)
     private val KEY_INFO_CLASS_REGEX = Regex("""class\s*=\s*['"][^'"]*\bselected\b[^'"]*['"]""", RegexOption.IGNORE_CASE)
-
-    data class QuestionParts(
-        val contentHtml: String,
-        val hintHtml: String?
-    )
+    private val BLOCK_ELEMENT_REGEX = Regex("^<(p|div|h[1-6]|li|td|th|blockquote|table)[^>]*>", RegexOption.IGNORE_CASE)
+    private val HTML_TAG_REGEX = Regex("<\\w+[^>]*?>")
 
     fun hasKeyInfo(html: String?): Boolean {
         if (html.isNullOrBlank()) return false
         return html.contains("selected", ignoreCase = true) && KEY_INFO_CLASS_REGEX.containsMatchIn(html)
     }
 
-    fun extractQuestionHtmlParts(rawHtml: String?): QuestionParts {
-        if (rawHtml.isNullOrBlank()) return QuestionParts("", null)
-        
-        val sanitized = sanitizeForRichText(rawHtml)
-        val handler = HintExtractionHandler()
-        val parser = KsoupHtmlParser(handler)
-        parser.write(sanitized)
-        parser.end()
-        
-        return QuestionParts(
-            contentHtml = handler.contentBuilder.toString().trim(),
-            hintHtml = handler.hintBuilder.toString().trim().takeIf { it.isNotEmpty() }
-        )
-    }
-
-    private class HintExtractionHandler : KsoupHtmlHandler {
-        val contentBuilder = StringBuilder()
-        val hintBuilder = StringBuilder()
-        private var inHintDiv = false
-        private var hintDivDepth = 0
-        private var skipDepth = 0
-
-        private val VOID_TAGS = setOf(
-            "br", "hr", "img", "input", "meta", "link", "area", "base", "col", "embed", "param", "source", "track", "wbr"
-        )
-
-        private fun appendAttributes(attributes: Map<String, String>, builder: StringBuilder) {
-            attributes.forEach { (k, v) ->
-                // Escape double quotes to &quot; to ensure valid HTML attribute syntax
-                val escaped = v.replace("\"", "&quot;")
-                builder.append(" $k=\"$escaped\"")
-            }
-        }
-
-        override fun onOpenTag(name: String, attributes: Map<String, String>, isImplied: Boolean) {
-            if (skipDepth > 0) {
-                skipDepth++
-                return
-            }
-
-            if (attributes["id"] == "hintdiv") {
-                inHintDiv = true
-                hintDivDepth = 1
-                return
-            }
-
-            if (name.equals("button", ignoreCase = true) && attributes["onclick"]?.contains("hintdiv", ignoreCase = true) == true) {
-                skipDepth = 1
-                return
-            }
-
-            // Remove onclick handlers that toggle hint
-            val filteredAttrs = attributes.filterNot { (k, v) ->
-                k.equals("onclick", ignoreCase = true) && v.contains("hintdiv")
-            }
-
-            if (inHintDiv) {
-                if (name.equals("div", ignoreCase = true)) hintDivDepth++
-                hintBuilder.append("<$name")
-                appendAttributes(filteredAttrs, hintBuilder)
-                hintBuilder.append(">")
-            } else {
-                contentBuilder.append("<$name")
-                appendAttributes(filteredAttrs, contentBuilder)
-                contentBuilder.append(">")
-            }
-        }
-
-        override fun onText(text: String) {
-            if (skipDepth > 0) return
-            if (inHintDiv) {
-                hintBuilder.append(text)
-            } else {
-                contentBuilder.append(text)
-            }
-        }
-
-        override fun onCloseTag(name: String, isImplied: Boolean) {
-            if (skipDepth > 0) {
-                skipDepth--
-                return
-            }
-
-            val lowerName = name.lowercase()
-            // Do not emit closing tags for HTML void elements (e.g. </br>, </img>, </hr>)
-            if (lowerName in VOID_TAGS) return
-
-            if (inHintDiv) {
-                if (lowerName == "div") {
-                    hintDivDepth--
-                    if (hintDivDepth == 0) {
-                        inHintDiv = false
-                        return
-                    }
-                }
-                hintBuilder.append("</$name>")
-            } else {
-                contentBuilder.append("</$name>")
-            }
-        }
-
-        override fun onEnd() {
-            // No-op
-        }
-    }
-
-    fun collectMediaFiles(question: com.medqb.app.shared.model.Question): List<String> {
+    fun collectMediaFiles(question: Question): List<String> {
         val media = mutableSetOf<String>()
 
         // DB field references
@@ -183,32 +73,11 @@ object HtmlUtils {
         val unwrapped = unwrapItsOptionWrappers(cleaned).trim()
         if (unwrapped.isEmpty()) return ""
         // Check if already wrapped in a block element (including table) - if not, wrap in <p>
-        val blockElementRegex = Regex("^<(p|div|h[1-6]|li|td|th|blockquote|table)[^>]*>", RegexOption.IGNORE_CASE)
-        return if (blockElementRegex.containsMatchIn(unwrapped)) {
+        return if (BLOCK_ELEMENT_REGEX.containsMatchIn(unwrapped)) {
             unwrapped
         } else {
             "<p>$unwrapped</p>"
         }
-    }
-
-    // LRU cache for media path lookups to avoid repeated file-existence checks
-    private const val MEDIA_PATH_CACHE_SIZE = 100
-    private val mediaPathCache = object : LinkedHashMap<String, String?>(MEDIA_PATH_CACHE_SIZE, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String?>?): Boolean = size > MEDIA_PATH_CACHE_SIZE
-    }
-
-    fun getMediaPath(fileName: String?): String? {
-        if (fileName.isNullOrBlank()) return null
-        synchronized(mediaPathCache) {
-            if (mediaPathCache.containsKey(fileName)) {
-                return mediaPathCache[fileName]
-            }
-        }
-        val path = FileSystemHelper.getMediaFile(fileName)
-        synchronized(mediaPathCache) {
-            mediaPathCache[fileName] = path
-        }
-        return path
     }
 
     fun normalizeFileName(urlOrName: String): String = urlOrName
@@ -305,7 +174,7 @@ object HtmlUtils {
         val lower = url.lowercase()
         return lower.startsWith("http:") || lower.startsWith("https:") || lower.startsWith("mailto:") || lower.startsWith("data:") || lower.startsWith("javascript:")
     }
-    
+
     fun parseMediaFiles(mediaString: String?): List<String> {
         if (mediaString.isNullOrBlank()) return emptyList()
         return mediaString.split(',')
@@ -313,8 +182,6 @@ object HtmlUtils {
             .filter { it.isNotEmpty() }
             .distinct()
     }
-
-    private val HTML_TAG_REGEX = Regex("<\\w+[^>]*?>")
 
     private fun ensureHtmlStructure(input: String): String {
         if (input.isBlank() || HTML_TAG_REGEX.containsMatchIn(input)) return input
