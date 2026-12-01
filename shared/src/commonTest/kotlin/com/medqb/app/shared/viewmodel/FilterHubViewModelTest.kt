@@ -3,11 +3,9 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.data.QuestionBankRepositoryImpl
 import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
-import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
 import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
 import com.medqb.app.shared.model.DifficultyTier
@@ -77,8 +75,9 @@ class FilterHubViewModelTest {
             savedStateHandle = savedStateHandle,
             historyOperationsGateway = AppHistoryCoordinator(
                 sessionRepository = sessionRepository,
-                localContentRepository = LocalContentRepositoryImpl(StandardTestDispatcher(scheduler)),
-                activeDatabaseHolder = holder,
+                localContentRepository = FakeLocalContentRepository(),
+                questionBankRepository = questionBankRepository,
+                ioDispatcher = StandardTestDispatcher(scheduler),
             ),
             sessionRepository = sessionRepository,
             markedQuestionsRepository = markedQuestionsRepository,

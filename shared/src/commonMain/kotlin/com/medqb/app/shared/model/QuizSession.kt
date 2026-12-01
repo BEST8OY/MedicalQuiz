@@ -21,4 +21,14 @@ data class QuizSession(
     val isLoggingEnabled: Boolean = false,
     val submissionMode: SubmissionMode = SubmissionMode.INSTANT,
     val selectedDifficultyTiers: Set<DifficultyTier> = emptySet(),
-)
+) {
+    val filter: QuestionFilter
+        get() = QuestionFilter.create(
+            selectedSubjectIds = selectedSubjectIds.toSet(),
+            excludedSubjectIds = excludedSubjectIds.toSet(),
+            selectedSystemIds = selectedSystemIds.toSet(),
+            excludedSystemIds = excludedSystemIds.toSet(),
+            statusFilter = statusFilter,
+            selectedDifficultyTiers = selectedDifficultyTiers,
+        )
+}

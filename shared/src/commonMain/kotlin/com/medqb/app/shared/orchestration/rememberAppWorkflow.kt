@@ -6,14 +6,14 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.medqb.app.shared.data.FilterStateHolder
+import com.medqb.app.shared.domain.repository.FilterStateRepository
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.StatusFilter
 
 @Composable
 fun rememberAppWorkflow(
     workflowCoordinator: AppWorkflowCoordinator,
-    filterStateHolder: FilterStateHolder,
+    filterStateRepository: FilterStateRepository,
 ): AppWorkflowHandle {
     val selectedDatabaseState = rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -44,12 +44,12 @@ fun rememberAppWorkflow(
         }
     }
 
-    val onFilterSubjectsSync = remember(filterStateHolder) {
+    val onFilterSubjectsSync = remember(filterStateRepository) {
         { subjectIds: Set<Long>, excludedSubjectIds: Set<Long>, systemIds: Set<Long>, excludedSystemIds: Set<Long>, statusFilter: StatusFilter, difficultyTiers: Set<DifficultyTier> ->
-            filterStateHolder.setSubjects(subjectIds, excludedSubjectIds)
-            filterStateHolder.setSystems(systemIds, excludedSystemIds)
-            filterStateHolder.updateStatusFilter(statusFilter)
-            filterStateHolder.updateDifficultyTiers(difficultyTiers)
+            filterStateRepository.setSubjects(subjectIds, excludedSubjectIds)
+            filterStateRepository.setSystems(systemIds, excludedSystemIds)
+            filterStateRepository.updateStatusFilter(statusFilter)
+            filterStateRepository.updateDifficultyTiers(difficultyTiers)
         }
     }
 

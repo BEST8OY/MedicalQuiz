@@ -18,15 +18,15 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.medqb.app.shared.data.ActiveDatabaseHolder
+import com.medqb.app.shared.data.DatabaseLifecycleRepositoryImpl
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.data.ManagedDatabaseProvider
 import com.medqb.app.shared.data.database.DatabaseProvider
-import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.viewmodel.FakeAppStartupCoordinator
 import com.medqb.app.shared.viewmodel.FakeDatabaseProvider
+import com.medqb.app.shared.viewmodel.FakeLocalContentRepository
 import com.medqb.app.shared.viewmodel.FakeUserDataManager
 import java.util.Collections
 import kotlin.test.Test
@@ -50,7 +50,7 @@ class AppWorkflowLifecycleUiTest {
         setContent {
             workflow = rememberAppWorkflow(
                 workflowCoordinator = workflowCoordinator,
-                filterStateHolder = filterStateHolder,
+                filterStateRepository = filterStateHolder,
             )
 
             NavDisplay(
@@ -119,8 +119,7 @@ class AppWorkflowLifecycleUiTest {
         val closeGate = CompletableDeferred<Unit>()
         val events = Collections.synchronizedList(mutableListOf<String>())
 
-        val startupCoordinator = object : AppStartupCoordinator(
-            localContentRepository = LocalContentRepositoryImpl(),
+        val lifecycleRepository = object : DatabaseLifecycleRepositoryImpl(
             activeDatabaseHolder = holder,
             userDataManager = FakeUserDataManager(),
         ) {
@@ -141,6 +140,10 @@ class AppWorkflowLifecycleUiTest {
                 }
             }
         }
+        val startupCoordinator = AppStartupCoordinator(
+            localContentRepository = FakeLocalContentRepository(),
+            databaseLifecycleRepository = lifecycleRepository,
+        )
 
         val filterStateHolder = FilterStateHolder()
         val workflowCoordinator = AppWorkflowCoordinator(startupCoordinator, filterStateHolder)
@@ -152,7 +155,7 @@ class AppWorkflowLifecycleUiTest {
             setContent {
                 workflow = rememberAppWorkflow(
                     workflowCoordinator = workflowCoordinator,
-                    filterStateHolder = filterStateHolder,
+                    filterStateRepository = filterStateHolder,
                 )
                 NavDisplay(
                     backStack = backStack,
@@ -232,7 +235,7 @@ class AppWorkflowLifecycleUiTest {
             coordinatorEpoch
             workflow = rememberAppWorkflow(
                 workflowCoordinator = workflowCoordinator,
-                filterStateHolder = filterStateHolder,
+                filterStateRepository = filterStateHolder,
             )
 
             NavDisplay(

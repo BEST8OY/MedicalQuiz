@@ -2,13 +2,13 @@ package com.medqb.app.shared.viewmodel
 
 import androidx.room3.withWriteTransaction
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.data.UserDataManager
 import com.medqb.app.shared.data.database.DatabaseProvider
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.domain.SnackbarSink
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
 import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
+import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
 import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
@@ -602,13 +602,68 @@ open class FakeUserDataManager(
     }
 }
 
+class FakeLocalContentRepository(
+    var databases: List<String> = listOf("Cardio.db", "Renal.db"),
+    var existingMediaFiles: Set<String> = emptySet(),
+    var overlayPaths: Map<String, String?> = emptyMap(),
+    var saveResult: LocalContentRepository.SaveMediaResult =
+        LocalContentRepository.SaveMediaResult.Success("/saved/file"),
+    var pathPrefix: String = "/media/",
+) : LocalContentRepository {
+    var listDatabasesCount = 0
+
+    override suspend fun listDatabases(): List<String> {
+        listDatabasesCount++
+        return databases
+    }
+
+    override fun safeMediaFilePath(fileName: String): String? =
+        if (fileName.isBlank()) null else "$pathPrefix$fileName"
+
+    override fun mediaFilePath(fileName: String): String = "$pathPrefix$fileName"
+
+    override suspend fun loadHtmlDocument(fileName: String): LocalContentRepository.HtmlDocumentResult =
+        LocalContentRepository.HtmlDocumentResult(fileExists = false, sanitizedHtml = null)
+
+    override suspend fun mediaFileExists(fileName: String): Boolean = fileName in existingMediaFiles
+
+    override suspend fun resolveOverlayPaths(mediaFiles: List<String>): Map<String, String?> =
+        mediaFiles.associateWith { overlayPaths[it] }
+
+    override suspend fun saveMediaFile(fileName: String): LocalContentRepository.SaveMediaResult = saveResult
+}
+
+class FakeDatabaseLifecycleRepository : DatabaseLifecycleRepository {
+    var initializeCount = 0
+    val openedDatabases = mutableListOf<String>()
+    var closeCount = 0
+    val reportedFailures = mutableListOf<Pair<String, Throwable>>()
+    var openError: Throwable? = null
+
+    override suspend fun initializeUserData() {
+        initializeCount++
+    }
+
+    override suspend fun openDatabase(dbName: String) {
+        openError?.let { throw it }
+        openedDatabases += dbName
+    }
+
+    override suspend fun closeActiveDatabase() {
+        closeCount++
+    }
+
+    override fun reportOpenFailure(dbName: String, error: Throwable) {
+        reportedFailures += dbName to error
+    }
+}
+
 class FakeAppStartupCoordinator(
     var availableDatabasesResult: List<String> = listOf("Cardio.db", "Renal.db"),
     var shouldFail: Boolean = false,
 ) : AppStartupCoordinator(
-    LocalContentRepositoryImpl(),
-    ActiveDatabaseHolder(),
-    FakeUserDataManager(),
+    FakeLocalContentRepository(),
+    FakeDatabaseLifecycleRepository(),
 ) {
     var initializedCount = 0
     var refreshCount = 0

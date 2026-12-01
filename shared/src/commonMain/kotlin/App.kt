@@ -51,9 +51,15 @@ import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBNavConfig
 import com.medqb.app.shared.navigation.PredictivePopFloatSpec
 import com.medqb.app.shared.navigation.PredictivePopIntOffsetSpec
-import com.medqb.app.shared.navigation.rememberMedQBNavEntries
 import com.medqb.app.shared.orchestration.rememberAppWorkflow
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
+import com.medqb.app.shared.ui.entry.DatabaseSelectionEntry
+import com.medqb.app.shared.ui.entry.FilterEntry
+import com.medqb.app.shared.ui.entry.HtmlViewerEntry
+import com.medqb.app.shared.ui.entry.MediaViewerEntry
+import com.medqb.app.shared.ui.entry.QuizEntry
+import com.medqb.app.shared.ui.entry.SettingsEntry
+import com.medqb.app.shared.ui.entry.rememberMedQBNavEntries
 import com.medqb.app.shared.ui.theme.AppTheme
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import com.medqb.app.shared.ui.LocalSharedTransitionScope
@@ -84,7 +90,7 @@ fun App() {
         val navigator = remember(backStack) { AppNavigator(backStack) }
         val workflow = rememberAppWorkflow(
             workflowCoordinator = graph.workflowCoordinator,
-            filterStateHolder = graph.filterStateHolder,
+            filterStateRepository = graph.filterStateRepository,
         )
 
         val snackbarHostState = remember { SnackbarHostState() }
@@ -150,11 +156,53 @@ fun App() {
         }
 
         val entryProvider = rememberMedQBNavEntries(
-            graph = graph,
-            workflow = workflow,
-            navigator = navigator,
-            onOpenMedia = navigateToMediaViewer,
-            onOpenHtml = openHtmlViewer,
+            databaseSelectionContent = {
+                DatabaseSelectionEntry(
+                    graph = graph,
+                    workflow = workflow,
+                    navigator = navigator,
+                )
+            },
+            filterContent = {
+                FilterEntry(
+                    graph = graph,
+                    workflow = workflow,
+                    navigator = navigator,
+                )
+            },
+            quizContent = { route ->
+                QuizEntry(
+                    route = route,
+                    graph = graph,
+                    navigator = navigator,
+                    onOpenMedia = navigateToMediaViewer,
+                    onOpenHtml = openHtmlViewer,
+                )
+            },
+            settingsContent = {
+                SettingsEntry(
+                    graph = graph,
+                    navigator = navigator,
+                )
+            },
+            mediaViewerContent = { key ->
+                MediaViewerEntry(
+                    key = key,
+                    graph = graph,
+                    navigator = navigator,
+                    onOpenMedia = navigateToMediaViewer,
+                    onOpenHtml = openHtmlViewer,
+                )
+            },
+            htmlViewerContent = { key ->
+                HtmlViewerEntry(
+                    key = key,
+                    graph = graph,
+                    navigator = navigator,
+                    onOpenMedia = navigateToMediaViewer,
+                    onOpenHtml = openHtmlViewer,
+                )
+            },
         )
 
         val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()

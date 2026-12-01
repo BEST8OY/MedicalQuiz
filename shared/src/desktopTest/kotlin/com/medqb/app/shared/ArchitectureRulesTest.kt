@@ -169,7 +169,7 @@ class ArchitectureRulesTest {
             "platform" to emptySet(),
             "utils" to setOf("model", "platform"),
             "orchestration" to setOf("domain", "model", "platform", "navigation"),
-            "navigation" to setOf("model", "orchestration"),
+            "navigation" to setOf("model"),
             "di" to setOf("*"),
         )
 
@@ -184,6 +184,9 @@ class ArchitectureRulesTest {
          * Phase 4 removed 8 (ui/state -> viewmodel/state, FilterPane moved out of ui,
          * QuizLaunchArgs replaces MedQBRoutes.Quiz in QuizViewModel, domain gateways/state
          * decouple ViewModels from data/orchestration, ViewModels split): 22 remain.
+         * Phase 5 removed 9 (MedQBNavEntries moved to ui/entry, DatabaseLifecycleRepository
+         * decouples orchestration from data, OrchestrationBindings owns coordinator DI):
+         * 13 remain.
          *
          * Each group names the phase that removes it. Do not add entries without a
          * phase reference; the stale-entry test will force their removal.
@@ -191,17 +194,6 @@ class ArchitectureRulesTest {
         val ALLOWLIST: Set<String> = setOf(
             // --- phase 6b: HtmlUtils moves out of utils (deferred from phase 2) ---
             "data/LocalContentRepositoryImpl.kt: data -> utils",
-
-            // --- phase 5: pure routes; entries wiring moves to ui/entry ---
-            "navigation/MedQBNavEntries.kt: navigation -> di",
-            "navigation/MedQBNavEntries.kt: navigation -> ui",
-            "orchestration/AppHistoryCoordinator.kt: orchestration -> data",
-            "orchestration/AppStartupCoordinator.kt: orchestration -> data",
-            "orchestration/AppWorkflowCoordinator.kt: orchestration -> data",
-            "orchestration/rememberAppWorkflow.kt: orchestration -> data",
-            "orchestration/AppStartupCoordinator.kt: orchestration -> di",
-            "orchestration/AppWorkflowCoordinator.kt: orchestration -> di",
-            "orchestration/MediaNavigationCoordinator.kt: orchestration -> di",
 
             // --- phase 6a: screens/entries stop reading di, orchestration, utils ---
             "ui/entry/DatabaseSelectionEntry.kt: ui -> di",

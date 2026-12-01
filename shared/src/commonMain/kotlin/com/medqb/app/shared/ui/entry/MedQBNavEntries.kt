@@ -1,4 +1,4 @@
-package com.medqb.app.shared.navigation
+package com.medqb.app.shared.ui.entry
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
@@ -13,44 +13,43 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.Scene
-import com.medqb.app.shared.di.AppGraph
-import com.medqb.app.shared.orchestration.AppWorkflowHandle
-import com.medqb.app.shared.ui.entry.DatabaseSelectionEntry
-import com.medqb.app.shared.ui.entry.FilterEntry
-import com.medqb.app.shared.ui.entry.HtmlViewerEntry
-import com.medqb.app.shared.ui.entry.MediaViewerEntry
-import com.medqb.app.shared.ui.entry.QuizEntry
-import com.medqb.app.shared.ui.entry.SettingsEntry
+import com.medqb.app.shared.navigation.MedQBRoutes
+import com.medqb.app.shared.navigation.PredictivePopFloatSpec
+import com.medqb.app.shared.navigation.PredictivePopIntOffsetSpec
+import com.medqb.app.shared.navigation.modalNavMetadata
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
 /**
- * Builds the Navigation 3 [entryProvider] mapping [MedQBRoutes] to their composable entries.
+ * Builds the Navigation 3 [entryProvider] mapping [MedQBRoutes] to their composable entry slots.
  *
  * Extracting this helper keeps the root `App` composable clean and modular.
  */
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun rememberMedQBNavEntries(
-    graph: AppGraph,
-    workflow: AppWorkflowHandle,
-    navigator: AppNavigator,
-    onOpenMedia: (files: List<String>, startIndex: Int) -> Unit,
-    onOpenHtml: (fileName: String) -> Unit,
+    databaseSelectionContent: @Composable () -> Unit,
+    filterContent: @Composable () -> Unit,
+    quizContent: @Composable (MedQBRoutes.Quiz) -> Unit,
+    settingsContent: @Composable () -> Unit,
+    mediaViewerContent: @Composable (MedQBRoutes.MediaViewer) -> Unit,
+    htmlViewerContent: @Composable (MedQBRoutes.HtmlViewer) -> Unit,
 ): (NavKey) -> NavEntry<NavKey> {
     val motionScheme = MaterialTheme.motionScheme
-    return remember(
-        graph,
-        workflow,
-        navigator,
-        onOpenMedia,
-        onOpenHtml,
-        motionScheme,
-    ) {
+    val currentDatabaseSelection by rememberUpdatedState(databaseSelectionContent)
+    val currentFilter by rememberUpdatedState(filterContent)
+    val currentQuiz by rememberUpdatedState(quizContent)
+    val currentSettings by rememberUpdatedState(settingsContent)
+    val currentMediaViewer by rememberUpdatedState(mediaViewerContent)
+    val currentHtmlViewer by rememberUpdatedState(htmlViewerContent)
+
+    return remember(motionScheme) {
         val modalEnterTransition: AnimatedContentTransitionScope<Scene<*>>.() -> ContentTransform = {
             (slideInVertically(
                 animationSpec = motionScheme.defaultSpatialSpec(),
@@ -112,56 +111,27 @@ fun rememberMedQBNavEntries(
 
         entryProvider<NavKey> {
             entry<MedQBRoutes.DatabaseSelection> {
-                DatabaseSelectionEntry(
-                    graph = graph,
-                    workflow = workflow,
-                    navigator = navigator,
-                )
+                currentDatabaseSelection()
             }
 
             entry<MedQBRoutes.Filter> {
-                FilterEntry(
-                    graph = graph,
-                    workflow = workflow,
-                    navigator = navigator,
-                )
+                currentFilter()
             }
 
             entry<MedQBRoutes.Quiz> { route ->
-                QuizEntry(
-                    route = route,
-                    graph = graph,
-                    navigator = navigator,
-                    onOpenMedia = onOpenMedia,
-                    onOpenHtml = onOpenHtml,
-                )
+                currentQuiz(route)
             }
 
             entry<MedQBRoutes.Settings>(metadata = modalMetadata) {
-                SettingsEntry(
-                    graph = graph,
-                    navigator = navigator,
-                )
+                currentSettings()
             }
 
             entry<MedQBRoutes.MediaViewer>(metadata = mediaViewerMetadata) { key ->
-                MediaViewerEntry(
-                    key = key,
-                    graph = graph,
-                    navigator = navigator,
-                    onOpenMedia = onOpenMedia,
-                    onOpenHtml = onOpenHtml,
-                )
+                currentMediaViewer(key)
             }
 
             entry<MedQBRoutes.HtmlViewer>(metadata = modalMetadata) { key ->
-                HtmlViewerEntry(
-                    key = key,
-                    graph = graph,
-                    navigator = navigator,
-                    onOpenMedia = onOpenMedia,
-                    onOpenHtml = onOpenHtml,
-                )
+                currentHtmlViewer(key)
             }
         }
     }

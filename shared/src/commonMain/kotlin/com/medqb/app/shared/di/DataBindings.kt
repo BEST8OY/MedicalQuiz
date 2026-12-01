@@ -1,6 +1,7 @@
 package com.medqb.app.shared.di
 
 import com.medqb.app.shared.data.ActiveDatabaseHolder
+import com.medqb.app.shared.data.DatabaseLifecycleRepositoryImpl
 import com.medqb.app.shared.data.FilterStateHolder
 import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.data.MarkedQuestionsRepositoryImpl
@@ -11,6 +12,7 @@ import com.medqb.app.shared.data.SettingsRepositoryImpl
 import com.medqb.app.shared.data.TextHighlightsRepositoryImpl
 import com.medqb.app.shared.data.UserDataManager
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
+import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
 import com.medqb.app.shared.domain.repository.FilterStateRepository
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
@@ -84,5 +86,15 @@ interface DataBindings {
         fun provideQuestionBankRepository(
             activeDatabaseHolder: ActiveDatabaseHolder,
         ): QuestionBankRepository = QuestionBankRepositoryImpl(activeDatabaseHolder)
+
+        @Provides
+        @SingleIn(AppScope::class)
+        fun provideDatabaseLifecycleRepository(
+            activeDatabaseHolder: ActiveDatabaseHolder,
+            userDataManager: UserDataManager,
+        ): DatabaseLifecycleRepository = DatabaseLifecycleRepositoryImpl(
+            activeDatabaseHolder = activeDatabaseHolder,
+            userDataManager = userDataManager,
+        )
     }
 }
