@@ -23,9 +23,7 @@ fun DatabaseSelectionEntry(
     val dbVM = viewModel {
         createViewModel()
     }
-    val databases by dbVM.availableDatabases.collectAsStateWithLifecycle()
-    val isLoading by dbVM.isLoading.collectAsStateWithLifecycle()
-    val errorMessage by dbVM.errorMessage.collectAsStateWithLifecycle()
+    val uiState by dbVM.uiState.collectAsStateWithLifecycle()
 
     // Defer clearing the active DB selection until DatabaseSelection is RESUMED so exiting
     // Filter/Quiz entries finish their pop animation before the database closes.
@@ -39,9 +37,9 @@ fun DatabaseSelectionEntry(
     }
 
     DatabaseSelectionScreen(
-        databases = databases,
-        isLoading = isLoading,
-        errorMessage = errorMessage,
+        databases = uiState.availableDatabases,
+        isLoading = uiState.isLoading,
+        errorMessage = uiState.errorMessage,
         onRefreshDatabases = { dbVM.refreshDatabases() },
         onDatabaseSelected = rememberDropUnlessResumed { dbName ->
             currentOnDatabaseSelected(dbName)

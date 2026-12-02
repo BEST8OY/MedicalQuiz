@@ -2,7 +2,6 @@ package com.medqb.app.shared.viewmodel.filter
 
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
 import com.medqb.app.shared.model.ActiveDatabaseInfo
 import com.medqb.app.shared.model.DifficultyTier
@@ -66,7 +65,7 @@ class FilterSelectionControllerTest {
             activeDatabaseState = activeState,
             filterStateRepository = filterRepo,
             savedStateHandle = handle,
-            applyFiltersUseCase = ApplyFiltersUseCase(bankRepo),
+            questionBankRepository = bankRepo,
             normalizeSystemSelectionUseCase = NormalizeSystemSelectionUseCase(bankRepo),
             ioDispatcher = dispatcher,
         )
@@ -100,7 +99,7 @@ class FilterSelectionControllerTest {
             activeDatabaseState = activeState,
             filterStateRepository = filterRepo,
             savedStateHandle = handle,
-            applyFiltersUseCase = ApplyFiltersUseCase(bankRepo),
+            questionBankRepository = bankRepo,
             normalizeSystemSelectionUseCase = NormalizeSystemSelectionUseCase(bankRepo),
             ioDispatcher = dispatcher,
         )

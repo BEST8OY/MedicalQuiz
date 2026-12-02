@@ -51,7 +51,7 @@ class ArchitectureRulesTest {
             for (target in targets) {
                 val targetLayer = target.substringBefore('.')
                 val allowed = targetLayer == sourceLayer || targetLayer in allowedTargets ||
-                    (sourceLayer == "data" && (target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX) || target == DATA_DOMAIN_SNACKBAR_SINK)) ||
+                    (sourceLayer == "data" && target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX)) ||
                     (isUiEntryFile && target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX))
                 if (!allowed) violations += "[${file.sourceSet}] ${file.relPath}: $sourceLayer -> $targetLayer ($target)"
             }
@@ -127,7 +127,6 @@ class ArchitectureRulesTest {
         val INTERNAL_IMPORT_REGEX = Regex("""^com\.medqb\.app\.shared\.([\w.*]+)""")
         val INLINE_INTERNAL_FQN_REGEX = Regex("""\bcom\.medqb\.app\.shared\.([\w.]+)""")
         const val DATA_DOMAIN_ALLOWED_PREFIX = "domain.repository."
-        const val DATA_DOMAIN_SNACKBAR_SINK = "domain.SnackbarSink"
         const val UI_ENTRY_PREFIX = "ui/entry/"
 
         val ALLOWED_DEPENDENCIES: Map<String, Set<String>> = mapOf(

@@ -3,12 +3,8 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.HistoryOperationsHandler
 import com.medqb.app.shared.data.QuestionBankRepositoryImpl
-import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
-import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
-import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.QuizSession
@@ -16,8 +12,10 @@ import com.medqb.app.shared.model.Resource
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.StatusScope
 import com.medqb.app.shared.model.Subject
+import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.model.System
 import com.medqb.app.shared.ui.dialogs.ItemFilterState
+import com.medqb.app.shared.viewmodel.state.FilterPane
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -60,25 +58,20 @@ class FilterHubViewModelTest {
         filterStateHolder: FilterStateHolder = FilterStateHolder(),
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
         markedQuestionsRepository: FakeMarkedQuestionsRepository = FakeMarkedQuestionsRepository(),
+        settingsRepository: FakeSettingsRepository = FakeSettingsRepository(isLoggingEnabled = true),
+        sessionRepository: com.medqb.app.shared.domain.repository.QuizSessionRepository = FakeQuizSessionRepository(),
+        localContentRepository: FakeLocalContentRepository = FakeLocalContentRepository(),
     ): FilterHubViewModel {
-        val sessionRepository = FakeQuizSessionRepository()
         val questionBankRepository = QuestionBankRepositoryImpl(holder)
-        val settingsRepository = FakeSettingsRepository(isLoggingEnabled = true)
         return FilterHubViewModel(
             activeDatabaseState = holder,
-            applyFiltersUseCase = ApplyFiltersUseCase(questionBankRepository),
+            questionBankRepository = questionBankRepository,
             normalizeSystemSelectionUseCase = NormalizeSystemSelectionUseCase(questionBankRepository),
-            observeSettingsUseCase = ObserveSettingsUseCase(settingsRepository),
-            updateSettingUseCase = UpdateSettingUseCase(settingsRepository),
+            settingsRepository = settingsRepository,
             snackbarSink = FakeSnackbarSink(),
             filterStateRepository = filterStateHolder,
             savedStateHandle = savedStateHandle,
-            historyOperationsGateway = HistoryOperationsHandler(
-                sessionRepository = sessionRepository,
-                localContentRepository = FakeLocalContentRepository(),
-                questionBankRepository = questionBankRepository,
-                ioDispatcher = StandardTestDispatcher(scheduler),
-            ),
+            localContentRepository = localContentRepository,
             sessionRepository = sessionRepository,
             markedQuestionsRepository = markedQuestionsRepository,
             ioDispatcher = StandardTestDispatcher(scheduler),
@@ -747,5 +740,73 @@ class FilterHubViewModelTest {
 
         assertEquals(1, failureCount)
         assertFalse(vm.isRestoringHistory.value)
+    }
+
+    @Test
+    fun delegatesPaneSettingsAndHistoryActionsToRepositories() = runHubTest {
+        val provider = FakeDatabaseProvider(dbName = "Cardio")
+        val holder = ActiveDatabaseHolder()
+        val settingsRepo = FakeSettingsRepository(
+            isLoggingEnabled = true,
+            submissionMode = SubmissionMode.INSTANT,
+        )
+        val deletedCalls = mutableListOf<Set<String>>()
+        val renamedCalls = mutableListOf<Pair<String, String>>()
+        val undoCalls = mutableListOf<QuizSession>()
+        val sessionRepo = object : com.medqb.app.shared.domain.repository.QuizSessionRepository by FakeQuizSessionRepository() {
+            override suspend fun deleteHistoryEntries(entryIds: Set<String>) {
+                deletedCalls += entryIds
+            }
+
+            override suspend fun renameHistoryEntry(entryId: String, newName: String) {
+                renamedCalls += entryId to newName
+            }
+
+            override suspend fun restoreDeletedHistoryEntry(entry: QuizSession) {
+                undoCalls += entry
+            }
+        }
+        val savedHandle = SavedStateHandle()
+        val vm = createViewModel(
+            provider = provider,
+            holder = holder,
+            savedStateHandle = savedHandle,
+            settingsRepository = settingsRepo,
+            sessionRepository = sessionRepo,
+        )
+        provider.installInto(holder)
+        advanceUntilIdle()
+
+        vm.setActivePane(FilterPane.History)
+        vm.setLoggingEnabled(false)
+        vm.setSubmissionMode(SubmissionMode.MANUAL)
+        advanceUntilIdle()
+
+        assertEquals(FilterPane.History, vm.state.value.activePane)
+        assertEquals(FilterPane.History.name, savedHandle.get<String>("activePane"))
+        assertFalse(vm.state.value.isLoggingEnabled)
+        assertEquals(SubmissionMode.MANUAL, vm.state.value.submissionMode)
+        assertFalse(settingsRepo.isLoggingEnabled.value)
+        assertEquals(SubmissionMode.MANUAL, settingsRepo.submissionMode.value)
+
+        val session = QuizSession(
+            id = "s1",
+            databaseName = "Cardio",
+            selectedSubjectIds = emptyList(),
+            selectedSystemIds = emptyList(),
+            statusFilter = StatusFilter.ALL,
+            currentQuestionIndex = 0,
+        )
+        var copied = ""
+        vm.deleteHistoryEntries(setOf("s1"))
+        vm.renameHistoryEntry("s1", "Renamed")
+        vm.undoHistoryEntries(listOf(session))
+        vm.copyQuestionIdsForHistoryEntries(listOf(session)) { copied = it }
+        advanceUntilIdle()
+
+        assertEquals(listOf(setOf("s1")), deletedCalls)
+        assertEquals(listOf("s1" to "Renamed"), renamedCalls)
+        assertEquals(listOf(session), undoCalls)
+        assertEquals("1\n2\n", copied)
     }
 }

@@ -1,10 +1,10 @@
 package com.medqb.app.shared.viewmodel.filter
 
 import androidx.lifecycle.SavedStateHandle
-import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
 import com.medqb.app.shared.domain.repository.FilterStateRepository
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionFilter
 import com.medqb.app.shared.model.StatusFilter
@@ -33,7 +33,7 @@ internal class FilterSelectionController(
     private val activeDatabaseState: ActiveDatabaseState,
     private val filterStateRepository: FilterStateRepository,
     private val savedStateHandle: SavedStateHandle,
-    private val applyFiltersUseCase: ApplyFiltersUseCase,
+    private val questionBankRepository: QuestionBankRepository,
     private val normalizeSystemSelectionUseCase: NormalizeSystemSelectionUseCase,
     private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -70,7 +70,7 @@ internal class FilterSelectionController(
                 state.update {
                     it.copy(
                         databaseName = active.name,
-                        isDifficultyAvailable = applyFiltersUseCase.isDifficultyAvailable(),
+                        isDifficultyAvailable = questionBankRepository.isDifficultyAvailable(),
                     )
                 }
             }

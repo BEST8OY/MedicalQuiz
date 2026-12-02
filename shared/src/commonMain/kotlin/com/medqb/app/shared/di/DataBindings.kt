@@ -1,14 +1,11 @@
 package com.medqb.app.shared.di
 
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.DatabaseCatalogGatewayImpl
 import com.medqb.app.shared.data.DatabaseLifecycleRepositoryImpl
 import com.medqb.app.shared.data.DatabaseManager
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.data.HistoryOperationsHandler
 import com.medqb.app.shared.data.LocalContentRepositoryImpl
 import com.medqb.app.shared.data.MarkedQuestionsRepositoryImpl
-import com.medqb.app.shared.data.MediaContentHandler
 import com.medqb.app.shared.data.MediaDescriptionRepositoryImpl
 import com.medqb.app.shared.data.QuestionBankRepositoryImpl
 import com.medqb.app.shared.data.QuizSessionRepositoryImpl
@@ -16,15 +13,11 @@ import com.medqb.app.shared.data.SettingsRepositoryImpl
 import com.medqb.app.shared.data.TextHighlightsRepositoryImpl
 import com.medqb.app.shared.data.UserDataManager
 import com.medqb.app.shared.data.UserDataStore
-import com.medqb.app.shared.domain.SnackbarSink
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
-import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
 import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
 import com.medqb.app.shared.domain.repository.FilterStateRepository
-import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
-import com.medqb.app.shared.domain.repository.MediaContentGateway
 import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
 import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
@@ -188,42 +181,6 @@ internal interface DataBindings {
                     ioDispatcher = ioDispatcher,
                 )
             },
-        )
-
-        @Provides
-        @SingleIn(AppScope::class)
-        fun provideDatabaseCatalogGateway(
-            localContentRepository: LocalContentRepository,
-            databaseLifecycleRepository: DatabaseLifecycleRepository,
-        ): DatabaseCatalogGateway = DatabaseCatalogGatewayImpl(
-            localContentRepository = localContentRepository,
-            databaseLifecycleRepository = databaseLifecycleRepository,
-        )
-
-        @Provides
-        @SingleIn(AppScope::class)
-        fun provideHistoryOperationsGateway(
-            sessionRepository: QuizSessionRepository,
-            localContentRepository: LocalContentRepository,
-            questionBankRepository: QuestionBankRepository,
-            @IoDispatcher ioDispatcher: CoroutineDispatcher,
-        ): HistoryOperationsGateway = HistoryOperationsHandler(
-            sessionRepository = sessionRepository,
-            localContentRepository = localContentRepository,
-            questionBankRepository = questionBankRepository,
-            ioDispatcher = ioDispatcher,
-        )
-
-        @Provides
-        @SingleIn(AppScope::class)
-        fun provideMediaContentGateway(
-            localContentRepository: LocalContentRepository,
-            snackbarSink: SnackbarSink,
-            applicationScope: CoroutineScope,
-        ): MediaContentGateway = MediaContentHandler(
-            localContentRepository = localContentRepository,
-            snackbarSink = snackbarSink,
-            applicationScope = applicationScope,
         )
 
         @Provides

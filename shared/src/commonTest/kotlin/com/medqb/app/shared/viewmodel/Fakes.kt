@@ -7,12 +7,9 @@ import com.medqb.app.shared.data.database.DatabaseProvider
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.domain.SnackbarSink
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
-import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
 import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
-import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
-import com.medqb.app.shared.domain.repository.MediaContentGateway
 import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
 import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
@@ -621,12 +618,17 @@ class FakeLocalContentRepository(
     var saveResult: LocalContentRepository.SaveMediaResult =
         LocalContentRepository.SaveMediaResult.Success("/saved/file"),
     var saveError: Throwable? = null,
+    var listDatabasesError: Throwable? = null,
+    var listDatabasesGate: CompletableDeferred<Unit>? = null,
+    var htmlDocuments: Map<String, LocalContentRepository.HtmlDocumentResult> = emptyMap(),
     var pathPrefix: String = "/media/",
 ) : LocalContentRepository {
     var listDatabasesCount = 0
 
     override suspend fun listDatabases(): List<String> {
         listDatabasesCount++
+        listDatabasesGate?.await()
+        listDatabasesError?.let { throw it }
         return databases
     }
 
@@ -636,7 +638,7 @@ class FakeLocalContentRepository(
     override fun mediaFilePath(fileName: String): String = "$pathPrefix$fileName"
 
     override suspend fun loadHtmlDocument(fileName: String): LocalContentRepository.HtmlDocumentResult =
-        LocalContentRepository.HtmlDocumentResult(fileExists = false, sanitizedHtml = null)
+        htmlDocuments[fileName] ?: LocalContentRepository.HtmlDocumentResult(fileExists = false, sanitizedHtml = null)
 
     override suspend fun mediaFileExists(fileName: String): Boolean = fileName in existingMediaFiles
 
@@ -651,6 +653,7 @@ class FakeLocalContentRepository(
 
 class FakeDatabaseLifecycleRepository : DatabaseLifecycleRepository {
     var initializeCount = 0
+    var initializeError: Throwable? = null
     val openedDatabases = mutableListOf<String>()
     var openCount = 0
     var lastOpenedDb: String? = null
@@ -660,6 +663,7 @@ class FakeDatabaseLifecycleRepository : DatabaseLifecycleRepository {
 
     override suspend fun initializeUserData() {
         initializeCount++
+        initializeError?.let { throw it }
     }
 
     override suspend fun openDatabase(dbName: String) {
@@ -683,6 +687,8 @@ internal class FakeQuestionBankRepository(
     val delegate: FakeDatabaseProvider = FakeDatabaseProvider(activeDbName ?: "bank"),
 ) : QuestionBankRepository {
     var difficultyAvailableOverride: Boolean? = null
+    var failGetSubjects = false
+    var failGetSystems = false
     var failGetQuestionIds = false
     var failGetQuestionDetails = false
     var failClearLog = false
@@ -701,11 +707,15 @@ internal class FakeQuestionBankRepository(
         return difficultyAvailableOverride ?: delegate.isDifficultyAvailable()
     }
 
-    override suspend fun getSubjects(): List<Subject> =
-        if (activeDbName == null) emptyList() else delegate.getSubjects()
+    override suspend fun getSubjects(): List<Subject> {
+        if (failGetSubjects) throw RuntimeException("subjects boom")
+        return if (activeDbName == null) emptyList() else delegate.getSubjects()
+    }
 
-    override suspend fun getSystems(subjectIds: List<Long>?): List<System> =
-        if (activeDbName == null) emptyList() else delegate.getSystems(subjectIds)
+    override suspend fun getSystems(subjectIds: List<Long>?): List<System> {
+        if (failGetSystems) throw RuntimeException("systems boom")
+        return if (activeDbName == null) emptyList() else delegate.getSystems(subjectIds)
+    }
 
     override suspend fun countQuestionIds(filter: QuestionFilter): Int {
         if (activeDbName == null) return 0
@@ -796,78 +806,5 @@ class FakeActiveDatabaseState(
     override val activeDatabaseInfo = MutableStateFlow(initialActive)
     override val openFailure = MutableStateFlow(initialFailure)
 }
-
-class FakeDatabaseCatalogGateway(
-    var availableDatabasesResult: List<String> = listOf("Cardio.db", "Renal.db"),
-    var shouldFail: Boolean = false,
-) : DatabaseCatalogGateway {
-    var initializedCount = 0
-    var refreshCount = 0
-
-    override suspend fun initializeApp(): List<String> {
-        initializedCount++
-        if (shouldFail) throw RuntimeException("Failed to scan databases")
-        return availableDatabasesResult
-    }
-
-    override suspend fun refreshDatabases(): List<String> {
-        refreshCount++
-        if (shouldFail) throw RuntimeException("Failed to refresh")
-        return availableDatabasesResult
-    }
-}
-
-class FakeHistoryOperationsGateway(
-    var restoreResult: String? = null,
-    var questionIdsResult: String = "",
-    var restoreGate: CompletableDeferred<Unit>? = null,
-    var throwOnRestore: Boolean = false,
-    var throwOnCopy: Boolean = false,
-) : HistoryOperationsGateway {
-    val deletedSets = mutableListOf<Set<String>>()
-    val renamedCalls = mutableListOf<Pair<String, String>>()
-    val restoredEntries = mutableListOf<QuizSession>()
-    val copiedRequests = mutableListOf<List<QuizSession>>()
-
-    override suspend fun deleteHistoryEntries(entryIds: Set<String>) {
-        deletedSets += entryIds
-    }
-
-    override suspend fun renameHistoryEntry(entryId: String, newName: String) {
-        renamedCalls += entryId to newName
-    }
-
-    override suspend fun restoreHistoryEntry(entry: QuizSession): String? {
-        restoredEntries += entry
-        restoreGate?.await()
-        if (throwOnRestore) throw RuntimeException("restore boom")
-        return restoreResult
-    }
-
-    override suspend fun getQuestionIdsForHistoryEntries(entries: List<QuizSession>): String {
-        copiedRequests += entries
-        if (throwOnCopy) throw RuntimeException("copy boom")
-        return questionIdsResult
-    }
-}
-
-class FakeMediaContentGateway(
-    var pathPrefix: String = "/media/",
-    var existingFiles: Set<String> = emptySet(),
-    var overlayPaths: Map<String, String?> = emptyMap(),
-) : MediaContentGateway {
-    val savedFiles = mutableListOf<String>()
-
-    override fun resolveMediaFilePath(fileName: String): String = "$pathPrefix$fileName"
-
-    override suspend fun mediaFileExists(fileName: String): Boolean = fileName in existingFiles
-
-    override suspend fun resolveOverlayPaths(files: List<String>): Map<String, String?> = overlayPaths
-
-    override fun saveMediaFileAsync(fileName: String) {
-        savedFiles += fileName
-    }
-}
-
 
 

@@ -1,7 +1,5 @@
 package com.medqb.app.shared.viewmodel
 
-import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
-import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
 import com.medqb.app.shared.model.SubmissionMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,8 +10,7 @@ import kotlin.test.assertTrue
 class SettingsViewModelTest {
 
     private fun createViewModel(fakeRepo: FakeSettingsRepository) = SettingsViewModel(
-        observeSettingsUseCase = ObserveSettingsUseCase(fakeRepo),
-        updateSettingUseCase = UpdateSettingUseCase(fakeRepo),
+        settingsRepository = fakeRepo,
     )
 
     @Test
