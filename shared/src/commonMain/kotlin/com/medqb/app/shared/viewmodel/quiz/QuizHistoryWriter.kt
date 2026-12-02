@@ -1,8 +1,8 @@
 package com.medqb.app.shared.viewmodel.quiz
 
 import androidx.lifecycle.SavedStateHandle
-import com.medqb.app.shared.domain.quiz.RecordHistoryUseCase
 import com.medqb.app.shared.domain.repository.FilterStateRepository
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.model.AppSettings
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionFilter
@@ -17,7 +17,7 @@ internal class QuizHistoryWriter(
     private val launchArgs: QuizLaunchArgs,
     private val savedStateHandle: SavedStateHandle,
     private val filterStateRepository: FilterStateRepository,
-    private val recordHistoryUseCase: RecordHistoryUseCase,
+    private val sessionRepository: QuizSessionRepository,
 ) {
     internal companion object {
         const val KEY_DATABASE_NAME = "databaseName"
@@ -182,7 +182,11 @@ internal class QuizHistoryWriter(
     }
 
     fun ensureSessionId(activeDbName: String): String {
-        val resolved = recordHistoryUseCase.ensureSessionId(sessionId, activeDbName)
+        val resolved = when {
+            sessionId.isNotBlank() -> sessionId
+            activeDbName.isBlank() -> ""
+            else -> sessionRepository.generateSessionId(activeDbName)
+        }
         if (resolved != sessionId) {
             sessionIdState.value = resolved
         }
@@ -190,15 +194,21 @@ internal class QuizHistoryWriter(
     }
 
     fun enqueueHistoryWrite(snapshot: QuizUiState, questionId: Long?) {
-        recordHistoryUseCase.enqueueUpdate(
-            sessionId = sessionId,
+        if (sessionId.isBlank() || snapshot.databaseName.isBlank()) return
+        sessionRepository.enqueueHistoryUpdate(
             databaseName = snapshot.databaseName,
-            filter = sessionFilter,
+            selectedSubjectIds = sessionFilter.selectedSubjectIds,
+            excludedSubjectIds = sessionFilter.excludedSubjectIds,
+            selectedSystemIds = sessionFilter.selectedSystemIds,
+            excludedSystemIds = sessionFilter.excludedSystemIds,
+            statusFilter = sessionFilter.statusFilter,
             currentQuestionIndex = snapshot.currentQuestionIndex,
             currentQuestionId = questionId,
             isLoggingEnabled = snapshot.isLoggingEnabled,
             submissionMode = snapshot.submissionMode,
+            currentSessionId = sessionId,
             entryName = snapshot.entryName,
+            selectedDifficultyTiers = sessionFilter.selectedDifficultyTiers,
         )
     }
 

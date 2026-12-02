@@ -38,6 +38,7 @@ class DesktopAppGraphTest {
         assertSame(graph.mediaViewerRouteResolver, graph.mediaViewerRouteResolver)
         assertSame(graph.mediaDescriptionRepository, graph.mediaDescriptionRepository)
         assertSame(graph.questionBankRepository, graph.questionBankRepository)
+        assertSame(graph.textHighlightsRepository, graph.textHighlightsRepository)
         assertSame(graph.applicationScope, graph.applicationScope)
         assertSame(graph.ioDispatcher, graph.ioDispatcher)
         assertSame(graph.settingsRepository, graph.settingsRepository)

@@ -4,19 +4,17 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.medqb.app.shared.domain.SnackbarSink
-import com.medqb.app.shared.domain.highlight.AddHighlightUseCase
-import com.medqb.app.shared.domain.highlight.ChangeHighlightColorUseCase
-import com.medqb.app.shared.domain.highlight.RemoveHighlightUseCase
 import com.medqb.app.shared.domain.marks.ToggleMarkUseCase
 import com.medqb.app.shared.domain.question.LoadFilteredQuestionsUseCase
 import com.medqb.app.shared.domain.question.LoadQuestionUseCase
-import com.medqb.app.shared.domain.quiz.ClearQuestionLogUseCase
-import com.medqb.app.shared.domain.quiz.RecordHistoryUseCase
-import com.medqb.app.shared.domain.quiz.RestoreQuizSessionUseCase
 import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
 import com.medqb.app.shared.domain.repository.FilterStateRepository
-import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
+import com.medqb.app.shared.model.AppSettings
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.model.SnackbarMessage
@@ -29,17 +27,14 @@ import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
 import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
@@ -51,17 +46,14 @@ class QuizViewModel(
     loadQuestionUseCase: LoadQuestionUseCase,
     loadFilteredQuestionsUseCase: LoadFilteredQuestionsUseCase,
     submitAnswerUseCase: SubmitAnswerUseCase,
-    clearQuestionLogUseCase: ClearQuestionLogUseCase,
-    restoreQuizSessionUseCase: RestoreQuizSessionUseCase,
-    recordHistoryUseCase: RecordHistoryUseCase,
     toggleMarkUseCase: ToggleMarkUseCase,
-    addHighlightUseCase: AddHighlightUseCase,
-    removeHighlightUseCase: RemoveHighlightUseCase,
-    changeHighlightColorUseCase: ChangeHighlightColorUseCase,
-    private val observeSettingsUseCase: ObserveSettingsUseCase,
+    questionBankRepository: QuestionBankRepository,
+    sessionRepository: QuizSessionRepository,
+    textHighlightsRepository: TextHighlightsRepository,
+    private val settingsRepository: SettingsRepository,
     private val snackbarSink: SnackbarSink,
     filterStateRepository: FilterStateRepository,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ioDispatcher: CoroutineDispatcher,
     timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
 
@@ -69,25 +61,25 @@ class QuizViewModel(
         launchArgs = launchArgs,
         savedStateHandle = savedStateHandle,
         filterStateRepository = filterStateRepository,
-        recordHistoryUseCase = recordHistoryUseCase,
+        sessionRepository = sessionRepository,
     )
 
     private val _state = MutableStateFlow(
-        historyWriter.restoreInitialState(observeSettingsUseCase.currentSnapshot()),
+        historyWriter.restoreInitialState(
+            AppSettings(
+                showMetadata = settingsRepository.showMetadata.value,
+                fontScalePreference = settingsRepository.fontScalePreference.value,
+                isLoggingEnabled = settingsRepository.isLoggingEnabled.value,
+                submissionMode = settingsRepository.submissionMode.value,
+            ),
+        ),
     )
     val state: StateFlow<QuizUiState> = _state.asStateFlow()
-
-    val toolbarTitle: StateFlow<String> = state
-        .map { it.toolbarTitle }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, _state.value.toolbarTitle)
 
     private val highlightsController = QuizHighlightsController(
         scope = viewModelScope,
         state = _state,
-        addHighlightUseCase = addHighlightUseCase,
-        removeHighlightUseCase = removeHighlightUseCase,
-        changeHighlightColorUseCase = changeHighlightColorUseCase,
+        textHighlightsRepository = textHighlightsRepository,
         ioDispatcher = ioDispatcher,
     )
 
@@ -107,8 +99,8 @@ class QuizViewModel(
         historyWriter = historyWriter,
         loadQuestionUseCase = loadQuestionUseCase,
         loadFilteredQuestionsUseCase = loadFilteredQuestionsUseCase,
-        restoreQuizSessionUseCase = restoreQuizSessionUseCase,
-        observeSettingsUseCase = observeSettingsUseCase,
+        sessionRepository = sessionRepository,
+        settingsRepository = settingsRepository,
         ioDispatcher = ioDispatcher,
         timeSource = timeSource,
         emitSnackbar = ::emitSnackbar,
@@ -119,7 +111,7 @@ class QuizViewModel(
         state = _state,
         activeDatabaseState = activeDatabaseState,
         submitAnswerUseCase = submitAnswerUseCase,
-        clearQuestionLogUseCase = clearQuestionLogUseCase,
+        questionBankRepository = questionBankRepository,
         ioDispatcher = ioDispatcher,
         sessionIdProvider = { historyWriter.sessionId },
         elapsedSecondsProvider = sessionController::currentElapsedSeconds,
@@ -184,7 +176,14 @@ class QuizViewModel(
     fun toggleMark() = marksController.toggleMark()
 
     private fun observeSettings() {
-        observeSettingsUseCase.observeAll()
+        combine(
+            settingsRepository.showMetadata,
+            settingsRepository.fontScalePreference,
+            settingsRepository.isLoggingEnabled,
+            settingsRepository.submissionMode,
+            ::AppSettings,
+        )
+            .distinctUntilChanged()
             .onEach { settings ->
                 var sessionSettingsChanged = false
                 val updated = _state.updateAndGet { current ->

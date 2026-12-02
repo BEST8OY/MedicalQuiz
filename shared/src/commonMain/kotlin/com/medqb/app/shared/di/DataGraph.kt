@@ -8,6 +8,7 @@ import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
 import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.domain.repository.SettingsRepository
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
 import com.medqb.app.shared.domain.repository.UserDataLifecycle
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,7 @@ interface DataGraph {
     val markedQuestionsRepository: MarkedQuestionsRepository
     val mediaDescriptionRepository: MediaDescriptionRepository
     val questionBankRepository: QuestionBankRepository
+    val textHighlightsRepository: TextHighlightsRepository
     val applicationScope: CoroutineScope
     @get:IoDispatcher
     val ioDispatcher: CoroutineDispatcher

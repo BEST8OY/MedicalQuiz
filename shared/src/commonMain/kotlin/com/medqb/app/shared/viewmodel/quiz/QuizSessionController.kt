@@ -2,12 +2,14 @@ package com.medqb.app.shared.viewmodel.quiz
 
 import com.medqb.app.shared.domain.question.LoadFilteredQuestionsUseCase
 import com.medqb.app.shared.domain.question.LoadQuestionUseCase
-import com.medqb.app.shared.domain.quiz.RestoreQuizSessionUseCase
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
 import com.medqb.app.shared.domain.repository.FilterStateRepository
-import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
+import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.model.ActiveDatabaseInfo
+import com.medqb.app.shared.model.AppSettings
 import com.medqb.app.shared.model.DatabaseOpenFailure
+import com.medqb.app.shared.model.QuestionFilter
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.viewmodel.state.QuizUiState
@@ -37,8 +39,8 @@ internal class QuizSessionController(
     private val historyWriter: QuizHistoryWriter,
     private val loadQuestionUseCase: LoadQuestionUseCase,
     private val loadFilteredQuestionsUseCase: LoadFilteredQuestionsUseCase,
-    private val restoreQuizSessionUseCase: RestoreQuizSessionUseCase,
-    private val observeSettingsUseCase: ObserveSettingsUseCase,
+    private val sessionRepository: QuizSessionRepository,
+    private val settingsRepository: SettingsRepository,
     private val ioDispatcher: CoroutineDispatcher,
     private val timeSource: TimeSource,
     private val emitSnackbar: (String) -> Unit,
@@ -117,7 +119,7 @@ internal class QuizSessionController(
         historyWriter.expectedDatabaseName = null
         historyWriter.saveDatabaseName(canonicalDbName)
 
-        val settingsSnapshot = observeSettingsUseCase.currentSnapshot()
+        val settingsSnapshot = currentSettingsSnapshot()
         if (isDifferentDatabase) {
             historyWriter.resetForDifferentDatabase(settingsSnapshot)
         }
@@ -155,13 +157,21 @@ internal class QuizSessionController(
             try {
                 if (!startFromBeginning && historyWriter.sessionId.isNotBlank() && !historyWriter.isFilterInitialized) {
                     val restoredSession = withContext(ioDispatcher) {
-                        restoreQuizSessionUseCase(historyWriter.sessionId)
+                        sessionRepository.restoreHistoryEntry(historyWriter.sessionId)
                     }
                     if (activeDatabaseState.activeDatabaseInfo.value != active) {
                         return@launch
                     }
                     if (restoredSession != null) {
-                        historyWriter.saveFilter(restoredSession.filter)
+                        val restoredFilter = QuestionFilter.create(
+                            selectedSubjectIds = restoredSession.selectedSubjectIds.toSet(),
+                            excludedSubjectIds = restoredSession.excludedSubjectIds.toSet(),
+                            selectedSystemIds = restoredSession.selectedSystemIds.toSet(),
+                            excludedSystemIds = restoredSession.excludedSystemIds.toSet(),
+                            statusFilter = restoredSession.statusFilter,
+                            selectedDifficultyTiers = restoredSession.selectedDifficultyTiers,
+                        )
+                        historyWriter.saveFilter(restoredFilter)
                         if (historyWriter.currentQuestionId == null && restoredSession.currentQuestionId != null) {
                             historyWriter.saveCurrentQuestionId(restoredSession.currentQuestionId)
                         }
@@ -345,4 +355,11 @@ internal class QuizSessionController(
             loadFilteredQuestionIds(active = active, startFromBeginning = false)
         }
     }
+
+    private fun currentSettingsSnapshot(): AppSettings = AppSettings(
+        showMetadata = settingsRepository.showMetadata.value,
+        fontScalePreference = settingsRepository.fontScalePreference.value,
+        isLoggingEnabled = settingsRepository.isLoggingEnabled.value,
+        submissionMode = settingsRepository.submissionMode.value,
+    )
 }

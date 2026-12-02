@@ -53,16 +53,14 @@ interface FeatureGraph : DataGraph, DomainGraph {
             loadQuestionUseCase = loadQuestionUseCase,
             loadFilteredQuestionsUseCase = loadFilteredQuestionsUseCase,
             submitAnswerUseCase = submitAnswerUseCase,
-            clearQuestionLogUseCase = clearQuestionLogUseCase,
-            restoreQuizSessionUseCase = restoreQuizSessionUseCase,
-            recordHistoryUseCase = recordHistoryUseCase,
             toggleMarkUseCase = toggleMarkUseCase,
-            addHighlightUseCase = addHighlightUseCase,
-            removeHighlightUseCase = removeHighlightUseCase,
-            changeHighlightColorUseCase = changeHighlightColorUseCase,
-            observeSettingsUseCase = observeSettingsUseCase,
+            questionBankRepository = questionBankRepository,
+            sessionRepository = sessionRepository,
+            textHighlightsRepository = textHighlightsRepository,
+            settingsRepository = settingsRepository,
             snackbarSink = snackbarDispatcher,
             filterStateRepository = filterStateRepository,
+            ioDispatcher = ioDispatcher,
         )
     }
 

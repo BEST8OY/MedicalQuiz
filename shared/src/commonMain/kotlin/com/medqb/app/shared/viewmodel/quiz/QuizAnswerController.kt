@@ -1,12 +1,14 @@
 package com.medqb.app.shared.viewmodel.quiz
 
-import com.medqb.app.shared.domain.quiz.ClearQuestionLogResult
-import com.medqb.app.shared.domain.quiz.ClearQuestionLogUseCase
 import com.medqb.app.shared.domain.quiz.SubmitAnswerResult
 import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
+import com.medqb.app.shared.model.ActiveDatabaseInfo
 import com.medqb.app.shared.model.canonicalizeDbName
+import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.viewmodel.state.QuizUiState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +25,7 @@ internal class QuizAnswerController(
     private val state: MutableStateFlow<QuizUiState>,
     private val activeDatabaseState: ActiveDatabaseState,
     private val submitAnswerUseCase: SubmitAnswerUseCase,
-    private val clearQuestionLogUseCase: ClearQuestionLogUseCase,
+    private val questionBankRepository: QuestionBankRepository,
     private val ioDispatcher: CoroutineDispatcher,
     private val sessionIdProvider: () -> String,
     private val elapsedSecondsProvider: () -> Long,
@@ -125,14 +127,29 @@ internal class QuizAnswerController(
         }
         val dbName = canonicalizeDbName(active.name)
         scope.launch {
-            val result = withContext(ioDispatcher) {
-                clearQuestionLogUseCase(dbName, questionId)
+            var failed = false
+            var failureMessage: String? = null
+            val cleared = try {
+                withContext(ioDispatcher) {
+                    questionBankRepository.clearLogForQuestion(
+                        dbName = dbName,
+                        questionId = questionId,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e("QuizAnswerController", "Failed to clear log for question $questionId", e)
+                failed = true
+                failureMessage = e.message
+                false
             }
             if (activeDatabaseState.activeDatabaseInfo.value != active) {
                 return@launch
             }
-            when (result) {
-                ClearQuestionLogResult.Cleared -> {
+            when {
+                failed -> emitSnackbar("Failed to clear log: $failureMessage")
+                cleared -> {
                     state.update { current ->
                         if (current.currentQuestion?.id == questionId) {
                             current.copy(currentPerformance = null)
@@ -142,18 +159,13 @@ internal class QuizAnswerController(
                     }
                     emitSnackbar("Log cleared for current question")
                 }
-                ClearQuestionLogResult.DatabaseUnavailable -> {
-                    emitSnackbar("Database not available")
-                }
-                is ClearQuestionLogResult.Failed -> {
-                    emitSnackbar("Failed to clear log: ${result.message}")
-                }
+                else -> emitSnackbar("Database not available")
             }
         }
     }
 
     private fun revertSubmittedFlagIfStillCurrent(
-        active: com.medqb.app.shared.model.ActiveDatabaseInfo,
+        active: ActiveDatabaseInfo,
         questionId: Long,
     ) {
         if (activeDatabaseState.activeDatabaseInfo.value == active) {

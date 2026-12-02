@@ -1,11 +1,10 @@
 package com.medqb.app.shared.viewmodel.quiz
 
-import com.medqb.app.shared.domain.highlight.AddHighlightUseCase
-import com.medqb.app.shared.domain.highlight.ChangeHighlightColorUseCase
-import com.medqb.app.shared.domain.highlight.RemoveHighlightUseCase
 import com.medqb.app.shared.domain.highlight.SectionedHighlights
+import com.medqb.app.shared.domain.repository.TextHighlightsRepository
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlinx.coroutines.CancellationException
@@ -26,12 +25,11 @@ import kotlinx.coroutines.withContext
 internal class QuizHighlightsController(
     private val scope: CoroutineScope,
     private val state: MutableStateFlow<QuizUiState>,
-    private val addHighlightUseCase: AddHighlightUseCase,
-    private val removeHighlightUseCase: RemoveHighlightUseCase,
-    private val changeHighlightColorUseCase: ChangeHighlightColorUseCase,
+    private val textHighlightsRepository: TextHighlightsRepository,
     private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val mutationMutex = Mutex()
+
     fun addHighlight(
         section: HighlightSection,
         blockKey: String,
@@ -41,7 +39,7 @@ internal class QuizHighlightsController(
         color: HighlightColor = HighlightColor.YELLOW,
     ) {
         mutateHighlights { dbName, questionId ->
-            addHighlightUseCase(
+            textHighlightsRepository.addHighlight(
                 dbName = dbName,
                 questionId = questionId,
                 section = section,
@@ -56,18 +54,27 @@ internal class QuizHighlightsController(
 
     fun removeHighlight(highlightId: Long) {
         mutateHighlights { dbName, questionId ->
-            removeHighlightUseCase(dbName, questionId, highlightId)
+            textHighlightsRepository.removeHighlight(
+                dbName = dbName,
+                questionId = questionId,
+                highlightId = highlightId,
+            )
         }
     }
 
     fun changeHighlightColor(highlightId: Long, color: HighlightColor) {
         mutateHighlights { dbName, questionId ->
-            changeHighlightColorUseCase(dbName, questionId, highlightId, color)
+            textHighlightsRepository.updateHighlightColor(
+                dbName = dbName,
+                questionId = questionId,
+                highlightId = highlightId,
+                color = color,
+            )
         }
     }
 
     private fun mutateHighlights(
-        block: suspend (dbName: String, questionId: Long) -> SectionedHighlights,
+        block: suspend (dbName: String, questionId: Long) -> List<TextHighlight>,
     ) {
         val snapshot = state.value
         val dbName = snapshot.databaseName
@@ -76,9 +83,11 @@ internal class QuizHighlightsController(
         scope.launch {
             try {
                 mutationMutex.withLock {
-                    val updated = withContext(ioDispatcher) {
-                        block(dbName, questionId)
-                    }
+                    val updated = SectionedHighlights.from(
+                        withContext(ioDispatcher) {
+                            block(dbName, questionId)
+                        },
+                    )
                     publishHighlights(dbName, questionId, updated)
                 }
             } catch (e: CancellationException) {

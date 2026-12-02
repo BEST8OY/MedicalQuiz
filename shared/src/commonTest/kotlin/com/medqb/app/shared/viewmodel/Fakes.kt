@@ -86,6 +86,7 @@ class FakeTextHighlightsRepository : TextHighlightsRepository {
 
     /** When set, [addHighlight] blocks until released — simulates slow disk I/O. */
     var addGate: CompletableDeferred<Unit>? = null
+    var failWrites: Boolean = false
 
     fun seedHighlights(dbName: String, questionId: Long, highlights: List<TextHighlight>) {
         store.getOrPut(dbName to questionId) { mutableListOf() }.addAll(highlights)
@@ -111,6 +112,7 @@ class FakeTextHighlightsRepository : TextHighlightsRepository {
         color: HighlightColor,
     ): List<TextHighlight> {
         addGate?.await()
+        if (failWrites) throw RuntimeException("Simulated highlight write failure")
         val highlight = TextHighlight(
             id = nextId++,
             dbName = dbName,
@@ -132,6 +134,7 @@ class FakeTextHighlightsRepository : TextHighlightsRepository {
         questionId: Long,
         highlightId: Long,
     ): List<TextHighlight> {
+        if (failWrites) throw RuntimeException("Simulated highlight write failure")
         store.getOrPut(dbName to questionId) { mutableListOf() }
             .removeAll { it.id == highlightId }
         return highlightsFor(dbName, questionId)
@@ -143,6 +146,7 @@ class FakeTextHighlightsRepository : TextHighlightsRepository {
         highlightId: Long,
         color: HighlightColor,
     ): List<TextHighlight> {
+        if (failWrites) throw RuntimeException("Simulated highlight write failure")
         store.getOrPut(dbName to questionId) { mutableListOf() }.replaceAll {
             if (it.id == highlightId) it.copy(color = color) else it
         }
