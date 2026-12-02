@@ -7,7 +7,7 @@ plugins {
     alias(libs.plugins.metro)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room3)
-    id("jacoco")
+    alias(libs.plugins.kover)
 }
 
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -113,6 +113,7 @@ kotlin {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.turbine)
             }
         }
 
@@ -143,18 +144,21 @@ compose.dependencyCompatibility {
 }
 
 
-tasks.register<JacocoReport>("jacocoDesktopTestReport") {
-    dependsOn(tasks.named("desktopTest"))
-    executionData(tasks.named<Test>("desktopTest").get())
-    classDirectories.setFrom(
-        fileTree(layout.buildDirectory.dir("classes/kotlin/desktop/main")) {
-            exclude("**/*_Factory.*", "**/*_MembersInjector.*", "**/di/**", "**/schemas/**")
-        }
-    )
-    sourceDirectories.setFrom(files("src/commonMain/kotlin", "src/desktopMain/kotlin"))
+kover {
     reports {
-        xml.required.set(true)
-        html.required.set(true)
+        filters {
+            excludes {
+                classes(
+                    "com.medqb.app.shared.di.*",
+                    "com.medqb.app.shared.generated.*",
+                    "*_Impl*",
+                    "*_Factory*",
+                    "*_MembersInjector*",
+                    "*\$Companion*",
+                    "*ComposableSingletons*",
+                )
+            }
+        }
     }
 }
 

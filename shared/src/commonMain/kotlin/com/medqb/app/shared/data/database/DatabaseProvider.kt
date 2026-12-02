@@ -15,7 +15,7 @@ import com.medqb.app.shared.model.System
  * Implementations own their database name — callers never pass one, so the
  * connection and its identity can never disagree (e.g. across a db switch).
  */
-interface DatabaseProvider {
+internal interface DatabaseProvider {
     suspend fun closeDatabase()
 
     suspend fun getQuestionIds(

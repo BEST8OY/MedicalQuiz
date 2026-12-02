@@ -17,7 +17,7 @@ import com.medqb.app.shared.model.System
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.Logger
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -26,10 +26,11 @@ internal interface ManagedDatabaseProvider : DatabaseProvider {
     suspend fun init()
 }
 
-class DatabaseManager(
+internal class DatabaseManager(
     private val dbPath: String,
     dbName: String,
-    private val userDataManager: UserDataManager,
+    private val userDataStore: UserDataStore,
+    private val ioDispatcher: CoroutineDispatcher,
 ) : ManagedDatabaseProvider {
     val dbName: String = canonicalizeDbName(dbName)
     private val driver = BundledSQLiteDriver()
@@ -44,20 +45,21 @@ class DatabaseManager(
 
     init {
         val connProvider = { getConnection() }
-        subjectDao = SubjectDao(connProvider, mutex)
+        subjectDao = SubjectDao(connProvider, mutex, ioDispatcher)
         questionDao = QuestionDao(
-            connProvider,
-            mutex,
+            getConnection = connProvider,
+            mutex = mutex,
             isStringColumn = { col ->
                 if (col.contains("subId", ignoreCase = true)) isStringSubId else isStringSysId
             },
-            getLogDao = { userDataManager.logDao() },
-            getMarkedQuestionDao = { userDataManager.markedQuestionDao() },
+            getLogDao = { userDataStore.logDao() },
+            getMarkedQuestionDao = { userDataStore.markedQuestionDao() },
+            ioDispatcher = ioDispatcher,
         )
-        logDao = LogDao(userDataManager)
+        logDao = LogDao(userDataStore)
     }
 
-    override suspend fun init() = withContext(Dispatchers.IO) {
+    override suspend fun init() = withContext(ioDispatcher) {
         mutex.withLock {
             try {
                 connection?.close()
@@ -119,7 +121,7 @@ class DatabaseManager(
         return connection ?: throw IllegalStateException("Database not initialized")
     }
 
-    override suspend fun closeDatabase() = withContext(Dispatchers.IO) {
+    override suspend fun closeDatabase() = withContext(ioDispatcher) {
         mutex.withLock {
             connection?.close()
             connection = null
@@ -206,8 +208,8 @@ class DatabaseManager(
 
     override suspend fun clearLogForQuestion(qid: Long) = logDao.clearLogForQuestion(dbName, qid)
 
-    override suspend fun getQuestionPerformance(qid: Long): QuestionPerformance? = withContext(Dispatchers.IO) {
-        val result = userDataManager.logDao().getQuestionPerformance(dbName, qid) ?: return@withContext null
+    override suspend fun getQuestionPerformance(qid: Long): QuestionPerformance? = withContext(ioDispatcher) {
+        val result = userDataStore.logDao().getQuestionPerformance(dbName, qid) ?: return@withContext null
         QuestionPerformance(
             qid = qid,
             lastCorrect = result.lastCorrect == 1L,

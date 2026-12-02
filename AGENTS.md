@@ -21,8 +21,8 @@ Kotlin Multiplatform (Android + Desktop) medical quiz app using Compose Multipla
 # Desktop tests & compilation check (primary verification command, fast ~4s)
 ./gradlew :shared:desktopTest --stacktrace
 
-# Generate code coverage report via Jacoco (XML + HTML)
-./gradlew :shared:jacocoDesktopTestReport --stacktrace
+# Generate code coverage report via Kover (XML + HTML + log)
+./gradlew :shared:koverXmlReportDesktop :shared:koverHtmlReportDesktop :shared:koverLogDesktop --stacktrace
 
 # Quick desktop compilation check without running tests
 ./gradlew :shared:compileKotlinDesktop --stacktrace
@@ -48,7 +48,7 @@ See [`docs/testing.md`](docs/testing.md) for the complete testing strategy, test
 
 ## Architecture
 
-- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/` (enforced as a strict 9-layer DAG plus Compose/Metro/Room purity rules across `commonMain`, `androidMain`, and `desktopMain` by [`ArchitectureRulesTest`](shared/src/desktopTest/kotlin/com/medqb/app/shared/ArchitectureRulesTest.kt))
+- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/` (enforced as a strict 9-layer DAG with inline-FQN checks plus Compose/Resources, Metro DI, and Room/SQLite boundary rules across `commonMain`, `androidMain`, and `desktopMain` by pure-Kotlin [`ArchitectureRulesTest`](shared/src/desktopTest/kotlin/com/medqb/app/shared/ArchitectureRulesTest.kt))
   - `ui/` — Compose screens, entries (`ui/entry`), components, dialogs, rich text subsystem, theme (`-> viewmodel, model, navigation, platform`)
   - `viewmodel/` — ViewModels, state types (`viewmodel/state`), and feature controllers (`viewmodel/quiz`, `viewmodel/filter`) (`-> domain, model, platform`; zero Compose/Metro)
   - `domain/` — use cases, `SnackbarDispatcher`/`SnackbarSink`, and repository/gateway interfaces (`-> model, platform`; zero Compose/Metro)

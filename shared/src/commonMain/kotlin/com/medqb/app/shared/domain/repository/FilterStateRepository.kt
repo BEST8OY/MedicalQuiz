@@ -7,12 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface FilterStateRepository {
     val filter: StateFlow<QuestionFilter>
-    val selectedSubjectIds: StateFlow<Set<Long>>
-    val excludedSubjectIds: StateFlow<Set<Long>>
-    val selectedSystemIds: StateFlow<Set<Long>>
-    val excludedSystemIds: StateFlow<Set<Long>>
-    val statusFilter: StateFlow<StatusFilter>
-    val selectedDifficultyTiers: StateFlow<Set<DifficultyTier>>
 
     fun updateSubjectIds(ids: Set<Long>)
     fun updateExcludedSubjectIds(ids: Set<Long>)

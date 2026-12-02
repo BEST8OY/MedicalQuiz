@@ -4,17 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
 import com.medqb.app.shared.data.QuestionBankRepositoryImpl
-import com.medqb.app.shared.domain.highlight.AddHighlightUseCase
-import com.medqb.app.shared.domain.highlight.ChangeHighlightColorUseCase
-import com.medqb.app.shared.domain.highlight.RemoveHighlightUseCase
 import com.medqb.app.shared.domain.marks.ToggleMarkUseCase
 import com.medqb.app.shared.domain.question.LoadFilteredQuestionsUseCase
 import com.medqb.app.shared.domain.question.LoadQuestionUseCase
-import com.medqb.app.shared.domain.quiz.ClearQuestionLogUseCase
-import com.medqb.app.shared.domain.quiz.RecordHistoryUseCase
-import com.medqb.app.shared.domain.quiz.RestoreQuizSessionUseCase
 import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
-import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
 import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.HighlightColor
@@ -93,14 +86,11 @@ class QuizViewModelTest {
                 markedQuestionsRepository = markedQuestionsRepository,
             ),
             submitAnswerUseCase = SubmitAnswerUseCase(questionBankRepository),
-            clearQuestionLogUseCase = ClearQuestionLogUseCase(questionBankRepository),
-            restoreQuizSessionUseCase = RestoreQuizSessionUseCase(sessionRepository),
-            recordHistoryUseCase = RecordHistoryUseCase(sessionRepository),
             toggleMarkUseCase = ToggleMarkUseCase(markedQuestionsRepository),
-            addHighlightUseCase = AddHighlightUseCase(textHighlightsRepository),
-            removeHighlightUseCase = RemoveHighlightUseCase(textHighlightsRepository),
-            changeHighlightColorUseCase = ChangeHighlightColorUseCase(textHighlightsRepository),
-            observeSettingsUseCase = ObserveSettingsUseCase(settingsRepository),
+            questionBankRepository = questionBankRepository,
+            sessionRepository = sessionRepository,
+            textHighlightsRepository = textHighlightsRepository,
+            settingsRepository = settingsRepository,
             snackbarSink = snackbarSink,
             filterStateRepository = filterStateHolder,
             ioDispatcher = StandardTestDispatcher(scheduler),
@@ -463,15 +453,23 @@ class QuizViewModelTest {
             filterStateHolder = FilterStateHolder(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
         )
-        // Immediately upon construction without advanceUntilIdle, toolbarTitle.value must be synchronous
-        assertEquals("My Custom Quiz", viewModel.toolbarTitle.value)
+        // Immediately upon construction without advanceUntilIdle, state.value.toolbarTitle must be synchronous
         assertEquals("My Custom Quiz", viewModel.state.value.toolbarTitle)
 
         provider.installInto(holder)
         advanceUntilIdle()
 
         assertEquals("My Custom Quiz", viewModel.state.value.toolbarTitle)
-        assertEquals("My Custom Quiz", viewModel.toolbarTitle.value)
+
+        // Blank entryName falls back to canonical databaseName
+        val fallbackHolder = ActiveDatabaseHolder()
+        val fallbackVm = buildQuizViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("entryName" to "  ")),
+            activeDatabaseHolder = fallbackHolder,
+        )
+        provider.installInto(fallbackHolder)
+        advanceUntilIdle()
+        assertEquals("Cardiology", fallbackVm.state.value.toolbarTitle)
     }
 
     @Test

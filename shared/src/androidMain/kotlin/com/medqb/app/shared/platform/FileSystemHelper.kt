@@ -8,9 +8,17 @@ actual object FileSystemHelper {
     }
 
     actual fun getMediaFile(fileName: String): String? {
-        val mediaFile = File(StorageProvider.getMediaDirectory(), fileName)
-        if (mediaFile.exists()) return mediaFile.absolutePath
-        return null
+        return resolveSafeFile(StorageProvider.getMediaDirectory(), fileName)
+    }
+
+    actual fun resolveSafeFile(parentDir: String, relativePath: String): String? {
+        if (parentDir.isBlank() || relativePath.isBlank()) return null
+        val candidate = File(parentDir, relativePath)
+        return if (isSafePath(parentDir, candidate.path) && candidate.isFile) {
+            candidate.absolutePath
+        } else {
+            null
+        }
     }
 
     actual fun readText(path: String): String? {
@@ -59,19 +67,24 @@ actual object FileSystemHelper {
     }
 
     actual fun listDatabases(): List<String> {
-        val databasesDir = java.io.File(StorageProvider.getDatabaseDirectory())
-        if (!databasesDir.exists()) return emptyList()
-        return databasesDir.listFiles { file -> file.extension == "db" }
+        return listDatabasesIn(StorageProvider.getDatabaseDirectory())
+    }
+
+    actual fun listDatabasesIn(directory: String): List<String> {
+        val dir = File(directory)
+        if (!dir.exists()) return emptyList()
+        return dir.listFiles { file -> file.isFile && file.extension.equals("db", ignoreCase = true) }
             ?.map { it.name }
             ?.sorted()
             ?: emptyList()
     }
 
     actual fun isSafePath(parentDir: String, childPath: String): Boolean {
+        if (parentDir.isBlank() || childPath.isBlank()) return false
         return try {
             val parentCanonical = File(parentDir).canonicalPath
             val childCanonical = File(childPath).canonicalPath
-            childCanonical.startsWith(parentCanonical)
+            isPathWithinDirectory(parentCanonical, childCanonical, File.separatorChar)
         } catch (e: Exception) {
             false
         }

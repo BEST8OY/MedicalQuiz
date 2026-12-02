@@ -39,7 +39,7 @@ class FilterHubAdaptiveUiTest {
     fun compactWidthShowsFloatingToolbarAndOnlyActivePane() = runComposeUiTest {
         setContent {
             ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 800.dp)) {
-                FilterHubContent(
+                FilterHubScreen(
                     state = sampleState(activePane = FilterPane.Filters),
                     onStartQuiz = {},
                     onHistorySelected = {},
@@ -70,7 +70,7 @@ class FilterHubAdaptiveUiTest {
     fun expandedWidthShowsBothPanesSimultaneouslyAndHidesToolbar() = runComposeUiTest {
         setContent {
             ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
-                FilterHubContent(
+                FilterHubScreen(
                     state = sampleState(activePane = FilterPane.Filters),
                     onStartQuiz = {},
                     onHistorySelected = {},
@@ -101,7 +101,7 @@ class FilterHubAdaptiveUiTest {
     fun phoneLandscapeShowsBothPanesSimultaneouslyAndHidesToolbar() = runComposeUiTest {
         setContent {
             ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(900.dp, 410.dp)) {
-                FilterHubContent(
+                FilterHubScreen(
                     state = sampleState(activePane = FilterPane.Filters),
                     onStartQuiz = {},
                     onHistorySelected = {},

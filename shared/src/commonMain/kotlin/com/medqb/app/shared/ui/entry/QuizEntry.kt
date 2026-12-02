@@ -1,12 +1,14 @@
 package com.medqb.app.shared.ui.entry
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -41,15 +43,29 @@ fun QuizEntry(
         )
     }
 
+    val state by quizVM.state.collectAsStateWithLifecycle()
+
     QuizRoot(
-        viewModel = quizVM,
+        state = state,
         mediaHandler = mediaHandler,
+        onAnswerSelected = quizVM::onAnswerSelected,
+        onSubmitAnswer = { quizVM.submitAnswer() },
+        onPrevious = quizVM::loadPrevious,
+        onNext = quizVM::loadNext,
+        onJumpToQuestion = { quizVM.loadQuestion(it) },
+        onToggleMark = quizVM::toggleMark,
+        onResetLogClick = quizVM::clearCurrentQuestionLog,
+        onHighlightAdd = quizVM::addHighlight,
+        onHighlightRemove = quizVM::removeHighlight,
+        onHighlightColorChange = quizVM::changeHighlightColor,
+        onShowSnackbar = { quizVM.emitSnackbar(it) },
+        onRetry = quizVM::retry,
         onNavigateBack = dropUnlessResumed {
             navigator.navigateBack()
         },
         onOpenSettingsScreen = dropUnlessResumed {
             navigator.navigateTo(MedQBRoutes.Settings)
-        }
+        },
     )
 }
 

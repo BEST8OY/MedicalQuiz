@@ -14,8 +14,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.platform.VlcDiscovery
+import com.medqb.app.shared.ui.LocalIoDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
 import uk.co.caprica.vlcj.player.component.CallbackMediaPlayerComponent
@@ -35,11 +39,14 @@ actual fun VideoPlayer(
     var mediaPlayerComponent: CallbackMediaPlayerComponent? by remember { mutableStateOf(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var vlcDiscovered by remember { mutableStateOf(false) }
+    val ioContext = LocalIoDispatcher.current
+    val uiScope = rememberCoroutineScope()
 
     // Initialize VLC using cached discovery
-    LaunchedEffect(Unit) {
-        vlcDiscovered = VlcDiscovery.isAvailable()
-        if (!vlcDiscovered) {
+    LaunchedEffect(ioContext) {
+        val available = withContext(ioContext) { VlcDiscovery.isAvailable() }
+        vlcDiscovered = available
+        if (!available) {
             errorMessage = "VLC not found. Please install VLC media player."
             Logger.w("VideoPlayer", "VLC discovery failed: ${VlcDiscovery.getLastError()}")
         }
@@ -69,6 +76,8 @@ actual fun VideoPlayer(
                 try {
                     component.mediaPlayer().controls().stop()
                     component.release()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Logger.e("VideoPlayer", "Error cleaning up video player: ${e.message}", e)
                 }
@@ -84,9 +93,15 @@ actual fun VideoPlayer(
             VlcErrorState(
                 message = errorMessage!!,
                 onRetry = {
-                    if (VlcDiscovery.retry()) {
-                        errorMessage = null
-                        vlcDiscovered = true
+                    uiScope.launch {
+                        val available = withContext(ioContext) { VlcDiscovery.retry() }
+                        if (available) {
+                            errorMessage = null
+                            vlcDiscovered = true
+                        } else {
+                            errorMessage = "VLC not found. Please install VLC media player."
+                            Logger.w("VideoPlayer", "VLC retry failed: ${VlcDiscovery.getLastError()}")
+                        }
                     }
                 },
             )
@@ -96,23 +111,32 @@ actual fun VideoPlayer(
                 factory = {
                     val component = CallbackMediaPlayerComponent()
                     mediaPlayerComponent = component
-                    
+
                     component.mediaPlayer().events().addMediaPlayerEventListener(object : MediaPlayerEventAdapter() {
                         override fun playing(mediaPlayer: MediaPlayer) {
-                            isPlaying = true
-                            duration = mediaPlayer.status().length()
+                            val mediaLength = mediaPlayer.status().length().coerceAtLeast(0L)
+                            uiScope.launch {
+                                isPlaying = true
+                                duration = mediaLength
+                            }
                         }
 
                         override fun paused(mediaPlayer: MediaPlayer) {
-                            isPlaying = false
+                            uiScope.launch {
+                                isPlaying = false
+                            }
                         }
 
                         override fun stopped(mediaPlayer: MediaPlayer) {
-                            isPlaying = false
+                            uiScope.launch {
+                                isPlaying = false
+                            }
                         }
 
                         override fun finished(mediaPlayer: MediaPlayer) {
-                            isPlaying = false
+                            uiScope.launch {
+                                isPlaying = false
+                            }
                         }
                     })
                     

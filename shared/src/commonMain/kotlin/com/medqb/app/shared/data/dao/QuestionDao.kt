@@ -1,6 +1,7 @@
 package com.medqb.app.shared.data.dao
 
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
 import com.medqb.app.shared.data.local.dao.RoomLogDao
 import com.medqb.app.shared.data.local.dao.RoomMarkedQuestionDao
 import com.medqb.app.shared.model.Answer
@@ -10,17 +11,18 @@ import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.StatusScope
 import kotlin.concurrent.Volatile
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-class QuestionDao(
+internal class QuestionDao(
     private val getConnection: () -> SQLiteConnection,
     private val mutex: Mutex,
     private val isStringColumn: (column: String) -> Boolean,
     private val getLogDao: suspend () -> RoomLogDao,
     private val getMarkedQuestionDao: (suspend () -> RoomMarkedQuestionDao)? = null,
+    private val ioDispatcher: CoroutineDispatcher,
 ) {
     @Volatile
     private var difficultyIndex: DifficultyIndex = DifficultyIndex.EMPTY
@@ -28,7 +30,7 @@ class QuestionDao(
     private var cachedSubjectNames: Map<Long, String>? = null
     private var cachedSystemNames: Map<Long, String>? = null
 
-    suspend fun initDifficultyIndex() = withContext(Dispatchers.IO) {
+    suspend fun initDifficultyIndex() = withContext(ioDispatcher) {
         mutex.withLock {
             initDifficultyIndexUnderLock()
         }
@@ -111,7 +113,7 @@ class QuestionDao(
         excludedSystemIds: List<Long>? = null,
         statusFilter: StatusFilter = StatusFilter.ALL,
         difficultyFilters: Set<DifficultyTier> = emptySet(),
-    ): List<Long> = withContext(Dispatchers.IO) {
+    ): List<Long> = withContext(ioDispatcher) {
         val statusMatcher = resolveStatusMatcher(dbName, statusFilter)
         mutex.withLock {
             val args = mutableListOf<Any>()
@@ -159,11 +161,11 @@ class QuestionDao(
         }
     }
 
-    suspend fun getQuestionById(id: Long): Question? = withContext(Dispatchers.IO) {
+    suspend fun getQuestionById(id: Long): Question? = withContext(ioDispatcher) {
         mutex.withLock { getQuestionByIdInternal(id) }
     }
 
-    suspend fun getAnswersForQuestion(questionId: Long): List<Answer> = withContext(Dispatchers.IO) {
+    suspend fun getAnswersForQuestion(questionId: Long): List<Answer> = withContext(ioDispatcher) {
         mutex.withLock { getAnswersForQuestionInternal(questionId) }
     }
 
@@ -172,7 +174,7 @@ class QuestionDao(
      */
     suspend fun getQuestionWithDetails(
         questionId: Long,
-    ): Pair<Question?, List<Answer>> = withContext(Dispatchers.IO) {
+    ): Pair<Question?, List<Answer>> = withContext(ioDispatcher) {
         mutex.withLock {
             val question = getQuestionByIdInternal(questionId)
             val answers = if (question != null) getAnswersForQuestionInternal(questionId) else emptyList()
@@ -399,7 +401,7 @@ class QuestionDao(
         }
     }
 
-    private fun bindArgs(stmt: androidx.sqlite.SQLiteStatement, args: List<Any>) {
+    private fun bindArgs(stmt: SQLiteStatement, args: List<Any>) {
         args.forEachIndexed { index, arg ->
             val bindIndex = index + 1
             when (arg) {

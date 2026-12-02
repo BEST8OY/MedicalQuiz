@@ -2,17 +2,14 @@ package com.medqb.app.shared.viewmodel
 
 import androidx.room3.withWriteTransaction
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.UserDataManager
+import com.medqb.app.shared.data.UserDataStore
 import com.medqb.app.shared.data.database.DatabaseProvider
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.domain.SnackbarSink
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
-import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
 import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
-import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
-import com.medqb.app.shared.domain.repository.MediaContentGateway
 import com.medqb.app.shared.domain.repository.MediaDescriptionRepository
 import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
@@ -37,13 +34,12 @@ import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.model.System
 import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.model.canonicalizeDbName
-import com.medqb.app.shared.orchestration.AppStartupCoordinator
-import com.medqb.app.shared.orchestration.DatabaseSelectionDecision
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -90,6 +86,7 @@ class FakeTextHighlightsRepository : TextHighlightsRepository {
 
     /** When set, [addHighlight] blocks until released — simulates slow disk I/O. */
     var addGate: CompletableDeferred<Unit>? = null
+    var failWrites: Boolean = false
 
     fun seedHighlights(dbName: String, questionId: Long, highlights: List<TextHighlight>) {
         store.getOrPut(dbName to questionId) { mutableListOf() }.addAll(highlights)
@@ -115,6 +112,7 @@ class FakeTextHighlightsRepository : TextHighlightsRepository {
         color: HighlightColor,
     ): List<TextHighlight> {
         addGate?.await()
+        if (failWrites) throw RuntimeException("Simulated highlight write failure")
         val highlight = TextHighlight(
             id = nextId++,
             dbName = dbName,
@@ -136,6 +134,7 @@ class FakeTextHighlightsRepository : TextHighlightsRepository {
         questionId: Long,
         highlightId: Long,
     ): List<TextHighlight> {
+        if (failWrites) throw RuntimeException("Simulated highlight write failure")
         store.getOrPut(dbName to questionId) { mutableListOf() }
             .removeAll { it.id == highlightId }
         return highlightsFor(dbName, questionId)
@@ -147,6 +146,7 @@ class FakeTextHighlightsRepository : TextHighlightsRepository {
         highlightId: Long,
         color: HighlightColor,
     ): List<TextHighlight> {
+        if (failWrites) throw RuntimeException("Simulated highlight write failure")
         store.getOrPut(dbName to questionId) { mutableListOf() }.replaceAll {
             if (it.id == highlightId) it.copy(color = color) else it
         }
@@ -405,7 +405,7 @@ class FakeSnackbarSink : SnackbarSink {
  * In-memory [DatabaseProvider]. Question ids are always [1, 2]; q1's correct
  * answer id is 101 (wrong: 102), q2 carries seeded performance stats.
  */
-class FakeDatabaseProvider(
+internal class FakeDatabaseProvider(
     private val dbName: String = "bank",
     private val q2Performance: QuestionPerformance? = null,
 ) : DatabaseProvider {
@@ -572,11 +572,24 @@ class FakeDatabaseProvider(
     }
 }
 
-open class FakeUserDataManager(
+internal open class FakeUserDataManager(
     private var db: UserDatabase? = null,
-) : UserDataManager() {
+) : UserDataStore {
+    private var currentEpoch = 0L
+    private val _dbState = MutableStateFlow<UserDataStore.DbState>(UserDataStore.DbState.Open(0L))
+    override val dbState: StateFlow<UserDataStore.DbState> = _dbState.asStateFlow()
+
+    private fun nextOpenEpoch(): Long = ++currentEpoch
+
+    protected fun setDbState(state: UserDataStore.DbState) {
+        _dbState.value = state
+    }
+
+    override fun isReinitializingOrClosed(): Boolean =
+        _dbState.value is UserDataStore.DbState.Closed
+
     override suspend fun init() {
-        if (db != null) setDbState(DbState.Open(nextOpenEpoch()))
+        if (db != null) setDbState(UserDataStore.DbState.Open(nextOpenEpoch()))
     }
     override suspend fun reinitialize() {
         close()
@@ -587,7 +600,7 @@ open class FakeUserDataManager(
     }
     fun swapDatabase(newDb: UserDatabase?) {
         db = newDb
-        setDbState(if (newDb != null) DbState.Open(nextOpenEpoch()) else DbState.Closed)
+        setDbState(if (newDb != null) UserDataStore.DbState.Open(nextOpenEpoch()) else UserDataStore.DbState.Closed)
     }
     override suspend fun logDao() = db?.logDao() ?: throw IllegalStateException("No test DB")
     override suspend fun sessionHistoryDao() = db?.sessionHistoryDao() ?: throw IllegalStateException("No test DB")
@@ -598,7 +611,7 @@ open class FakeUserDataManager(
     override suspend fun close() {
         db?.close()
         db = null
-        setDbState(DbState.Closed)
+        setDbState(UserDataStore.DbState.Closed)
     }
 }
 
@@ -608,12 +621,18 @@ class FakeLocalContentRepository(
     var overlayPaths: Map<String, String?> = emptyMap(),
     var saveResult: LocalContentRepository.SaveMediaResult =
         LocalContentRepository.SaveMediaResult.Success("/saved/file"),
+    var saveError: Throwable? = null,
+    var listDatabasesError: Throwable? = null,
+    var listDatabasesGate: CompletableDeferred<Unit>? = null,
+    var htmlDocuments: Map<String, LocalContentRepository.HtmlDocumentResult> = emptyMap(),
     var pathPrefix: String = "/media/",
 ) : LocalContentRepository {
     var listDatabasesCount = 0
 
     override suspend fun listDatabases(): List<String> {
         listDatabasesCount++
+        listDatabasesGate?.await()
+        listDatabasesError?.let { throw it }
         return databases
     }
 
@@ -623,28 +642,37 @@ class FakeLocalContentRepository(
     override fun mediaFilePath(fileName: String): String = "$pathPrefix$fileName"
 
     override suspend fun loadHtmlDocument(fileName: String): LocalContentRepository.HtmlDocumentResult =
-        LocalContentRepository.HtmlDocumentResult(fileExists = false, sanitizedHtml = null)
+        htmlDocuments[fileName] ?: LocalContentRepository.HtmlDocumentResult(fileExists = false, sanitizedHtml = null)
 
     override suspend fun mediaFileExists(fileName: String): Boolean = fileName in existingMediaFiles
 
     override suspend fun resolveOverlayPaths(mediaFiles: List<String>): Map<String, String?> =
         mediaFiles.associateWith { overlayPaths[it] }
 
-    override suspend fun saveMediaFile(fileName: String): LocalContentRepository.SaveMediaResult = saveResult
+    override suspend fun saveMediaFile(fileName: String): LocalContentRepository.SaveMediaResult {
+        saveError?.let { throw it }
+        return saveResult
+    }
 }
 
 class FakeDatabaseLifecycleRepository : DatabaseLifecycleRepository {
     var initializeCount = 0
+    var initializeError: Throwable? = null
     val openedDatabases = mutableListOf<String>()
+    var openCount = 0
+    var lastOpenedDb: String? = null
     var closeCount = 0
     val reportedFailures = mutableListOf<Pair<String, Throwable>>()
     var openError: Throwable? = null
 
     override suspend fun initializeUserData() {
         initializeCount++
+        initializeError?.let { throw it }
     }
 
     override suspend fun openDatabase(dbName: String) {
+        openCount++
+        lastOpenedDb = dbName
         openError?.let { throw it }
         openedDatabases += dbName
     }
@@ -658,49 +686,13 @@ class FakeDatabaseLifecycleRepository : DatabaseLifecycleRepository {
     }
 }
 
-class FakeAppStartupCoordinator(
-    var availableDatabasesResult: List<String> = listOf("Cardio.db", "Renal.db"),
-    var shouldFail: Boolean = false,
-) : AppStartupCoordinator(
-    FakeLocalContentRepository(),
-    FakeDatabaseLifecycleRepository(),
-) {
-    var initializedCount = 0
-    var refreshCount = 0
-    var handleSelectionCount = 0
-    var closeCount = 0
-    var lastSelectedDb: String? = null
-
-    override suspend fun initializeApp(): List<String> {
-        initializedCount++
-        if (shouldFail) throw RuntimeException("Failed to scan databases")
-        return availableDatabasesResult
-    }
-
-    override suspend fun refreshDatabases(): List<String> {
-        refreshCount++
-        if (shouldFail) throw RuntimeException("Failed to refresh")
-        return availableDatabasesResult
-    }
-
-    override suspend fun closeActiveDatabase() {
-        closeCount++
-    }
-
-    override suspend fun handleDatabaseSelection(
-        selectedDatabase: String?,
-    ): DatabaseSelectionDecision? {
-        handleSelectionCount++
-        lastSelectedDb = selectedDatabase
-        return selectedDatabase?.let { DatabaseSelectionDecision(it) }
-    }
-}
-
-class FakeQuestionBankRepository(
+internal class FakeQuestionBankRepository(
     var activeDbName: String? = "bank",
     val delegate: FakeDatabaseProvider = FakeDatabaseProvider(activeDbName ?: "bank"),
 ) : QuestionBankRepository {
     var difficultyAvailableOverride: Boolean? = null
+    var failGetSubjects = false
+    var failGetSystems = false
     var failGetQuestionIds = false
     var failGetQuestionDetails = false
     var failClearLog = false
@@ -719,11 +711,15 @@ class FakeQuestionBankRepository(
         return difficultyAvailableOverride ?: delegate.isDifficultyAvailable()
     }
 
-    override suspend fun getSubjects(): List<Subject> =
-        if (activeDbName == null) emptyList() else delegate.getSubjects()
+    override suspend fun getSubjects(): List<Subject> {
+        if (failGetSubjects) throw RuntimeException("subjects boom")
+        return if (activeDbName == null) emptyList() else delegate.getSubjects()
+    }
 
-    override suspend fun getSystems(subjectIds: List<Long>?): List<System> =
-        if (activeDbName == null) emptyList() else delegate.getSystems(subjectIds)
+    override suspend fun getSystems(subjectIds: List<Long>?): List<System> {
+        if (failGetSystems) throw RuntimeException("systems boom")
+        return if (activeDbName == null) emptyList() else delegate.getSystems(subjectIds)
+    }
 
     override suspend fun countQuestionIds(filter: QuestionFilter): Int {
         if (activeDbName == null) return 0
@@ -814,78 +810,5 @@ class FakeActiveDatabaseState(
     override val activeDatabaseInfo = MutableStateFlow(initialActive)
     override val openFailure = MutableStateFlow(initialFailure)
 }
-
-class FakeDatabaseCatalogGateway(
-    var availableDatabasesResult: List<String> = listOf("Cardio.db", "Renal.db"),
-    var shouldFail: Boolean = false,
-) : DatabaseCatalogGateway {
-    var initializedCount = 0
-    var refreshCount = 0
-
-    override suspend fun initializeApp(): List<String> {
-        initializedCount++
-        if (shouldFail) throw RuntimeException("Failed to scan databases")
-        return availableDatabasesResult
-    }
-
-    override suspend fun refreshDatabases(): List<String> {
-        refreshCount++
-        if (shouldFail) throw RuntimeException("Failed to refresh")
-        return availableDatabasesResult
-    }
-}
-
-class FakeHistoryOperationsGateway(
-    var restoreResult: String? = null,
-    var questionIdsResult: String = "",
-    var restoreGate: CompletableDeferred<Unit>? = null,
-    var throwOnRestore: Boolean = false,
-    var throwOnCopy: Boolean = false,
-) : HistoryOperationsGateway {
-    val deletedSets = mutableListOf<Set<String>>()
-    val renamedCalls = mutableListOf<Pair<String, String>>()
-    val restoredEntries = mutableListOf<QuizSession>()
-    val copiedRequests = mutableListOf<List<QuizSession>>()
-
-    override suspend fun deleteHistoryEntries(entryIds: Set<String>) {
-        deletedSets += entryIds
-    }
-
-    override suspend fun renameHistoryEntry(entryId: String, newName: String) {
-        renamedCalls += entryId to newName
-    }
-
-    override suspend fun restoreHistoryEntry(entry: QuizSession): String? {
-        restoredEntries += entry
-        restoreGate?.await()
-        if (throwOnRestore) throw RuntimeException("restore boom")
-        return restoreResult
-    }
-
-    override suspend fun getQuestionIdsForHistoryEntries(entries: List<QuizSession>): String {
-        copiedRequests += entries
-        if (throwOnCopy) throw RuntimeException("copy boom")
-        return questionIdsResult
-    }
-}
-
-class FakeMediaContentGateway(
-    var pathPrefix: String = "/media/",
-    var existingFiles: Set<String> = emptySet(),
-    var overlayPaths: Map<String, String?> = emptyMap(),
-) : MediaContentGateway {
-    val savedFiles = mutableListOf<String>()
-
-    override fun resolveMediaFilePath(fileName: String): String = "$pathPrefix$fileName"
-
-    override suspend fun mediaFileExists(fileName: String): Boolean = fileName in existingFiles
-
-    override suspend fun resolveOverlayPaths(files: List<String>): Map<String, String?> = overlayPaths
-
-    override fun saveMediaFileAsync(fileName: String) {
-        savedFiles += fileName
-    }
-}
-
 
 

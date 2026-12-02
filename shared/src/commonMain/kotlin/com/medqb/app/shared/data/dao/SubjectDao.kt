@@ -3,16 +3,17 @@ package com.medqb.app.shared.data.dao
 import androidx.sqlite.SQLiteConnection
 import com.medqb.app.shared.model.Subject
 import com.medqb.app.shared.model.System
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-class SubjectDao(
+internal class SubjectDao(
     private val getConnection: () -> SQLiteConnection,
     private val mutex: Mutex,
+    private val ioDispatcher: CoroutineDispatcher,
 ) {
-    suspend fun getSubjects(): List<Subject> = withContext(Dispatchers.IO) {
+    suspend fun getSubjects(): List<Subject> = withContext(ioDispatcher) {
         mutex.withLock {
             val sql = "SELECT id, name, count FROM Subjects ORDER BY name"
             val subjects = mutableListOf<Subject>()
@@ -29,7 +30,7 @@ class SubjectDao(
         }
     }
 
-    suspend fun getSystems(subjectIds: List<Long>?): List<System> = withContext(Dispatchers.IO) {
+    suspend fun getSystems(subjectIds: List<Long>?): List<System> = withContext(ioDispatcher) {
         mutex.withLock {
             val systems = mutableListOf<System>()
 

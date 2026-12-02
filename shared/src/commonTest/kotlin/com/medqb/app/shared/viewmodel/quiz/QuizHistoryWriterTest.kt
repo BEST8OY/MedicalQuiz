@@ -2,7 +2,6 @@ package com.medqb.app.shared.viewmodel.quiz
 
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.domain.quiz.RecordHistoryUseCase
 import com.medqb.app.shared.model.AppSettings
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionFilter
@@ -43,7 +42,7 @@ class QuizHistoryWriterTest {
             ),
             savedStateHandle = handle,
             filterStateRepository = filterRepo,
-            recordHistoryUseCase = RecordHistoryUseCase(sessionRepo),
+            sessionRepository = sessionRepo,
         )
 
         val initialState = writer.restoreInitialState(
@@ -82,7 +81,7 @@ class QuizHistoryWriterTest {
             ),
             savedStateHandle = handle,
             filterStateRepository = filterRepo,
-            recordHistoryUseCase = RecordHistoryUseCase(FakeQuizSessionRepository()),
+            sessionRepository = FakeQuizSessionRepository(),
         )
 
         filterRepo.updateSubjectIds(setOf(20L))
@@ -106,19 +105,33 @@ class QuizHistoryWriterTest {
     }
 
     @Test
-    fun ensureSessionIdAndEnqueueHistoryWriteDelegateToUseCase() {
+    fun ensureSessionIdAndEnqueueHistoryWriteDelegateToRepositoryAndRespectBlankGuards() {
         val handle = SavedStateHandle()
         val sessionRepo = FakeQuizSessionRepository().apply { nextSessionId = "generated-1" }
         val writer = QuizHistoryWriter(
             launchArgs = QuizLaunchArgs(databaseName = "bank"),
             savedStateHandle = handle,
             filterStateRepository = FilterStateHolder(),
-            recordHistoryUseCase = RecordHistoryUseCase(sessionRepo),
+            sessionRepository = sessionRepo,
         )
 
+        // Blank activeDbName does not generate a session ID
+        assertEquals("", writer.ensureSessionId("  "))
+        assertEquals("", writer.sessionId)
+
+        // Enqueue with blank sessionId is a no-op
+        writer.enqueueHistoryWrite(QuizUiState(databaseName = "bank"), questionId = 42L)
+        assertTrue(sessionRepo.appended.isEmpty())
+
+        // Non-blank db generates and caches sessionId; subsequent calls reuse it
         val resolved = writer.ensureSessionId("bank")
         assertEquals("generated-1", resolved)
         assertEquals("generated-1", writer.sessionId)
+        assertEquals("generated-1", writer.ensureSessionId("other"))
+
+        // Enqueue with blank databaseName is a no-op
+        writer.enqueueHistoryWrite(QuizUiState(databaseName = "  "), questionId = 42L)
+        assertTrue(sessionRepo.appended.isEmpty())
 
         val snapshot = QuizUiState(
             databaseName = "bank",

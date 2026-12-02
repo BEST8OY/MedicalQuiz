@@ -19,6 +19,7 @@ plugins {
     alias(libs.plugins.metro) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room3) apply false
+    alias(libs.plugins.kover) apply false
 }
 
 tasks.register("clean", Delete::class.java) {

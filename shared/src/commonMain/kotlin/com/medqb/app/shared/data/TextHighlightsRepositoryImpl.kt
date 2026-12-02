@@ -24,8 +24,8 @@ import kotlinx.coroutines.sync.withLock
  * inside the same critical section as the write, the last result a caller receives is
  * always the freshest one.
  */
-class TextHighlightsRepositoryImpl(
-    private val userDataManager: UserDataManager,
+internal class TextHighlightsRepositoryImpl(
+    private val userDataManager: UserDataStore,
 ) : TextHighlightsRepository {
 
     private val mutationMutex = Mutex()

@@ -1,5 +1,6 @@
 package com.medqb.app.shared.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -8,6 +9,7 @@ import kotlinx.serialization.Serializable
  * highlighted ranges per question across question text and explanation.
  */
 @Serializable
+@SerialName("com.medqb.app.shared.model.TextHighlight")
 data class TextHighlight(
     val id: Long = 0,
     val dbName: String,
@@ -39,8 +41,11 @@ data class TextHighlight(
  * Sections of a question that can be highlighted.
  */
 @Serializable
+@SerialName("com.medqb.app.shared.model.HighlightSection")
 enum class HighlightSection {
+    @SerialName("QUESTION")
     QUESTION,    // Main question text
+    @SerialName("EXPLANATION")
     EXPLANATION; // Explanation/rationale text
 
     companion object {
@@ -54,11 +59,17 @@ enum class HighlightSection {
  * Predefined highlight colors for text highlighting.
  */
 @Serializable
+@SerialName("com.medqb.app.shared.model.HighlightColor")
 enum class HighlightColor(val hex: String, val displayName: String) {
+    @SerialName("YELLOW")
     YELLOW("#FFEB3B", "Yellow"),
+    @SerialName("GREEN")
     GREEN("#4CAF50", "Green"),
+    @SerialName("BLUE")
     BLUE("#2196F3", "Blue"),
+    @SerialName("PINK")
     PINK("#E91E63", "Pink"),
+    @SerialName("ORANGE")
     ORANGE("#FF9800", "Orange");
 
     companion object {

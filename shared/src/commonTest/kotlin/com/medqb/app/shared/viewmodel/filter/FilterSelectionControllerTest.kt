@@ -2,7 +2,6 @@ package com.medqb.app.shared.viewmodel.filter
 
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
 import com.medqb.app.shared.model.ActiveDatabaseInfo
 import com.medqb.app.shared.model.DifficultyTier
@@ -66,7 +65,7 @@ class FilterSelectionControllerTest {
             activeDatabaseState = activeState,
             filterStateRepository = filterRepo,
             savedStateHandle = handle,
-            applyFiltersUseCase = ApplyFiltersUseCase(bankRepo),
+            questionBankRepository = bankRepo,
             normalizeSystemSelectionUseCase = NormalizeSystemSelectionUseCase(bankRepo),
             ioDispatcher = dispatcher,
         )
@@ -76,8 +75,8 @@ class FilterSelectionControllerTest {
         assertEquals("bank-saved", state.value.databaseName)
         assertEquals(true, state.value.isDifficultyAvailable)
         assertEquals(FilterPane.History, state.value.activePane)
-        assertEquals(setOf(5L), filterRepo.selectedSubjectIds.value)
-        assertEquals(setOf(DifficultyTier.EASY), filterRepo.selectedDifficultyTiers.value)
+        assertEquals(setOf(5L), filterRepo.filter.value.selectedSubjectIds)
+        assertEquals(setOf(DifficultyTier.EASY), filterRepo.filter.value.selectedDifficultyTiers)
         controllerScope.cancel()
     }
 
@@ -100,7 +99,7 @@ class FilterSelectionControllerTest {
             activeDatabaseState = activeState,
             filterStateRepository = filterRepo,
             savedStateHandle = handle,
-            applyFiltersUseCase = ApplyFiltersUseCase(bankRepo),
+            questionBankRepository = bankRepo,
             normalizeSystemSelectionUseCase = NormalizeSystemSelectionUseCase(bankRepo),
             ioDispatcher = dispatcher,
         )
@@ -120,7 +119,7 @@ class FilterSelectionControllerTest {
         advanceUntilIdle()
         assertEquals("bankB", state.value.databaseName)
         assertEquals(emptySet(), state.value.selectedSubjectIds)
-        assertEquals(emptySet(), filterRepo.selectedSubjectIds.value)
+        assertEquals(emptySet(), filterRepo.filter.value.selectedSubjectIds)
         controllerScope.cancel()
     }
 }

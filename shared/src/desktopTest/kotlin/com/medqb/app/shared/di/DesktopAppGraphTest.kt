@@ -30,20 +30,32 @@ class DesktopAppGraphTest {
     fun desktopAppGraphProvidesSingletonsAndViewModelFactories() {
         val graph: AppGraph = createGraph<DesktopAppGraph>()
 
-        // Singleton identity checks across layered DataGraph / DomainGraph / FeatureGraph contracts
+        // Singleton identity checks across flat AppGraph contracts
         assertSame(graph.filterStateRepository, graph.filterStateRepository)
         assertSame(graph.activeDatabaseState, graph.activeDatabaseState)
         assertSame(graph.snackbarDispatcher, graph.snackbarDispatcher)
-        assertSame(graph.workflowCoordinator, graph.workflowCoordinator)
-        assertSame(graph.mediaNavigationCoordinator, graph.mediaNavigationCoordinator)
-        assertSame(graph.databaseCatalogGateway, graph.databaseCatalogGateway)
-        assertSame(graph.historyOperationsGateway, graph.historyOperationsGateway)
-        assertSame(graph.mediaContentGateway, graph.mediaContentGateway)
+        assertSame(graph.databaseLifecycleRepository, graph.databaseLifecycleRepository)
+        assertSame(graph.mediaViewerRouteResolver, graph.mediaViewerRouteResolver)
+        assertSame(graph.mediaDescriptionRepository, graph.mediaDescriptionRepository)
+        assertSame(graph.questionBankRepository, graph.questionBankRepository)
+        assertSame(graph.textHighlightsRepository, graph.textHighlightsRepository)
+        assertSame(graph.applicationScope, graph.applicationScope)
+        assertSame(graph.ioDispatcher, graph.ioDispatcher)
         assertSame(graph.settingsRepository, graph.settingsRepository)
-        assertSame(graph.userDataManager, graph.userDataManager)
+        assertSame(graph.userDataLifecycle, graph.userDataLifecycle)
+
+        // Kept domain use cases
+        assertNotNull(graph.normalizeSystemSelectionUseCase)
+        assertNotNull(graph.loadQuestionUseCase)
+        assertNotNull(graph.loadFilteredQuestionsUseCase)
+        assertNotNull(graph.submitAnswerUseCase)
+        assertNotNull(graph.toggleMarkUseCase)
 
         // Hermetic ViewModel construction (coroutines remain queued on StandardTestDispatcher)
+        assertNotNull(graph.createDatabaseSelectionViewModel())
         assertNotNull(graph.createSettingsViewModel())
+        assertNotNull(graph.createMediaViewerViewModel())
+        assertNotNull(graph.createHtmlViewerViewModel("sample.html"))
         assertNotNull(graph.createFilterHubViewModel(SavedStateHandle()))
         assertNotNull(graph.createQuizViewModel(SavedStateHandle()))
     }

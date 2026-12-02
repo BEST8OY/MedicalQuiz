@@ -17,6 +17,8 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class QuestionDaoMarkedFilterTest {
@@ -93,12 +95,13 @@ class QuestionDaoMarkedFilterTest {
         connection.close()
     }
 
-    private fun createDao() = QuestionDao(
+    private fun TestScope.createDao() = QuestionDao(
         getConnection = { connection },
         mutex = mutex,
         isStringColumn = { true },
         getLogDao = { stubLogDao },
         getMarkedQuestionDao = { stubMarkedDao },
+        ioDispatcher = StandardTestDispatcher(testScheduler),
     )
 
     @Test

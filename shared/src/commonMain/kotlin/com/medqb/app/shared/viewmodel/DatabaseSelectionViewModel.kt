@@ -2,61 +2,70 @@ package com.medqb.app.shared.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.medqb.app.shared.domain.repository.DatabaseCatalogGateway
+import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
+import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.platform.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+data class DatabaseSelectionUiState(
+    val availableDatabases: List<String> = emptyList(),
+    val isLoading: Boolean = true,
+    val errorMessage: String? = null,
+)
 
 /**
  * Scoped ViewModel for the Database Selection Screen.
  * Lists available SQLite databases and prepares them.
  */
 class DatabaseSelectionViewModel(
-    private val databaseCatalogGateway: DatabaseCatalogGateway,
+    private val databaseLifecycleRepository: DatabaseLifecycleRepository,
+    private val localContentRepository: LocalContentRepository,
 ) : ViewModel() {
 
-    private val _availableDatabases = MutableStateFlow<List<String>>(emptyList())
-    val availableDatabases: StateFlow<List<String>> = _availableDatabases.asStateFlow()
-
-    private val _isLoading = MutableStateFlow(true)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
-
-    private val _errorMessage = MutableStateFlow<String?>(null)
-    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+    private val _uiState = MutableStateFlow(DatabaseSelectionUiState())
+    val uiState: StateFlow<DatabaseSelectionUiState> = _uiState.asStateFlow()
 
     // Serializes init load vs user-triggered refresh; latest request wins.
     private var loadJob: Job? = null
 
     init {
-        initializeApp()
-    }
-
-    private fun initializeApp() {
-        loadDatabases { databaseCatalogGateway.initializeApp() }
+        loadDatabases()
     }
 
     fun refreshDatabases() {
-        loadDatabases { databaseCatalogGateway.refreshDatabases() }
+        loadDatabases()
     }
 
-    private fun loadDatabases(block: suspend () -> List<String>) {
+    private fun loadDatabases() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _isLoading.value = true
-            _errorMessage.value = null
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             try {
-                _availableDatabases.value = block()
+                databaseLifecycleRepository.initializeUserData()
+                val databases = localContentRepository.listDatabases()
+                _uiState.update {
+                    it.copy(
+                        availableDatabases = databases,
+                        isLoading = false,
+                        errorMessage = null,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Logger.e("DatabaseSelectionViewModel", "Error loading database list", e)
-                _errorMessage.value = "Couldn't load QBanks: ${e.message ?: "unknown error"}"
-            } finally {
-                _isLoading.value = false
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Couldn't load QBanks: ${e.message ?: "unknown error"}",
+                    )
+                }
             }
         }
     }

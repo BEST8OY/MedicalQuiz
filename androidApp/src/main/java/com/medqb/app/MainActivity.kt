@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         // Keep permission status and DB readiness separate so mid-reinit config changes
         // never flash the "Storage Permission Required" screen when permission is already granted.
         hasPermission = hasStoragePermission()
-        isUserDataReady = hasPermission && !graph.userDataManager.isReinitializingOrClosed()
+        isUserDataReady = hasPermission && !graph.userDataLifecycle.isReinitializingOrClosed()
 
         setContent {
             CompositionLocalProvider(LocalAppGraph provides graph) {
@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
 
         if (nowGranted) {
             if (!isUserDataReady) {
-                if (graph.userDataManager.isReinitializingOrClosed()) {
+                if (graph.userDataLifecycle.isReinitializingOrClosed()) {
                     ensureUserDataReady()
                 } else {
                     markPermissionGranted()
@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity() {
         val graph = (application as MedQBApp).graph
         permissionGrantJob = lifecycleScope.launch {
             try {
-                graph.userDataManager.reinitialize()
+                graph.userDataLifecycle.reinitialize()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -177,7 +177,7 @@ class MainActivity : ComponentActivity() {
         val graph = (application as MedQBApp).graph
         permissionGrantJob = lifecycleScope.launch {
             try {
-                graph.userDataManager.awaitOpen()
+                graph.userDataLifecycle.awaitOpen()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

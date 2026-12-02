@@ -1,0 +1,126 @@
+package com.medqb.app.shared.ui.screens.filter
+
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
+import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
+import com.medqb.app.shared.viewmodel.state.FilterPane
+import com.medqb.app.shared.viewmodel.state.FilterUiState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class)
+class FilterHubScreenUiTest {
+
+    private val sampleSession = QuizSession(
+        id = "session-1",
+        databaseName = "USMLE Step 1",
+        entryName = "Cardiology Review",
+        selectedSubjectIds = listOf(1L),
+        selectedSystemIds = listOf(2L),
+        statusFilter = StatusFilter.ALL,
+        currentQuestionIndex = 0,
+        updatedAtEpochMillis = 1_700_000_000_000L,
+    )
+
+    private fun sampleState(
+        activePane: FilterPane = FilterPane.Filters,
+        selectedSubjectIds: Set<Long> = setOf(1L),
+        previewCount: Int = 25,
+    ): FilterUiState = FilterUiState(
+        databaseName = "USMLE Step 1",
+        selectedSubjectIds = selectedSubjectIds,
+        previewQuestionCount = previewCount,
+        isLoggingEnabled = true,
+        submissionMode = SubmissionMode.MANUAL,
+        activePane = activePane,
+        historyEntries = listOf(sampleSession),
+    )
+
+    @Test
+    fun filterActionsAndTogglesInvokeDecoupledCallbacks() = runComposeUiTest {
+        var startClicks = 0
+        var dismissSnackbarClicks = 0
+        var clearClicks = 0
+        var loggingToggled: Boolean? = null
+        var submissionToggled: SubmissionMode? = null
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
+                FilterHubScreen(
+                    state = sampleState(),
+                    onStartQuiz = { startClicks++ },
+                    onClearFilters = { clearClicks++ },
+                    onLoggingToggle = { loggingToggled = it },
+                    onSubmissionModeToggle = { submissionToggled = it },
+                    onDismissSnackbar = { dismissSnackbarClicks++ },
+                )
+            }
+        }
+
+        onNodeWithText("Track Session Progress").performScrollTo().performClick()
+        assertEquals(false, loggingToggled)
+
+        onNodeWithText("Manual Submission").performScrollTo().performClick()
+        assertEquals(SubmissionMode.INSTANT, submissionToggled)
+
+        onNodeWithText("Reset").performScrollTo().performClick()
+        assertEquals(1, clearClicks)
+
+        onNodeWithText("Start Quiz").performScrollTo().performClick()
+        assertEquals(1, startClicks)
+        assertEquals(1, dismissSnackbarClicks)
+    }
+
+    @Test
+    fun compactWidthPaneToolbarSwitchesActivePaneViaCallback() = runComposeUiTest {
+        var selectedPane: FilterPane? = null
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 800.dp)) {
+                FilterHubScreen(
+                    state = sampleState(activePane = FilterPane.Filters),
+                    onPaneSelected = { selectedPane = it },
+                )
+            }
+        }
+
+        onNodeWithText("History").performClick()
+        assertEquals(FilterPane.History, selectedPane)
+    }
+
+    @Test
+    fun statusFilterSheetOpensUpdatesScopeAndInvokesOnSelectStatusFilter() = runComposeUiTest {
+        var appliedFilter: StatusFilter? = null
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
+                FilterHubScreen(
+                    state = sampleState(),
+                    onSelectStatusFilter = { appliedFilter = it },
+                )
+            }
+        }
+
+        onNodeWithText("Status").performScrollTo().performClick()
+        onNodeWithText("Question Status").assertIsDisplayed()
+        onNodeWithTag("status_scope_all_attempts").performClick()
+        onNodeWithTag("status_apply_button").performClick()
+
+        assertEquals(
+            StatusFilter(statuses = StatusFilter.DEFAULT.statuses, scope = StatusScope.ALL_ATTEMPTS),
+            appliedFilter,
+        )
+    }
+}

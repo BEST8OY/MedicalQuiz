@@ -107,3 +107,8 @@ Thumbs.db
 # Archives
 *.zip
 
+# Refactor phase dumps & Python bytecode
+dumps/
+__pycache__/
+*.py[cod]
+

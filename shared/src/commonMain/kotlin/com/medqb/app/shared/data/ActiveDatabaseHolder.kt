@@ -6,7 +6,8 @@ import com.medqb.app.shared.model.ActiveDatabaseInfo
 import com.medqb.app.shared.model.DatabaseOpenFailure
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.Logger
-import kotlinx.coroutines.Dispatchers
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +24,7 @@ import kotlinx.coroutines.withContext
  * provider still labeled with the previous name, or vice versa) across a database
  * switch, and staleness checks reduce to comparing one snapshot.
  */
-data class ActiveDatabase(
+internal data class ActiveDatabase(
     val name: String,
     val provider: DatabaseProvider,
 ) {
@@ -35,7 +36,9 @@ data class ActiveDatabase(
 /**
  * Thread-safe holder for the active database connection and its identity.
  */
-class ActiveDatabaseHolder : ActiveDatabaseState {
+internal class ActiveDatabaseHolder(
+    private val closeContext: CoroutineContext = EmptyCoroutineContext,
+) : ActiveDatabaseState {
     private val mutex = Mutex()
     private var nextInstanceId = 0L
 
@@ -88,7 +91,7 @@ class ActiveDatabaseHolder : ActiveDatabaseState {
         unlessSameAs: DatabaseProvider? = null,
     ) {
         if (provider == null || provider === unlessSameAs) return
-        withContext(NonCancellable + Dispatchers.IO) {
+        withContext(NonCancellable + closeContext) {
             try {
                 provider.closeDatabase()
             } catch (e: Exception) {

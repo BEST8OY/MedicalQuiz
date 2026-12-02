@@ -6,221 +6,215 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Enforces the layered dependency rules and purity invariants defined in `docs/refactor-plan.md`.
+ * Pure-Kotlin structural boundary guardrails across `commonMain`, `androidMain`, and `desktopMain`
+ * (`App.kt` lives at `shared/src/commonMain/kotlin/App.kt` as the composition root).
  *
- * Scans all shared production source sets (`commonMain`, `androidMain`, `desktopMain`) under
- * `shared/src/<sourceSet>/kotlin/com/medqb/app/shared` with strict zero-tolerance enforcement
- * (`ALLOWLIST` removed in Phase 7).
- *
- * Imports are matched at column 0 only. Kotlin imports are never indented in this codebase,
- * and KDoc code samples are prefixed with `*`, avoiding false positives from documentation.
+ * Enforces 5 pragmatic invariants in ~50ms with zero third-party AST dependencies:
+ * 1. Every top-level package under `com.medqb.app.shared` is registered in [ALLOWED_DEPENDENCIES].
+ * 2. Cross-layer imports and inline FQNs obey the acyclic layer DAG.
+ * 3. Headless layers (`model`, `data`, `viewmodel`, `domain`) never reference Compose / Resources.
+ * 4. Metro DI (`dev.zacsweers.metro.*`) is confined to `di/`.
+ * 5. Room 3 / SQLite (`androidx.room3.*`, `androidx.sqlite.*`) is confined to `data/`.
  */
 class ArchitectureRulesTest {
 
     @Test
     fun `every top-level source package is registered`() {
-        val roots = locateSharedSourceRoots()
-        val unregistered = mutableListOf<String>()
-
-        for ((sourceSet, root) in roots) {
-            val activePackages = root.listFiles()
-                .orEmpty()
+        val unregistered = locateSharedSourceRoots().flatMap { (sourceSet, root) ->
+            root.listFiles().orEmpty()
                 .filter { dir -> dir.isDirectory && dir.walkTopDown().any { it.isFile && it.extension == "kt" } }
                 .map { it.name }
-                .toSet()
-
-            (activePackages - ALLOWED_DEPENDENCIES.keys).sorted().forEach { pkg ->
-                unregistered += "[$sourceSet] $pkg (under ${root.path})"
-            }
+                .filter { it !in ALLOWED_DEPENDENCIES }
+                .sorted()
+                .map { "[$sourceSet] $it (under ${root.path})" }
         }
-
         if (unregistered.isNotEmpty()) {
-            fail(
-                buildString {
-                    appendLine("Found ${unregistered.size} unregistered top-level package(s):")
-                    unregistered.forEach { appendLine("  - $it") }
-                    append("Add each one to ALLOWED_DEPENDENCIES so the layer rules cover it.")
-                },
-            )
+            fail("Unregistered top-level package(s) — add to ALLOWED_DEPENDENCIES:\n  - ${unregistered.joinToString("\n  - ")}")
         }
     }
 
     @Test
-    fun `no forbidden cross-layer imports`() {
-        val violations = mutableListOf<String>()
+    fun `no forbidden cross-layer imports or inline FQN references`() {
+        val violations = sortedSetOf<String>()
+        for (file in parsedSourceFiles) {
+            val sourceLayer = file.layer ?: continue
+            val allowedTargets = ALLOWED_DEPENDENCIES[sourceLayer] ?: continue
+            if ("*" in allowedTargets) continue
 
-        for ((sourceSet, root) in locateSharedSourceRoots()) {
-            for (file in kotlinFilesUnder(root)) {
-                val relPath = file.relativeTo(root).invariantSeparatorsPath
-                // Root-level files (e.g. App.kt) are composition roots and belong to no layer.
-                if ('/' !in relPath) continue
-
-                val sourceLayer = relPath.substringBefore('/')
-                val allowedTargets = ALLOWED_DEPENDENCIES[sourceLayer] ?: continue
-                if ("*" in allowedTargets) continue
-
-                for (target in importedInternalTargets(file)) {
-                    val targetLayer = target.substringBefore('.')
-                    val allowed = targetLayer == sourceLayer ||
-                        targetLayer in allowedTargets ||
-                        (sourceLayer == "data" && target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX))
-                    if (!allowed) {
-                        violations += "[$sourceSet] $relPath: $sourceLayer -> $targetLayer ($target)"
-                    }
-                }
+            val targets = linkedSetOf<String>()
+            file.imports.mapNotNullTo(targets) { INTERNAL_IMPORT_REGEX.find(it)?.groupValues?.get(1)?.takeIf(::isInternalTarget) }
+            file.codeLines.forEach { line ->
+                INLINE_INTERNAL_FQN_REGEX.findAll(line)
+                    .mapNotNullTo(targets) { it.groupValues[1].takeIf(::isInternalTarget) }
+            }
+            val isUiEntryFile = sourceLayer == "ui" && file.relPath.startsWith(UI_ENTRY_PREFIX)
+            for (target in targets) {
+                val targetLayer = target.substringBefore('.')
+                val allowed = targetLayer == sourceLayer || targetLayer in allowedTargets ||
+                    (sourceLayer == "data" && target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX)) ||
+                    (isUiEntryFile && target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX))
+                if (!allowed) violations += "[${file.sourceSet}] ${file.relPath}: $sourceLayer -> $targetLayer ($target)"
             }
         }
-
-        println("ArchitectureRulesTest: ${violations.size} cross-layer edge(s), 0 allowlisted")
-        if (violations.isNotEmpty()) {
-            fail(
-                buildString {
-                    appendLine("Found ${violations.size} forbidden cross-layer import(s):")
-                    violations.sorted().forEach { appendLine("  - $it") }
-                },
-            )
-        }
+        assertStrictRatchet(violations, emptySet(), "no forbidden cross-layer imports or inline FQN references")
     }
 
     @Test
-    fun `pure layers do not import Compose`() {
-        val violations = scanForbiddenImportPrefix(
-            regex = COMPOSE_IMPORT_REGEX,
-            includeFile = { sourceLayer -> sourceLayer in PURE_LAYERS },
+    fun `headless layers do not import or reference Compose or Compose Resources`() {
+        assertStrictRatchet(
+            actual = collectPrefixViolations(COMPOSE_PREFIXES) { it in HEADLESS_LAYERS },
+            allowlist = HEADLESS_COMPOSE_ALLOWLIST,
+            ruleName = "headless layers (${HEADLESS_LAYERS.sorted().joinToString()}) must not reference Compose or Resources",
         )
-
-        if (violations.isNotEmpty()) {
-            fail(
-                buildString {
-                    appendLine("Pure layers (${PURE_LAYERS.sorted().joinToString()}) must not import Compose:")
-                    violations.sorted().forEach { appendLine("  - $it") }
-                },
-            )
-        }
     }
 
     @Test
-    fun `Metro DI imports are confined to di layer`() {
-        val violations = scanForbiddenImportPrefix(
-            regex = METRO_IMPORT_REGEX,
-            includeFile = { sourceLayer -> sourceLayer != "di" },
+    fun `Metro DI imports and references are confined to di layer`() {
+        assertStrictRatchet(
+            actual = collectPrefixViolations(listOf("dev.zacsweers.metro.")) { it != "di" },
+            allowlist = emptySet(),
+            ruleName = "Metro DI (`dev.zacsweers.metro.*`) is confined to `di/`",
         )
-
-        if (violations.isNotEmpty()) {
-            fail(
-                buildString {
-                    appendLine("Metro DI imports (`dev.zacsweers.metro.*`) are only allowed under `di/`:")
-                    violations.sorted().forEach { appendLine("  - $it") }
-                },
-            )
-        }
     }
 
     @Test
-    fun `Room and SQLite imports are confined to data layer`() {
-        val violations = scanForbiddenImportPrefix(
-            regex = ROOM_SQLITE_IMPORT_REGEX,
-            includeFile = { sourceLayer -> sourceLayer != "data" },
+    fun `Room and SQLite imports and references are confined to data layer`() {
+        assertStrictRatchet(
+            actual = collectPrefixViolations(listOf("androidx.room3.", "androidx.sqlite.")) { it != "data" },
+            allowlist = emptySet(),
+            ruleName = "Room 3 / SQLite (`androidx.room3.*`, `androidx.sqlite.*`) is confined to `data/`",
         )
-
-        if (violations.isNotEmpty()) {
-            fail(
-                buildString {
-                    appendLine("Room 3 / SQLite imports (`androidx.room3.*`, `androidx.sqlite.*`) are only allowed under `data/`:")
-                    violations.sorted().forEach { appendLine("  - $it") }
-                },
-            )
-        }
     }
 
-    private fun scanForbiddenImportPrefix(
-        regex: Regex,
-        includeFile: (sourceLayer: String?) -> Boolean,
-    ): List<String> {
-        val violations = mutableListOf<String>()
-        for ((sourceSet, root) in locateSharedSourceRoots()) {
-            for (file in kotlinFilesUnder(root)) {
-                val relPath = file.relativeTo(root).invariantSeparatorsPath
-                val sourceLayer = if ('/' in relPath) relPath.substringBefore('/') else null
-                if (!includeFile(sourceLayer)) continue
-
-                file.forEachLine { line ->
-                    val match = regex.find(line) ?: return@forEachLine
-                    violations += "[$sourceSet] $relPath imports ${match.groupValues[1]}"
-                }
+    private fun collectPrefixViolations(prefixes: List<String>, includeLayer: (String?) -> Boolean): Set<String> {
+        val fqnRegex = Regex("""\b(?:${prefixes.joinToString("|") { Regex.escape(it) }})[\w.]+""")
+        return sortedSetOf<String>().apply {
+            for (file in parsedSourceFiles) {
+                if (!includeLayer(file.layer)) continue
+                file.imports.filter { imp -> prefixes.any(imp::startsWith) }.forEach { add("[${file.sourceSet}] ${file.relPath} imports $it") }
+                file.codeLines.forEach { line -> fqnRegex.findAll(line).forEach { add("[${file.sourceSet}] ${file.relPath} references ${it.value}") } }
             }
         }
-        return violations
     }
 
-    private fun kotlinFilesUnder(root: File): List<File> =
-        root.walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .toList()
-
-    private fun importedInternalTargets(file: File): Set<String> {
-        val targets = linkedSetOf<String>()
-        file.forEachLine { line ->
-            val match = INTERNAL_IMPORT_REGEX.find(line) ?: return@forEachLine
-            val target = match.groupValues[1]
-            // Filters out `com.medqb.app.shared.generated.resources.*` and root symbols.
-            if (target.substringBefore('.') in ALLOWED_DEPENDENCIES) targets += target
+    private fun assertStrictRatchet(actual: Set<String>, allowlist: Set<String>, ruleName: String) {
+        val added = (actual - allowlist).sorted()
+        val stale = (allowlist - actual).sorted()
+        if (added.isNotEmpty() || stale.isNotEmpty()) {
+            fail(
+                buildString {
+                    appendLine("Architecture rule ratchet failed for: $ruleName")
+                    if (added.isNotEmpty()) appendLine("  New violation(s) (${added.size}):\n    + ${added.joinToString("\n    + ")}")
+                    if (stale.isNotEmpty()) appendLine("  Stale allowlist entry/entries (${stale.size}) — remove fixed entries:\n    - ${stale.joinToString("\n    - ")}")
+                },
+            )
         }
-        return targets
     }
 
-    private fun locateSharedSourceRoots(): List<Pair<String, File>> {
-        val commonMainProp = System.getProperty("medqb.commonMainRoot")?.let(::File)
-        val srcDir = when {
-            commonMainProp != null && commonMainProp.isDirectory ->
-                commonMainProp.parentFile?.parentFile?.parentFile?.parentFile?.parentFile?.parentFile
-            File("src/commonMain/kotlin/com/medqb/app/shared").isDirectory -> File("src")
-            File("shared/src/commonMain/kotlin/com/medqb/app/shared").isDirectory -> File("shared/src")
-            else -> null
-        } ?: error(
-            "Could not locate shared `src` directory from '${File("").absolutePath}'.",
-        )
-
-        val roots = SOURCE_SETS.mapNotNull { sourceSet ->
-            val dir = File(srcDir, "$sourceSet/kotlin/com/medqb/app/shared")
-            if (dir.isDirectory) sourceSet to dir else null
-        }
-
-        val commonRoot = roots.firstOrNull { it.first == "commonMain" }?.second
-            ?: error("Missing required `commonMain` source root under '${srcDir.absolutePath}'.")
-        assertTrue(kotlinFilesUnder(commonRoot).isNotEmpty(), "No Kotlin files found under ${commonRoot.absolutePath}")
-        return roots
-    }
+    private data class ParsedSourceFile(
+        val sourceSet: String,
+        val relPath: String,
+        val layer: String?,
+        val imports: List<String>,
+        val codeLines: List<String>,
+    )
 
     private companion object {
         val SOURCE_SETS = listOf("commonMain", "androidMain", "desktopMain")
-        val PURE_LAYERS = setOf("model", "domain", "data", "viewmodel")
-
-        val INTERNAL_IMPORT_REGEX = Regex("""^import\s+com\.medqb\.app\.shared\.([\w.]+)""")
-        val COMPOSE_IMPORT_REGEX = Regex("""^import\s+(androidx\.compose\.[\w.*]+)""")
-        val METRO_IMPORT_REGEX = Regex("""^import\s+(dev\.zacsweers\.metro\.[\w.*]+)""")
-        val ROOM_SQLITE_IMPORT_REGEX = Regex("""^import\s+(androidx\.(?:room3|sqlite)\.[\w.*]+)""")
-
-        /** `data` may depend on repository interfaces, but not on domain use cases. */
+        val HEADLESS_LAYERS = setOf("model", "data", "viewmodel", "domain")
+        val COMPOSE_PREFIXES = listOf("androidx.compose.", "org.jetbrains.compose.resources.", "com.medqb.app.shared.generated.resources.")
+        val IMPORT_LINE_REGEX = Regex("""^import\s+([^\s;]+)""")
+        val INTERNAL_IMPORT_REGEX = Regex("""^com\.medqb\.app\.shared\.([\w.*]+)""")
+        val INLINE_INTERNAL_FQN_REGEX = Regex("""\bcom\.medqb\.app\.shared\.([\w.]+)""")
         const val DATA_DOMAIN_ALLOWED_PREFIX = "domain.repository."
+        const val UI_ENTRY_PREFIX = "ui/entry/"
 
-        /**
-         * Strict 9-layer DAG dependency table (`utils` was dissolved in phase 6b).
-         *
-         * - `data` is restricted to `domain.repository.*` only (may not import use cases).
-         * - `navigation` is pure routes and may only import `model`.
-         * - `model` and `platform` are leaf layers with no internal dependencies.
-         */
         val ALLOWED_DEPENDENCIES: Map<String, Set<String>> = mapOf(
             "ui" to setOf("viewmodel", "model", "navigation", "platform"),
             "viewmodel" to setOf("domain", "model", "platform"),
-            "domain" to setOf("model", "platform"),
-            "data" to setOf("model", "platform"), // `domain.repository` allowed via prefix
+            "data" to setOf("model", "platform"),
+            "navigation" to setOf("model"),
             "model" to emptySet(),
             "platform" to emptySet(),
-            "orchestration" to setOf("domain", "model", "platform", "navigation"),
-            "navigation" to setOf("model"),
+            "domain" to setOf("model", "platform"),
             "di" to setOf("*"),
         )
+
+        val HEADLESS_COMPOSE_ALLOWLIST: Set<String> = emptySet()
+
+        fun isInternalTarget(target: String) = target.substringBefore('.') in ALLOWED_DEPENDENCIES
+
+        val parsedSourceFiles: List<ParsedSourceFile> by lazy {
+            locateSharedSourceRoots().flatMap { (sourceSet, root) ->
+                root.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }.map { file ->
+                    val relPath = file.relativeTo(root).invariantSeparatorsPath
+                    val layer = relPath.substringBefore('/', "").ifEmpty { null }
+                    val imports = mutableListOf<String>()
+                    val codeLines = mutableListOf<String>()
+                    for (line in stripCommentsAndStrings(file.readText()).lines()) {
+                        val trimmed = line.trimStart()
+                        val imp = IMPORT_LINE_REGEX.find(trimmed)?.groupValues?.get(1)
+                        when {
+                            imp != null -> imports += imp
+                            trimmed.startsWith("package ") || trimmed.isEmpty() -> Unit
+                            else -> codeLines += line
+                        }
+                    }
+                    ParsedSourceFile(sourceSet, relPath, layer, imports, codeLines)
+                }.toList()
+            }
+        }
+
+        fun locateSharedSourceRoots(): List<Pair<String, File>> {
+            val commonProp = System.getProperty("medqb.commonMainRoot")?.let(::File)
+            val srcDir = when {
+                commonProp != null && commonProp.isDirectory ->
+                    commonProp.parentFile?.parentFile?.parentFile?.parentFile?.parentFile?.parentFile
+                File("src/commonMain/kotlin/com/medqb/app/shared").isDirectory -> File("src")
+                File("shared/src/commonMain/kotlin/com/medqb/app/shared").isDirectory -> File("shared/src")
+                else -> null
+            }?.canonicalFile ?: error("Could not locate shared `src` directory from '${File("").absolutePath}'.")
+
+            val roots = SOURCE_SETS.mapNotNull { s -> File(srcDir, "$s/kotlin/com/medqb/app/shared").takeIf { it.isDirectory }?.let { s to it } }
+            val commonRoot = roots.firstOrNull { it.first == "commonMain" }?.second ?: error("Missing `commonMain` under '${srcDir.absolutePath}'.")
+            assertTrue(commonRoot.walkTopDown().any { it.isFile && it.extension == "kt" }, "No Kotlin files under ${commonRoot.absolutePath}")
+            return roots
+        }
+
+        fun stripCommentsAndStrings(source: String): String {
+            val out = StringBuilder(source.length)
+            var i = 0
+            val n = source.length
+            while (i < n) {
+                when {
+                    source.startsWith("/*", i) -> {
+                        var depth = 1; i += 2
+                        while (i < n && depth > 0) {
+                            when {
+                                source.startsWith("/*", i) -> { depth++; i += 2 }
+                                source.startsWith("*/", i) -> { depth--; i += 2 }
+                                else -> { if (source[i] == '\n') out.append('\n'); i++ }
+                            }
+                        }
+                    }
+                    source.startsWith("//", i) -> while (i < n && source[i] != '\n') i++
+                    source.startsWith("\"\"\"", i) -> {
+                        i += 3
+                        while (i < n && !source.startsWith("\"\"\"", i)) { if (source[i] == '\n') out.append('\n'); i++ }
+                        if (i < n) {
+                            i += 3
+                            while (i < n && source[i] == '"') i++
+                        }
+                    }
+                    source[i] == '"' || source[i] == '\'' -> {
+                        val q = source[i++]
+                        while (i < n && source[i] != q) { if (source[i] == '\\' && i + 1 < n) i += 2 else i++ }
+                        if (i < n) i++
+                    }
+                    else -> { out.append(source[i]); i++ }
+                }
+            }
+            return out.toString()
+        }
     }
 }

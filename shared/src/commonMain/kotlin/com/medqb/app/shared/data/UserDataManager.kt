@@ -9,20 +9,22 @@ import com.medqb.app.shared.data.local.dao.RoomLogDao
 import com.medqb.app.shared.data.local.dao.RoomMarkedQuestionDao
 import com.medqb.app.shared.data.local.dao.RoomSessionHistoryDao
 import com.medqb.app.shared.data.local.dao.RoomTextHighlightDao
+import com.medqb.app.shared.platform.DefaultStoragePaths
 import com.medqb.app.shared.platform.Logger
-import com.medqb.app.shared.platform.StorageProvider
+import com.medqb.app.shared.platform.StoragePaths
 import kotlin.concurrent.Volatile
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -33,14 +35,14 @@ import kotlinx.coroutines.withContext
  * All multi-statement writes that span DAOs (e.g. log insert + session link) must go
  * through [withTransaction] so they commit atomically — there is only one database now.
  */
-open class UserDataManager {
-    sealed interface DbState {
-        data object Closed : DbState
-        data class Open(val epoch: Long) : DbState
-    }
-
-    // Process-scoped so permission-grant reinitialization survives Activity config-change recreation.
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+internal class UserDataManager(
+    private val applicationScope: CoroutineScope,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val storagePaths: StoragePaths = DefaultStoragePaths,
+    private val databaseFactory: suspend () -> UserDatabase = {
+        buildDefaultUserDatabase(storagePaths)
+    },
+) : UserDataStore {
     private val mutex = Mutex()
     private val reinitGuard = Mutex()
 
@@ -54,35 +56,17 @@ open class UserDataManager {
     private var wasClosed = false
     private var lastOpenFailed = false
 
-    private val _dbState = MutableStateFlow<DbState>(DbState.Open(0L))
-    open val dbState: StateFlow<DbState> = _dbState.asStateFlow()
+    private val _dbState = MutableStateFlow<UserDataStore.DbState>(UserDataStore.DbState.Open(0L))
+    override val dbState: StateFlow<UserDataStore.DbState> = _dbState.asStateFlow()
 
-    protected fun setDbState(state: DbState) {
-        _dbState.value = state
-    }
+    private fun nextOpenEpoch(): Long = ++currentEpoch
 
-    protected fun nextOpenEpoch(): Long = ++currentEpoch
-
-    open fun isReinitializingOrClosed(): Boolean =
-        activeReinit?.isActive == true || _dbState.value is DbState.Closed
-
-    private val dbDir: String
-        get() = StorageProvider.getContentDirectory()
-
-    private val dbPath: String
-        get() = "$dbDir/user_data.db"
-
-    internal open fun buildDatabase(): UserDatabase {
-        StorageProvider.ensureDirectoryExists(dbDir)
-        return Room.databaseBuilder<UserDatabase>(dbPath)
-            .setDriver(BundledSQLiteDriver())
-            .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
-            .build()
-    }
+    override fun isReinitializingOrClosed(): Boolean =
+        activeReinit?.isActive == true || _dbState.value is UserDataStore.DbState.Closed
 
     private suspend fun getDatabase(): UserDatabase {
         database?.let { return it }
-        return withContext(Dispatchers.IO) {
+        return withContext(ioDispatcher) {
             mutex.withLock {
                 database?.let { return@withLock it }
                 openDatabaseLocked()
@@ -90,14 +74,14 @@ open class UserDataManager {
         }
     }
 
-    private fun openDatabaseLocked(): UserDatabase {
+    private suspend fun openDatabaseLocked(): UserDatabase {
         try {
-            val db = buildDatabase()
+            val db = databaseFactory()
             database = db
             if (wasClosed || lastOpenFailed) {
                 wasClosed = false
                 lastOpenFailed = false
-                _dbState.value = DbState.Open(nextOpenEpoch())
+                _dbState.value = UserDataStore.DbState.Open(nextOpenEpoch())
             }
             return db
         } catch (e: CancellationException) {
@@ -109,8 +93,8 @@ open class UserDataManager {
         }
     }
 
-    open suspend fun init(): Unit {
-        withContext(Dispatchers.IO) {
+    override suspend fun init() {
+        withContext(ioDispatcher) {
             getDatabase()
         }
     }
@@ -119,21 +103,27 @@ open class UserDataManager {
      * Closes any previously open user database and opens a fresh instance on the app scope so
      * caller (Activity) cancellation during a config change cannot leave the singleton closed.
      */
-    open suspend fun reinitialize() {
+    override suspend fun reinitialize() {
         val job = reinitGuard.withLock {
             val previous = activeReinit
-            _dbState.value = DbState.Closed
+            _dbState.value = UserDataStore.DbState.Closed
             lateinit var created: Deferred<Unit>
-            created = scope.async(start = CoroutineStart.LAZY) {
+            created = applicationScope.async(context = ioDispatcher, start = CoroutineStart.LAZY) {
                 try {
                     if (previous != null) {
-                        runCatching { previous.await() }
+                        try {
+                            previous.await()
+                        } catch (e: CancellationException) {
+                            if (!coroutineContext.isActive) throw e
+                        } catch (_: Exception) {
+                            // Previous reinit failed; proceed with fresh reinitialization.
+                        }
                     }
                     mutex.withLock {
                         database?.close()
                         database = null
                         wasClosed = true
-                        _dbState.value = DbState.Closed
+                        _dbState.value = UserDataStore.DbState.Closed
                         openDatabaseLocked()
                         Unit
                     }
@@ -157,37 +147,46 @@ open class UserDataManager {
     /**
      * Awaits any in-flight [reinitialize] on the app scope and ensures the database is open.
      */
-    open suspend fun awaitOpen() {
+    override suspend fun awaitOpen() {
         val inFlight = reinitGuard.withLock { activeReinit }
         if (inFlight != null) {
             inFlight.await()
-        } else if (database == null || _dbState.value is DbState.Closed) {
+        } else if (database == null || _dbState.value is UserDataStore.DbState.Closed) {
             init()
         }
     }
 
-    open suspend fun logDao(): RoomLogDao = getDatabase().logDao()
+    override suspend fun logDao(): RoomLogDao = getDatabase().logDao()
 
-    open suspend fun sessionHistoryDao(): RoomSessionHistoryDao = getDatabase().sessionHistoryDao()
+    override suspend fun sessionHistoryDao(): RoomSessionHistoryDao = getDatabase().sessionHistoryDao()
 
-    open suspend fun textHighlightDao(): RoomTextHighlightDao = getDatabase().textHighlightDao()
+    override suspend fun textHighlightDao(): RoomTextHighlightDao = getDatabase().textHighlightDao()
 
-    open suspend fun markedQuestionDao(): RoomMarkedQuestionDao = getDatabase().markedQuestionDao()
+    override suspend fun markedQuestionDao(): RoomMarkedQuestionDao = getDatabase().markedQuestionDao()
 
     /**
      * Runs [block] inside a single write transaction on the user database.
      */
-    open suspend fun <R> withTransaction(block: suspend () -> R): R =
-        withContext(Dispatchers.IO) {
+    override suspend fun <R> withTransaction(block: suspend () -> R): R =
+        withContext(ioDispatcher) {
             getDatabase().withWriteTransaction { block() }
         }
 
-    open suspend fun close() = withContext(Dispatchers.IO) {
+    override suspend fun close() = withContext(ioDispatcher) {
         mutex.withLock {
             database?.close()
             database = null
             wasClosed = true
-            _dbState.value = DbState.Closed
+            _dbState.value = UserDataStore.DbState.Closed
         }
     }
+}
+
+private fun buildDefaultUserDatabase(storagePaths: StoragePaths): UserDatabase {
+    val dbDir = storagePaths.getContentDirectory()
+    storagePaths.ensureDirectoryExists(dbDir)
+    return Room.databaseBuilder<UserDatabase>("$dbDir/user_data.db")
+        .setDriver(BundledSQLiteDriver())
+        .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+        .build()
 }

@@ -4,15 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.medqb.app.shared.domain.SnackbarSink
-import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
 import com.medqb.app.shared.domain.repository.FilterStateRepository
-import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
+import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
-import com.medqb.app.shared.domain.settings.ObserveSettingsUseCase
-import com.medqb.app.shared.domain.settings.UpdateSettingUseCase
+import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.StatusFilter
@@ -22,32 +21,29 @@ import com.medqb.app.shared.viewmodel.filter.FilterSelectionController
 import com.medqb.app.shared.viewmodel.state.FilterPane
 import com.medqb.app.shared.viewmodel.state.FilterUiState
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FilterHubViewModel(
     activeDatabaseState: ActiveDatabaseState,
-    applyFiltersUseCase: ApplyFiltersUseCase,
+    questionBankRepository: QuestionBankRepository,
     normalizeSystemSelectionUseCase: NormalizeSystemSelectionUseCase,
-    private val observeSettingsUseCase: ObserveSettingsUseCase,
-    private val updateSettingUseCase: UpdateSettingUseCase,
+    private val settingsRepository: SettingsRepository,
     snackbarSink: SnackbarSink,
     filterStateRepository: FilterStateRepository,
     savedStateHandle: SavedStateHandle,
-    historyOperationsGateway: HistoryOperationsGateway,
+    localContentRepository: LocalContentRepository,
     sessionRepository: QuizSessionRepository,
     markedQuestionsRepository: MarkedQuestionsRepository,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FilterUiState.EMPTY)
@@ -59,7 +55,7 @@ class FilterHubViewModel(
         activeDatabaseState = activeDatabaseState,
         filterStateRepository = filterStateRepository,
         savedStateHandle = savedStateHandle,
-        applyFiltersUseCase = applyFiltersUseCase,
+        questionBankRepository = questionBankRepository,
         normalizeSystemSelectionUseCase = normalizeSystemSelectionUseCase,
         ioDispatcher = ioDispatcher,
     )
@@ -69,9 +65,9 @@ class FilterHubViewModel(
         state = _state,
         activeDatabaseState = activeDatabaseState,
         filterStateRepository = filterStateRepository,
-        applyFiltersUseCase = applyFiltersUseCase,
+        questionBankRepository = questionBankRepository,
         snackbarSink = snackbarSink,
-        historyOperationsGateway = historyOperationsGateway,
+        localContentRepository = localContentRepository,
         sessionRepository = sessionRepository,
         markedQuestionsRepository = markedQuestionsRepository,
         ioDispatcher = ioDispatcher,
@@ -87,8 +83,12 @@ class FilterHubViewModel(
     }
 
     private fun setupSettingsCollectors() {
-        observeSettingsUseCase.observeAll()
-            .map { it.isLoggingEnabled to it.submissionMode }
+        combine(
+            settingsRepository.isLoggingEnabled,
+            settingsRepository.submissionMode,
+        ) { isLoggingEnabled, submissionMode ->
+            isLoggingEnabled to submissionMode
+        }
             .distinctUntilChanged()
             .onEach { (isLoggingEnabled, submissionMode) ->
                 _state.update {
@@ -117,15 +117,11 @@ class FilterHubViewModel(
     fun clearAllFilters() = selectionController.clearAllFilters()
 
     fun setLoggingEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            updateSettingUseCase.setLoggingEnabled(enabled)
-        }
+        settingsRepository.setLoggingEnabled(enabled)
     }
 
     fun setSubmissionMode(mode: SubmissionMode) {
-        viewModelScope.launch {
-            updateSettingUseCase.setSubmissionMode(mode)
-        }
+        settingsRepository.setSubmissionMode(mode)
     }
 
     fun deleteHistoryEntries(entryIds: Set<String>) = resultsController.deleteHistoryEntries(entryIds)

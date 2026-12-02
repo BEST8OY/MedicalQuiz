@@ -1,14 +1,18 @@
 package com.medqb.app.shared.viewmodel.filter
 
 import com.medqb.app.shared.data.FilterStateHolder
-import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.model.ActiveDatabaseInfo
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
 import com.medqb.app.shared.model.Subject
 import com.medqb.app.shared.viewmodel.FakeActiveDatabaseState
-import com.medqb.app.shared.viewmodel.FakeHistoryOperationsGateway
+import com.medqb.app.shared.viewmodel.FakeLocalContentRepository
 import com.medqb.app.shared.viewmodel.FakeMarkedQuestionsRepository
 import com.medqb.app.shared.viewmodel.FakeQuestionBankRepository
 import com.medqb.app.shared.viewmodel.FakeQuizSessionRepository
@@ -49,6 +53,22 @@ class FilterResultsControllerTest {
         Dispatchers.resetMain()
     }
 
+    private fun sampleSession(
+        id: String = "sess-1",
+        databaseName: String = "Cardio.db",
+        selectedSubjects: List<Long> = listOf(1L),
+    ) = QuizSession(
+        id = id,
+        databaseName = databaseName,
+        selectedSubjectIds = selectedSubjects,
+        excludedSubjectIds = listOf(2L),
+        selectedSystemIds = listOf(3L),
+        excludedSystemIds = listOf(4L),
+        statusFilter = StatusFilter(setOf(QuestionStatus.ANSWERED_INCORRECTLY), StatusScope.LATEST_ATTEMPT),
+        currentQuestionIndex = 0,
+        selectedDifficultyTiers = setOf(DifficultyTier.EASY),
+    )
+
     @Test
     fun loadsSubjectsPreviewCountAndFiltersHistoryByActiveDb() = runTest(StandardTestDispatcher(scheduler)) {
         val dispatcher = StandardTestDispatcher(scheduler)
@@ -85,9 +105,9 @@ class FilterResultsControllerTest {
             state = state,
             activeDatabaseState = activeState,
             filterStateRepository = FilterStateHolder(),
-            applyFiltersUseCase = ApplyFiltersUseCase(bankRepo),
+            questionBankRepository = bankRepo,
             snackbarSink = FakeSnackbarSink(),
-            historyOperationsGateway = FakeHistoryOperationsGateway(),
+            localContentRepository = FakeLocalContentRepository(),
             sessionRepository = sessionRepo,
             markedQuestionsRepository = markedRepo,
             ioDispatcher = dispatcher,
@@ -104,60 +124,281 @@ class FilterResultsControllerTest {
     }
 
     @Test
-    fun restoreHistoryEntryGuardsAgainstConcurrentInvocationAndHandlesGatewayOperations() = runTest(StandardTestDispatcher(scheduler)) {
+    fun restoreHistoryEntryChecksAvailabilitySessionPresenceAndConcurrentCalls() = runTest(StandardTestDispatcher(scheduler)) {
         val dispatcher = StandardTestDispatcher(scheduler)
         val controllerScope = CoroutineScope(dispatcher)
         val gate = CompletableDeferred<Unit>()
-        val gateway = FakeHistoryOperationsGateway(
-            restoreResult = "bankA.db",
-            questionIdsResult = "1\n2\n",
-            restoreGate = gate,
-        )
+        val baseSessionRepo = FakeQuizSessionRepository()
+        val sessionRepo = object : QuizSessionRepository by baseSessionRepo {
+            override suspend fun restoreHistoryEntry(entryId: String): QuizSession? {
+                gate.await()
+                return baseSessionRepo.restoreHistoryEntry(entryId)
+            }
+        }
+        val localContent = FakeLocalContentRepository(databases = listOf("Cardio.db"))
         val state = MutableStateFlow(FilterUiState.EMPTY)
         val controller = FilterResultsController(
             scope = controllerScope,
             state = state,
             activeDatabaseState = FakeActiveDatabaseState(),
             filterStateRepository = FilterStateHolder(),
-            applyFiltersUseCase = ApplyFiltersUseCase(FakeQuestionBankRepository()),
+            questionBankRepository = FakeQuestionBankRepository("Cardio"),
             snackbarSink = FakeSnackbarSink(),
-            historyOperationsGateway = gateway,
+            localContentRepository = localContent,
+            sessionRepository = sessionRepo,
+            markedQuestionsRepository = FakeMarkedQuestionsRepository(),
+            ioDispatcher = dispatcher,
+        )
+
+        // Missing DB fails cleanly
+        var failureCount = 0
+        controller.restoreHistoryEntry(
+            entry = sampleSession(id = "s-missing-db", databaseName = "Renal.db"),
+            onSuccess = {},
+            onFailure = { failureCount++ },
+        )
+        advanceUntilIdle()
+        assertEquals(1, failureCount)
+
+        // Missing session in DB fails cleanly
+        controller.restoreHistoryEntry(
+            entry = sampleSession(id = "s-missing", databaseName = "Cardio"),
+            onSuccess = {},
+            onFailure = { failureCount++ },
+        )
+        runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(2, failureCount)
+
+        // Matching DB & session succeeds and rejects duplicate in-flight restore
+        val secondGate = CompletableDeferred<Unit>()
+        baseSessionRepo.restorableEntries["sess-1"] = sampleSession(id = "sess-1", databaseName = "Cardio")
+        val gatedRepo = object : QuizSessionRepository by baseSessionRepo {
+            override suspend fun restoreHistoryEntry(entryId: String): QuizSession? {
+                secondGate.await()
+                return baseSessionRepo.restoreHistoryEntry(entryId)
+            }
+        }
+        val gatedController = FilterResultsController(
+            scope = controllerScope,
+            state = state,
+            activeDatabaseState = FakeActiveDatabaseState(),
+            filterStateRepository = FilterStateHolder(),
+            questionBankRepository = FakeQuestionBankRepository("Cardio"),
+            snackbarSink = FakeSnackbarSink(),
+            localContentRepository = localContent,
+            sessionRepository = gatedRepo,
+            markedQuestionsRepository = FakeMarkedQuestionsRepository(),
+            ioDispatcher = dispatcher,
+        )
+        var successDb: String? = null
+        var successCount = 0
+        gatedController.restoreHistoryEntry(
+            entry = sampleSession(id = "sess-1", databaseName = "Cardio"),
+            onSuccess = {
+                successCount++
+                successDb = it
+            },
+            onFailure = {},
+        )
+        runCurrent()
+        assertTrue(gatedController.isRestoringHistory.value)
+
+        gatedController.restoreHistoryEntry(
+            entry = sampleSession(id = "sess-1", databaseName = "Cardio"),
+            onSuccess = { successCount++ },
+            onFailure = {},
+        )
+        secondGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(gatedController.isRestoringHistory.value)
+        assertEquals(1, successCount)
+        assertEquals("Cardio.db", successDb)
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun deleteRenameAndUndoDelegateCleanlyAndSkipEmptySets() = runTest(StandardTestDispatcher(scheduler)) {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val controllerScope = CoroutineScope(dispatcher)
+        val deletedCalls = mutableListOf<Set<String>>()
+        val renamedCalls = mutableListOf<Pair<String, String>>()
+        val restoredDeletedCalls = mutableListOf<QuizSession>()
+        val sessionRepo = object : QuizSessionRepository by FakeQuizSessionRepository() {
+            override suspend fun deleteHistoryEntries(entryIds: Set<String>) {
+                deletedCalls += entryIds
+            }
+
+            override suspend fun renameHistoryEntry(entryId: String, newName: String) {
+                renamedCalls += entryId to newName
+            }
+
+            override suspend fun restoreDeletedHistoryEntry(entry: QuizSession) {
+                restoredDeletedCalls += entry
+            }
+        }
+        val controller = FilterResultsController(
+            scope = controllerScope,
+            state = MutableStateFlow(FilterUiState.EMPTY),
+            activeDatabaseState = FakeActiveDatabaseState(),
+            filterStateRepository = FilterStateHolder(),
+            questionBankRepository = FakeQuestionBankRepository(),
+            snackbarSink = FakeSnackbarSink(),
+            localContentRepository = FakeLocalContentRepository(),
+            sessionRepository = sessionRepo,
+            markedQuestionsRepository = FakeMarkedQuestionsRepository(),
+            ioDispatcher = dispatcher,
+        )
+
+        controller.deleteHistoryEntries(emptySet())
+        controller.undoHistoryEntries(emptyList())
+        advanceUntilIdle()
+        assertTrue(deletedCalls.isEmpty())
+        assertTrue(restoredDeletedCalls.isEmpty())
+
+        val entry = sampleSession()
+        controller.deleteHistoryEntries(setOf("a", "b"))
+        controller.renameHistoryEntry("a", "Renamed")
+        controller.undoHistoryEntries(listOf(entry))
+        advanceUntilIdle()
+
+        assertEquals(listOf(setOf("a", "b")), deletedCalls)
+        assertEquals(listOf("a" to "Renamed"), renamedCalls)
+        assertEquals(listOf(entry), restoredDeletedCalls)
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun copyQuestionIdsForHistoryEntriesFiltersByActiveDbSkipsBlankAndFormatsLines() = runTest(StandardTestDispatcher(scheduler)) {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val controllerScope = CoroutineScope(dispatcher)
+        var capturedDifficulty: Set<DifficultyTier>? = null
+        val bankRepo = FakeQuestionBankRepository("Cardio").apply {
+            delegate.questionIdsProvider = { subjects, excludedSubjects, systems, excludedSystems, statusFilter, difficulty ->
+                capturedDifficulty = difficulty
+                assertEquals(listOf(1L), subjects)
+                assertEquals(listOf(2L), excludedSubjects)
+                assertEquals(listOf(3L), systems)
+                assertEquals(listOf(4L), excludedSystems)
+                assertEquals(StatusScope.LATEST_ATTEMPT, statusFilter.scope)
+                listOf(101L, 102L)
+            }
+        }
+        val controller = FilterResultsController(
+            scope = controllerScope,
+            state = MutableStateFlow(FilterUiState.EMPTY),
+            activeDatabaseState = FakeActiveDatabaseState(),
+            filterStateRepository = FilterStateHolder(),
+            questionBankRepository = bankRepo,
+            snackbarSink = FakeSnackbarSink(),
+            localContentRepository = FakeLocalContentRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             markedQuestionsRepository = FakeMarkedQuestionsRepository(),
             ioDispatcher = dispatcher,
         )
-        val entry = QuizSession(
-            id = "s1",
-            databaseName = "bankA",
-            selectedSubjectIds = emptyList(),
-            selectedSystemIds = emptyList(),
-            statusFilter = StatusFilter.ALL,
-            currentQuestionIndex = 0,
+
+        val entries = listOf(
+            sampleSession(id = "blank", databaseName = "  "),
+            sampleSession(id = "other", databaseName = "Renal.db"),
+            sampleSession(id = "match", databaseName = "Cardio.db"),
+        )
+        var copiedText = ""
+        controller.copyQuestionIdsForHistoryEntries(entries) { copiedText = it }
+        advanceUntilIdle()
+
+        assertEquals(setOf(DifficultyTier.EASY), capturedDifficulty)
+        assertEquals("101\n102\n", copiedText)
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun subjectsAndSystemsFetchErrorsEmitErrorResourceAndSnackbar() = runTest(StandardTestDispatcher(scheduler)) {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val controllerScope = CoroutineScope(dispatcher)
+        val snackbarSink = FakeSnackbarSink()
+        val bankRepo = FakeQuestionBankRepository("bankA").apply {
+            failGetSubjects = true
+            failGetSystems = true
+        }
+        val state = MutableStateFlow(FilterUiState.EMPTY)
+        val controller = FilterResultsController(
+            scope = controllerScope,
+            state = state,
+            activeDatabaseState = FakeActiveDatabaseState(ActiveDatabaseInfo("bankA", instanceId = 1L)),
+            filterStateRepository = FilterStateHolder(),
+            questionBankRepository = bankRepo,
+            snackbarSink = snackbarSink,
+            localContentRepository = FakeLocalContentRepository(),
+            sessionRepository = FakeQuizSessionRepository(),
+            markedQuestionsRepository = FakeMarkedQuestionsRepository(),
+            ioDispatcher = dispatcher,
         )
 
-        var successDb: String? = null
-        controller.restoreHistoryEntry(entry, onSuccess = { successDb = it }, onFailure = {})
-        runCurrent()
-        assertTrue(controller.isRestoringHistory.value)
-
-        // Duplicate call while in flight must be ignored
-        controller.restoreHistoryEntry(entry, onSuccess = {}, onFailure = {})
-        gate.complete(Unit)
+        controller.start()
         advanceUntilIdle()
 
-        assertFalse(controller.isRestoringHistory.value)
-        assertEquals("bankA.db", successDb)
-        assertEquals(1, gateway.restoredEntries.size)
+        assertEquals(Resource.Error("subjects boom"), state.value.subjectsResource)
+        assertEquals(Resource.Error("systems boom"), state.value.systemsResource)
+        assertEquals<List<SnackbarMessage>>(
+            listOf(
+                SnackbarMessage.Simple("Error fetching subjects: subjects boom"),
+                SnackbarMessage.Simple("Error fetching systems: systems boom"),
+            ),
+            snackbarSink.messages,
+        )
+        controllerScope.cancel()
+    }
 
-        var copiedText = ""
-        controller.copyQuestionIdsForHistoryEntries(listOf(entry)) { copiedText = it }
+    @Test
+    fun historyMutationsCatchRepositoryExceptionsWithoutCrashingScope() = runTest(StandardTestDispatcher(scheduler)) {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val controllerScope = CoroutineScope(dispatcher)
+        val sessionRepo = object : QuizSessionRepository by FakeQuizSessionRepository() {
+            override suspend fun deleteHistoryEntries(entryIds: Set<String>) {
+                throw IllegalStateException("delete boom")
+            }
+
+            override suspend fun renameHistoryEntry(entryId: String, newName: String) {
+                throw IllegalStateException("rename boom")
+            }
+
+            override suspend fun restoreDeletedHistoryEntry(entry: QuizSession) {
+                throw IllegalStateException("undo boom")
+            }
+        }
+        val bankRepo = FakeQuestionBankRepository("Cardio").apply {
+            failGetQuestionIds = true
+        }
+        val localContent = FakeLocalContentRepository().apply {
+            listDatabasesError = IllegalStateException("list boom")
+        }
+        val controller = FilterResultsController(
+            scope = controllerScope,
+            state = MutableStateFlow(FilterUiState.EMPTY),
+            activeDatabaseState = FakeActiveDatabaseState(),
+            filterStateRepository = FilterStateHolder(),
+            questionBankRepository = bankRepo,
+            snackbarSink = FakeSnackbarSink(),
+            localContentRepository = localContent,
+            sessionRepository = sessionRepo,
+            markedQuestionsRepository = FakeMarkedQuestionsRepository(),
+            ioDispatcher = dispatcher,
+        )
+
+        var restoreFailureCalled = false
+        var copiedResult: String? = null
         controller.deleteHistoryEntries(setOf("s1"))
-        controller.renameHistoryEntry("s1", "Renamed")
+        controller.renameHistoryEntry("s1", "New")
+        controller.undoHistoryEntries(listOf(sampleSession()))
+        controller.restoreHistoryEntry(sampleSession(), onSuccess = {}, onFailure = { restoreFailureCalled = true })
+        controller.copyQuestionIdsForHistoryEntries(listOf(sampleSession())) { copiedResult = it }
         advanceUntilIdle()
 
-        assertEquals("1\n2\n", copiedText)
-        assertEquals(listOf(setOf("s1")), gateway.deletedSets)
-        assertEquals(listOf("s1" to "Renamed"), gateway.renamedCalls)
+        assertTrue(restoreFailureCalled)
+        assertFalse(controller.isRestoringHistory.value)
+        assertEquals("", copiedResult)
         controllerScope.cancel()
     }
 }

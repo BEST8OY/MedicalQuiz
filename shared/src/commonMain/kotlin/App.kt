@@ -52,7 +52,6 @@ import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBNavConfig
 import com.medqb.app.shared.navigation.PredictivePopFloatSpec
 import com.medqb.app.shared.navigation.PredictivePopIntOffsetSpec
-import com.medqb.app.shared.orchestration.rememberAppWorkflow
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.entry.DatabaseSelectionEntry
 import com.medqb.app.shared.ui.entry.FilterEntry
@@ -60,9 +59,11 @@ import com.medqb.app.shared.ui.entry.HtmlViewerEntry
 import com.medqb.app.shared.ui.entry.MediaViewerEntry
 import com.medqb.app.shared.ui.entry.QuizEntry
 import com.medqb.app.shared.ui.entry.SettingsEntry
+import com.medqb.app.shared.ui.entry.rememberAppWorkflow
 import com.medqb.app.shared.ui.entry.rememberMedQBNavEntries
 import com.medqb.app.shared.ui.theme.AppTheme
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
+import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.LocalSharedTransitionScope
 import com.medqb.app.shared.ui.LocalSnackbarBottomPadding
 import com.medqb.app.shared.ui.SnackbarClearanceRegistry
@@ -90,7 +91,7 @@ fun App() {
         val backStack = rememberNavBackStack(MedQBNavConfig, START_DESTINATION)
         val navigator = remember(backStack) { AppNavigator(backStack) }
         val workflow = rememberAppWorkflow(
-            workflowCoordinator = graph.workflowCoordinator,
+            databaseLifecycleRepository = graph.databaseLifecycleRepository,
             filterStateRepository = graph.filterStateRepository,
         )
 
@@ -106,7 +107,7 @@ fun App() {
 
         val navigateToMediaViewer: (List<String>, Int) -> Unit = remember(
             scope,
-            graph.mediaNavigationCoordinator,
+            graph.mediaViewerRouteResolver,
             navigator,
         ) {
             var mediaNavJob: Job? = null
@@ -114,7 +115,7 @@ fun App() {
                 val originRoute = navigator.currentRoute
                 mediaNavJob?.cancel()
                 mediaNavJob = scope.launch {
-                    val route = graph.mediaNavigationCoordinator.resolveMediaViewerRoute(files, index)
+                    val route = graph.mediaViewerRouteResolver.resolveMediaViewerRoute(files, index)
                     if (route != null && navigator.currentRoute == originRoute) {
                         navigator.navigateOrPopTo(route)
                     }
@@ -242,6 +243,7 @@ fun App() {
                     CompositionLocalProvider(
                         LocalSharedTransitionScope provides this@SharedTransitionLayout,
                         LocalSnackbarBottomPadding provides snackbarClearanceRegistry,
+                        LocalIoDispatcher provides graph.ioDispatcher,
                     ) {
                         val layoutDirection = LocalLayoutDirection.current
                         val ltrSign = if (layoutDirection == LayoutDirection.Ltr) 1 else -1

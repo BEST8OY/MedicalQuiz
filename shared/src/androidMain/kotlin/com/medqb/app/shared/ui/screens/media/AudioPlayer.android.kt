@@ -2,6 +2,7 @@ package com.medqb.app.shared.ui.screens.media
 
 import android.net.Uri
 import androidx.annotation.OptIn
+import java.io.File
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,7 +58,7 @@ actual fun AudioPlayer(
 
     val exoPlayer = remember(filePath) {
         ExoPlayer.Builder(context).build().apply {
-            val mediaItem = MediaItem.fromUri(Uri.parse("file://$filePath"))
+            val mediaItem = MediaItem.fromUri(Uri.fromFile(File(filePath)))
             setMediaItem(mediaItem)
             prepare()
             this.playWhenReady = playWhenReady

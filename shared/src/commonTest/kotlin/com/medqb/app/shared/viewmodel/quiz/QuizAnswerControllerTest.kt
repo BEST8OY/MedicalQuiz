@@ -1,9 +1,10 @@
 package com.medqb.app.shared.viewmodel.quiz
 
-import com.medqb.app.shared.domain.quiz.ClearQuestionLogUseCase
 import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.model.ActiveDatabaseInfo
 import com.medqb.app.shared.model.Question
+import com.medqb.app.shared.model.QuestionPerformance
 import com.medqb.app.shared.viewmodel.FakeActiveDatabaseState
 import com.medqb.app.shared.viewmodel.FakeQuestionBankRepository
 import com.medqb.app.shared.viewmodel.state.QuizUiState
@@ -58,6 +59,16 @@ class QuizAnswerControllerTest {
         sysId = null,
     )
 
+    private fun samplePerformance(qid: Long = 1L) = QuestionPerformance(
+        qid = qid,
+        lastCorrect = true,
+        everCorrect = true,
+        everIncorrect = false,
+        attempts = 1,
+        correctCount = 1,
+        incorrectCount = 0,
+    )
+
     @Test
     fun submitAnswerAndClearLogUpdatePerformanceAndRespectStaleDbGuard() = runTest(StandardTestDispatcher(scheduler)) {
         val dispatcher = StandardTestDispatcher(scheduler)
@@ -78,7 +89,7 @@ class QuizAnswerControllerTest {
             state = state,
             activeDatabaseState = activeState,
             submitAnswerUseCase = SubmitAnswerUseCase(bankRepo),
-            clearQuestionLogUseCase = ClearQuestionLogUseCase(bankRepo),
+            questionBankRepository = bankRepo,
             ioDispatcher = dispatcher,
             sessionIdProvider = { "sess-1" },
             elapsedSecondsProvider = { 9L },
@@ -122,7 +133,7 @@ class QuizAnswerControllerTest {
             state = state,
             activeDatabaseState = activeState,
             submitAnswerUseCase = SubmitAnswerUseCase(bankRepo),
-            clearQuestionLogUseCase = ClearQuestionLogUseCase(bankRepo),
+            questionBankRepository = bankRepo,
             ioDispatcher = dispatcher,
             sessionIdProvider = { "sess-1" },
             elapsedSecondsProvider = { 5L },
@@ -163,7 +174,7 @@ class QuizAnswerControllerTest {
             state = state,
             activeDatabaseState = activeState,
             submitAnswerUseCase = SubmitAnswerUseCase(bankRepo),
-            clearQuestionLogUseCase = ClearQuestionLogUseCase(bankRepo),
+            questionBankRepository = bankRepo,
             ioDispatcher = dispatcher,
             sessionIdProvider = { "sess-1" },
             elapsedSecondsProvider = { 5L },
@@ -182,6 +193,126 @@ class QuizAnswerControllerTest {
         // answerSubmitted stays true for bankA's snapshot (not clobbered after DB switch)
         assertTrue(state.value.answerSubmitted)
         assertFalse(snackbars.isEmpty())
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun clearCurrentQuestionLogEmitsDatabaseUnavailableWhenRepositoryReturnsFalse() = runTest(StandardTestDispatcher(scheduler)) {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val controllerScope = CoroutineScope(dispatcher)
+        val activeState = FakeActiveDatabaseState(ActiveDatabaseInfo("bank", instanceId = 1L))
+        val bankRepo = FakeQuestionBankRepository("bank").apply {
+            clearLogResultOverride = false
+        }
+        val initialPerf = samplePerformance(1L)
+        val state = MutableStateFlow(
+            QuizUiState(
+                databaseName = "bank",
+                currentQuestion = sampleQuestion(1L),
+                currentPerformance = initialPerf,
+            ),
+        )
+        val snackbars = mutableListOf<String>()
+        val controller = QuizAnswerController(
+            scope = controllerScope,
+            state = state,
+            activeDatabaseState = activeState,
+            submitAnswerUseCase = SubmitAnswerUseCase(bankRepo),
+            questionBankRepository = bankRepo,
+            ioDispatcher = dispatcher,
+            sessionIdProvider = { "sess-1" },
+            elapsedSecondsProvider = { 0L },
+            emitSnackbar = { snackbars += it },
+        )
+
+        controller.clearCurrentQuestionLog()
+        advanceUntilIdle()
+
+        assertEquals(initialPerf, state.value.currentPerformance)
+        assertEquals(listOf("Database not available"), snackbars)
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun clearCurrentQuestionLogEmitsErrorSnackbarAndPreservesPerformanceWhenRepositoryThrows() = runTest(StandardTestDispatcher(scheduler)) {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val controllerScope = CoroutineScope(dispatcher)
+        val activeState = FakeActiveDatabaseState(ActiveDatabaseInfo("bank", instanceId = 1L))
+        val bankRepo = FakeQuestionBankRepository("bank").apply {
+            failClearLog = true
+        }
+        val initialPerf = samplePerformance(1L)
+        val state = MutableStateFlow(
+            QuizUiState(
+                databaseName = "bank",
+                currentQuestion = sampleQuestion(1L),
+                currentPerformance = initialPerf,
+            ),
+        )
+        val snackbars = mutableListOf<String>()
+        val controller = QuizAnswerController(
+            scope = controllerScope,
+            state = state,
+            activeDatabaseState = activeState,
+            submitAnswerUseCase = SubmitAnswerUseCase(bankRepo),
+            questionBankRepository = bankRepo,
+            ioDispatcher = dispatcher,
+            sessionIdProvider = { "sess-1" },
+            elapsedSecondsProvider = { 0L },
+            emitSnackbar = { snackbars += it },
+        )
+
+        controller.clearCurrentQuestionLog()
+        advanceUntilIdle()
+
+        assertEquals(initialPerf, state.value.currentPerformance)
+        assertEquals(listOf("Failed to clear log: clear log boom"), snackbars)
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun clearCurrentQuestionLogIgnoresStaleResultWhenDatabaseSwitchesMidClear() = runTest(StandardTestDispatcher(scheduler)) {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val controllerScope = CoroutineScope(dispatcher)
+        val gate = CompletableDeferred<Unit>()
+        val activeState = FakeActiveDatabaseState(ActiveDatabaseInfo("bankA", instanceId = 1L))
+        val baseBankRepo = FakeQuestionBankRepository("bankA")
+        val bankRepo = object : QuestionBankRepository by baseBankRepo {
+            override suspend fun clearLogForQuestion(dbName: String, questionId: Long): Boolean {
+                gate.await()
+                return baseBankRepo.clearLogForQuestion(dbName, questionId)
+            }
+        }
+        val initialPerf = samplePerformance(1L)
+        val state = MutableStateFlow(
+            QuizUiState(
+                databaseName = "bankA",
+                currentQuestion = sampleQuestion(1L),
+                currentPerformance = initialPerf,
+            ),
+        )
+        val snackbars = mutableListOf<String>()
+        val controller = QuizAnswerController(
+            scope = controllerScope,
+            state = state,
+            activeDatabaseState = activeState,
+            submitAnswerUseCase = SubmitAnswerUseCase(bankRepo),
+            questionBankRepository = bankRepo,
+            ioDispatcher = dispatcher,
+            sessionIdProvider = { "sess-1" },
+            elapsedSecondsProvider = { 0L },
+            emitSnackbar = { snackbars += it },
+        )
+
+        controller.clearCurrentQuestionLog()
+        runCurrent()
+
+        activeState.activeDatabaseInfo.value = ActiveDatabaseInfo("bankB", instanceId = 2L)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(initialPerf, state.value.currentPerformance)
+        assertTrue(snackbars.isEmpty())
         controllerScope.cancel()
     }
 }

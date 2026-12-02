@@ -1,8 +1,5 @@
 package com.medqb.app.shared.viewmodel.quiz
 
-import com.medqb.app.shared.domain.highlight.AddHighlightUseCase
-import com.medqb.app.shared.domain.highlight.ChangeHighlightColorUseCase
-import com.medqb.app.shared.domain.highlight.RemoveHighlightUseCase
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.model.Question
@@ -19,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -67,9 +65,7 @@ class QuizHighlightsControllerTest {
         val controller = QuizHighlightsController(
             scope = controllerScope,
             state = state,
-            addHighlightUseCase = AddHighlightUseCase(repo),
-            removeHighlightUseCase = RemoveHighlightUseCase(repo),
-            changeHighlightColorUseCase = ChangeHighlightColorUseCase(repo),
+            textHighlightsRepository = repo,
             ioDispatcher = dispatcher,
         )
 
@@ -108,9 +104,7 @@ class QuizHighlightsControllerTest {
         val controller = QuizHighlightsController(
             scope = controllerScope,
             state = state,
-            addHighlightUseCase = AddHighlightUseCase(repo),
-            removeHighlightUseCase = RemoveHighlightUseCase(repo),
-            changeHighlightColorUseCase = ChangeHighlightColorUseCase(repo),
+            textHighlightsRepository = repo,
             ioDispatcher = dispatcher,
         )
 
@@ -144,9 +138,7 @@ class QuizHighlightsControllerTest {
         val controller = QuizHighlightsController(
             scope = controllerScope,
             state = state,
-            addHighlightUseCase = AddHighlightUseCase(repo),
-            removeHighlightUseCase = RemoveHighlightUseCase(repo),
-            changeHighlightColorUseCase = ChangeHighlightColorUseCase(repo),
+            textHighlightsRepository = repo,
             ioDispatcher = dispatcher,
         )
 
@@ -161,6 +153,39 @@ class QuizHighlightsControllerTest {
 
         assertTrue(state.value.questionHighlights.isEmpty())
         assertTrue(repo.highlightsFor("bank", 1L).isEmpty())
+        controllerScope.cancel()
+    }
+
+    @Test
+    fun partitionsExplanationHighlightsAndCatchesRepositoryExceptions() = runTest(StandardTestDispatcher(scheduler)) {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val controllerScope = CoroutineScope(dispatcher)
+        val repo = FakeTextHighlightsRepository()
+        val state = MutableStateFlow(
+            QuizUiState(databaseName = "bank", currentQuestion = sampleQuestion(1L)),
+        )
+        val controller = QuizHighlightsController(
+            scope = controllerScope,
+            state = state,
+            textHighlightsRepository = repo,
+            ioDispatcher = dispatcher,
+        )
+
+        controller.addHighlight(HighlightSection.QUESTION, "q:0", 0, 4, "stem", HighlightColor.YELLOW)
+        controller.addHighlight(HighlightSection.EXPLANATION, "e:0", 0, 5, "pearl", HighlightColor.GREEN)
+        advanceUntilIdle()
+
+        assertEquals(1, state.value.questionHighlights.size)
+        assertEquals(1, state.value.explanationHighlights.size)
+        assertEquals("pearl", state.value.explanationHighlights.single().highlightedText)
+
+        // Repository write exception is caught without crashing controllerScope or mutating published state
+        repo.failWrites = true
+        controller.addHighlight(HighlightSection.EXPLANATION, "e:1", 0, 3, "err", HighlightColor.PINK)
+        advanceUntilIdle()
+
+        assertTrue(controllerScope.isActive)
+        assertEquals(1, state.value.explanationHighlights.size)
         controllerScope.cancel()
     }
 }

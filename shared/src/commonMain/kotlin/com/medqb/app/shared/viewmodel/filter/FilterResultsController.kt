@@ -1,11 +1,11 @@
 package com.medqb.app.shared.viewmodel.filter
 
 import com.medqb.app.shared.domain.SnackbarSink
-import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
 import com.medqb.app.shared.domain.repository.FilterStateRepository
-import com.medqb.app.shared.domain.repository.HistoryOperationsGateway
+import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.domain.repository.MarkedQuestionsRepository
+import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.model.ActiveDatabaseInfo
 import com.medqb.app.shared.model.QuestionFilter
@@ -13,6 +13,7 @@ import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.Resource
 import com.medqb.app.shared.model.SnackbarMessage
+import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.viewmodel.state.FilterUiState
 import kotlinx.coroutines.CancellationException
@@ -49,9 +50,9 @@ internal class FilterResultsController(
     private val state: MutableStateFlow<FilterUiState>,
     private val activeDatabaseState: ActiveDatabaseState,
     private val filterStateRepository: FilterStateRepository,
-    private val applyFiltersUseCase: ApplyFiltersUseCase,
+    private val questionBankRepository: QuestionBankRepository,
     private val snackbarSink: SnackbarSink,
-    private val historyOperationsGateway: HistoryOperationsGateway,
+    private val localContentRepository: LocalContentRepository,
     private val sessionRepository: QuizSessionRepository,
     private val markedQuestionsRepository: MarkedQuestionsRepository,
     private val ioDispatcher: CoroutineDispatcher,
@@ -82,7 +83,7 @@ internal class FilterResultsController(
             else markedQuestionsRepository.observeMarkedQuestionIds(dbName)
         }
         .distinctUntilChanged()
-        .stateIn(scope, SharingStarted.Eagerly, emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     fun start() {
         setupMarkedQuestionTracking()
@@ -103,7 +104,7 @@ internal class FilterResultsController(
 
     private fun setupDifficultyTracking() {
         activeDatabaseState.activeDatabaseInfo
-            .map { active -> active?.let { applyFiltersUseCase.isDifficultyAvailable() } }
+            .map { active -> active?.let { questionBankRepository.isDifficultyAvailable() } }
             .distinctUntilChanged()
             .onEach { isAvail ->
                 state.update { it.copy(isDifficultyAvailable = isAvail) }
@@ -124,16 +125,16 @@ internal class FilterResultsController(
             .distinctUntilChanged()
             .flatMapLatest { params ->
                 flow {
-                    if (params.active == null || applyFiltersUseCase.isDifficultyAvailable() != true) {
+                    if (params.active == null || questionBankRepository.isDifficultyAvailable() != true) {
                         emit(emptyMap())
                     } else {
                         val counts = withContext(ioDispatcher) {
                             try {
-                                applyFiltersUseCase.getDifficultyCounts(params.filter)
+                                questionBankRepository.getDifficultyCounts(params.filter)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                Logger.e("FilterResultsController", "Error fetching difficulty counts", e)
+                                Logger.e(TAG, "Error fetching difficulty counts", e)
                                 emptyMap()
                             }
                         }
@@ -160,7 +161,7 @@ internal class FilterResultsController(
                     }
                     emit(Resource.Loading)
                     try {
-                        val subjects = withContext(ioDispatcher) { applyFiltersUseCase.getSubjects() }
+                        val subjects = withContext(ioDispatcher) { questionBankRepository.getSubjects() }
                         emit(Resource.Success(subjects))
                     } catch (e: CancellationException) {
                         throw e
@@ -190,7 +191,7 @@ internal class FilterResultsController(
                     emit(Resource.Loading)
                     try {
                         val systems = withContext(ioDispatcher) {
-                            applyFiltersUseCase.getSystems(subjectIds)
+                            questionBankRepository.getSystems(subjectIds.takeIf { it.isNotEmpty() }?.toList())
                         }
                         emit(Resource.Success(systems))
                     } catch (e: CancellationException) {
@@ -226,11 +227,11 @@ internal class FilterResultsController(
                     } else {
                         val count = withContext(ioDispatcher) {
                             try {
-                                applyFiltersUseCase.previewQuestionCount(params.filter)
+                                questionBankRepository.countQuestionIds(params.filter)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                Logger.e("FilterResultsController", "Error computing preview question count", e)
+                                Logger.e(TAG, "Error computing preview question count", e)
                                 0
                             }
                         }
@@ -264,20 +265,40 @@ internal class FilterResultsController(
     }
 
     fun deleteHistoryEntries(entryIds: Set<String>) {
+        if (entryIds.isEmpty()) return
         scope.launch {
-            historyOperationsGateway.deleteHistoryEntries(entryIds)
+            try {
+                sessionRepository.deleteHistoryEntries(entryIds)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(TAG, "Error deleting history entries", e)
+            }
         }
     }
 
     fun renameHistoryEntry(entryId: String, newName: String) {
         scope.launch {
-            historyOperationsGateway.renameHistoryEntry(entryId = entryId, newName = newName)
+            try {
+                sessionRepository.renameHistoryEntry(entryId = entryId, newName = newName)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(TAG, "Error renaming history entry $entryId", e)
+            }
         }
     }
 
     fun undoHistoryEntries(entries: List<QuizSession>) {
+        if (entries.isEmpty()) return
         scope.launch {
-            entries.forEach { sessionRepository.restoreDeletedHistoryEntry(it) }
+            try {
+                entries.forEach { sessionRepository.restoreDeletedHistoryEntry(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(TAG, "Error undoing history entry deletion", e)
+            }
         }
     }
 
@@ -290,15 +311,25 @@ internal class FilterResultsController(
         _isRestoringHistory.value = true
         restoreHistoryJob = scope.launch {
             try {
-                val dbName = historyOperationsGateway.restoreHistoryEntry(entry)
-                if (dbName != null) {
-                    onSuccess(dbName)
+                val canonicalEntryDb = canonicalizeDbName(entry.databaseName)
+                val availableDatabases = localContentRepository.listDatabases()
+                val matchingDatabase = availableDatabases.firstOrNull {
+                    canonicalizeDbName(it) == canonicalEntryDb
+                }
+                val restored = if (matchingDatabase != null) {
+                    sessionRepository.restoreHistoryEntry(entry.id)
+                } else {
+                    null
+                }
+                if (matchingDatabase != null && restored != null) {
+                    onSuccess(matchingDatabase)
                 } else {
                     onFailure()
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Logger.e(TAG, "Error restoring history entry ${entry.id}", e)
                 onFailure()
             } finally {
                 _isRestoringHistory.value = false
@@ -312,14 +343,28 @@ internal class FilterResultsController(
     ) {
         scope.launch {
             try {
-                val qids = historyOperationsGateway.getQuestionIdsForHistoryEntries(entries)
+                val qids = withContext(ioDispatcher) {
+                    buildString {
+                        entries.forEach { entry ->
+                            if (canonicalizeDbName(entry.databaseName).isBlank()) return@forEach
+                            val questionIds = questionBankRepository.getQuestionIds(entry.databaseName, entry.filter)
+                            questionIds.forEach { qid ->
+                                appendLine(qid)
+                            }
+                        }
+                    }
+                }
                 onCopied(qids)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Logger.e("FilterResultsController", "Error copying question ids for history entries", e)
+                Logger.e(TAG, "Error copying question ids for history entries", e)
                 onCopied("")
             }
         }
+    }
+
+    private companion object {
+        const val TAG = "FilterResultsController"
     }
 }
