@@ -3,6 +3,7 @@ package com.medqb.app.shared.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.medqb.app.shared.model.SubmissionMode
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -15,15 +16,19 @@ import kotlinx.serialization.modules.subclass
  * for state restoration across process recreation.
  */
 @Serializable
+@SerialName("com.medqb.app.shared.navigation.MedQBRoutes")
 sealed interface MedQBRoutes : NavKey {
 
     @Serializable
+    @SerialName("com.medqb.app.shared.navigation.MedQBRoutes.DatabaseSelection")
     data object DatabaseSelection : MedQBRoutes
 
     @Serializable
+    @SerialName("com.medqb.app.shared.navigation.MedQBRoutes.Filter")
     data object Filter : MedQBRoutes
 
     @Serializable
+    @SerialName("com.medqb.app.shared.navigation.MedQBRoutes.Quiz")
     data class Quiz(
         val sessionId: String = "",
         val databaseName: String = "",
@@ -35,15 +40,18 @@ sealed interface MedQBRoutes : NavKey {
     ) : MedQBRoutes
 
     @Serializable
+    @SerialName("com.medqb.app.shared.navigation.MedQBRoutes.Settings")
     data object Settings : MedQBRoutes
 
     @Serializable
+    @SerialName("com.medqb.app.shared.navigation.MedQBRoutes.MediaViewer")
     data class MediaViewer(
         val files: List<String>,
         val startIndex: Int = 0,
     ) : MedQBRoutes
 
     @Serializable
+    @SerialName("com.medqb.app.shared.navigation.MedQBRoutes.HtmlViewer")
     data class HtmlViewer(
         val fileName: String,
     ) : MedQBRoutes
