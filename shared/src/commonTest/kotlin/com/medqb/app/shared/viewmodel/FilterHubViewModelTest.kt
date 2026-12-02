@@ -3,6 +3,7 @@ package com.medqb.app.shared.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.FilterStateHolder
+import com.medqb.app.shared.data.HistoryOperationsHandler
 import com.medqb.app.shared.data.QuestionBankRepositoryImpl
 import com.medqb.app.shared.domain.filter.ApplyFiltersUseCase
 import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
@@ -16,7 +17,6 @@ import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.StatusScope
 import com.medqb.app.shared.model.Subject
 import com.medqb.app.shared.model.System
-import com.medqb.app.shared.orchestration.AppHistoryCoordinator
 import com.medqb.app.shared.ui.dialogs.ItemFilterState
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -73,7 +73,7 @@ class FilterHubViewModelTest {
             snackbarSink = FakeSnackbarSink(),
             filterStateRepository = filterStateHolder,
             savedStateHandle = savedStateHandle,
-            historyOperationsGateway = AppHistoryCoordinator(
+            historyOperationsGateway = HistoryOperationsHandler(
                 sessionRepository = sessionRepository,
                 localContentRepository = FakeLocalContentRepository(),
                 questionBankRepository = questionBankRepository,
@@ -154,7 +154,7 @@ class FilterHubViewModelTest {
         advanceUntilIdle()
         assertEquals(everIncorrect.serialize(), savedStateHandle.get<String>("status_filter"))
 
-        // Simulates an out-of-ViewModel reset (e.g. AppWorkflowCoordinator on db select):
+        // Simulates an out-of-ViewModel reset (e.g. rememberAppWorkflow on db select):
         // with reactive persistence it must still reach SavedStateHandle.
         filterStateHolder.reset()
         advanceUntilIdle()

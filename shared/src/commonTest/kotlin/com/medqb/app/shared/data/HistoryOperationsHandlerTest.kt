@@ -1,5 +1,6 @@
-package com.medqb.app.shared.orchestration
+package com.medqb.app.shared.data
 
+import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.QuizSession
@@ -22,7 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class AppHistoryCoordinatorTest {
+class HistoryOperationsHandlerTest {
 
     private val scheduler = TestCoroutineScheduler()
 
@@ -57,7 +58,7 @@ class AppHistoryCoordinatorTest {
         val dispatcher = StandardTestDispatcher(scheduler)
         val sessionRepo = FakeQuizSessionRepository()
         val localContent = FakeLocalContentRepository(databases = listOf("Cardio.db"))
-        val coordinator = AppHistoryCoordinator(
+        val handler = HistoryOperationsHandler(
             sessionRepository = sessionRepo,
             localContentRepository = localContent,
             questionBankRepository = FakeQuestionBankRepository("Cardio"),
@@ -65,13 +66,13 @@ class AppHistoryCoordinatorTest {
         )
 
         val missingDbEntry = sampleSession(id = "s-missing-db", databaseName = "Renal.db")
-        assertNull(coordinator.restoreHistoryEntry(missingDbEntry))
+        assertNull(handler.restoreHistoryEntry(missingDbEntry))
 
         val missingSessionEntry = sampleSession(id = "s-missing", databaseName = "Cardio")
-        assertNull(coordinator.restoreHistoryEntry(missingSessionEntry))
+        assertNull(handler.restoreHistoryEntry(missingSessionEntry))
 
         sessionRepo.restorableEntries["sess-1"] = sampleSession(id = "sess-1", databaseName = "Cardio")
-        assertEquals("Cardio.db", coordinator.restoreHistoryEntry(sampleSession(id = "sess-1", databaseName = "Cardio")))
+        assertEquals("Cardio.db", handler.restoreHistoryEntry(sampleSession(id = "sess-1", databaseName = "Cardio")))
     }
 
     @Test
@@ -79,7 +80,7 @@ class AppHistoryCoordinatorTest {
         val dispatcher = StandardTestDispatcher(scheduler)
         val deletedCalls = mutableListOf<Set<String>>()
         val renamedCalls = mutableListOf<Pair<String, String>>()
-        val sessionRepo = object : com.medqb.app.shared.domain.repository.QuizSessionRepository by FakeQuizSessionRepository() {
+        val sessionRepo = object : QuizSessionRepository by FakeQuizSessionRepository() {
             override suspend fun deleteHistoryEntries(entryIds: Set<String>) {
                 deletedCalls += entryIds
             }
@@ -88,20 +89,20 @@ class AppHistoryCoordinatorTest {
                 renamedCalls += entryId to newName
             }
         }
-        val coordinator = AppHistoryCoordinator(
+        val handler = HistoryOperationsHandler(
             sessionRepository = sessionRepo,
             localContentRepository = FakeLocalContentRepository(),
             questionBankRepository = FakeQuestionBankRepository(),
             ioDispatcher = dispatcher,
         )
 
-        coordinator.deleteHistoryEntries(emptySet())
+        handler.deleteHistoryEntries(emptySet())
         assertEquals(emptyList(), deletedCalls)
 
-        coordinator.deleteHistoryEntries(setOf("a", "b"))
+        handler.deleteHistoryEntries(setOf("a", "b"))
         assertEquals(listOf(setOf("a", "b")), deletedCalls)
 
-        coordinator.renameHistoryEntry("a", "Renamed")
+        handler.renameHistoryEntry("a", "Renamed")
         assertEquals(listOf("a" to "Renamed"), renamedCalls)
     }
 
@@ -120,7 +121,7 @@ class AppHistoryCoordinatorTest {
                 listOf(101L, 102L)
             }
         }
-        val coordinator = AppHistoryCoordinator(
+        val handler = HistoryOperationsHandler(
             sessionRepository = FakeQuizSessionRepository(),
             localContentRepository = FakeLocalContentRepository(),
             questionBankRepository = bankRepo,
@@ -132,7 +133,7 @@ class AppHistoryCoordinatorTest {
             sampleSession(id = "other", databaseName = "Renal.db"),
             sampleSession(id = "match", databaseName = "Cardio.db"),
         )
-        val result = coordinator.getQuestionIdsForHistoryEntries(entries)
+        val result = handler.getQuestionIdsForHistoryEntries(entries)
 
         assertEquals(setOf(DifficultyTier.EASY), capturedDifficulty)
         assertEquals("101\n102\n", result)

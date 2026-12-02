@@ -47,10 +47,12 @@ class ArchitectureRulesTest {
                 INLINE_INTERNAL_FQN_REGEX.findAll(line)
                     .mapNotNullTo(targets) { it.groupValues[1].takeIf(::isInternalTarget) }
             }
+            val isUiEntryFile = sourceLayer == "ui" && file.relPath.startsWith(UI_ENTRY_PREFIX)
             for (target in targets) {
                 val targetLayer = target.substringBefore('.')
                 val allowed = targetLayer == sourceLayer || targetLayer in allowedTargets ||
-                    (sourceLayer == "data" && target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX))
+                    (sourceLayer == "data" && (target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX) || target == DATA_DOMAIN_SNACKBAR_SINK)) ||
+                    (isUiEntryFile && target.startsWith(DATA_DOMAIN_ALLOWED_PREFIX))
                 if (!allowed) violations += "[${file.sourceSet}] ${file.relPath}: $sourceLayer -> $targetLayer ($target)"
             }
         }
@@ -125,6 +127,8 @@ class ArchitectureRulesTest {
         val INTERNAL_IMPORT_REGEX = Regex("""^com\.medqb\.app\.shared\.([\w.*]+)""")
         val INLINE_INTERNAL_FQN_REGEX = Regex("""\bcom\.medqb\.app\.shared\.([\w.]+)""")
         const val DATA_DOMAIN_ALLOWED_PREFIX = "domain.repository."
+        const val DATA_DOMAIN_SNACKBAR_SINK = "domain.SnackbarSink"
+        const val UI_ENTRY_PREFIX = "ui/entry/"
 
         val ALLOWED_DEPENDENCIES: Map<String, Set<String>> = mapOf(
             "ui" to setOf("viewmodel", "model", "navigation", "platform"),
@@ -134,7 +138,6 @@ class ArchitectureRulesTest {
             "model" to emptySet(),
             "platform" to emptySet(),
             "domain" to setOf("model", "platform"),
-            "orchestration" to setOf("domain", "model", "platform", "navigation"),
             "di" to setOf("*"),
         )
 

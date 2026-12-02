@@ -1,46 +1,67 @@
-package com.medqb.app.shared.orchestration
+package com.medqb.app.shared.ui.entry
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
 import com.medqb.app.shared.domain.repository.FilterStateRepository
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.platform.Logger
+import kotlinx.coroutines.CancellationException
+
+internal suspend fun openDatabaseSafely(
+    databaseLifecycleRepository: DatabaseLifecycleRepository,
+    dbName: String,
+): Boolean = try {
+    databaseLifecycleRepository.openDatabase(dbName)
+    true
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Logger.e("AppWorkflow", "Failed to open database $dbName", e)
+    databaseLifecycleRepository.reportOpenFailure(dbName, e)
+    false
+}
 
 @Composable
 fun rememberAppWorkflow(
-    workflowCoordinator: AppWorkflowCoordinator,
+    databaseLifecycleRepository: DatabaseLifecycleRepository,
     filterStateRepository: FilterStateRepository,
 ): AppWorkflowHandle {
     val selectedDatabaseState = rememberSaveable { mutableStateOf<String?>(null) }
+    val currentLifecycleRepository by rememberUpdatedState(databaseLifecycleRepository)
 
     LaunchedEffect(selectedDatabaseState.value) {
         val dbName = selectedDatabaseState.value
         if (dbName == null) {
-            workflowCoordinator.closeActiveDatabase()
+            currentLifecycleRepository.closeActiveDatabase()
         } else {
-            workflowCoordinator.handleDatabaseSelection(dbName)
+            openDatabaseSafely(currentLifecycleRepository, dbName)
         }
     }
 
-    val onDatabaseSelected = remember(workflowCoordinator) {
+    val onDatabaseSelected = remember(filterStateRepository) {
         { dbName: String ->
-            selectedDatabaseState.value = workflowCoordinator.onDatabaseSelected(dbName)
+            filterStateRepository.reset()
+            selectedDatabaseState.value = dbName
         }
     }
 
-    val onDatabaseSelectionRequested = remember(workflowCoordinator) {
+    val onDatabaseSelectionRequested = remember {
         { ->
-            selectedDatabaseState.value = workflowCoordinator.onDatabaseSelectionRequested()
+            selectedDatabaseState.value = null
         }
     }
 
-    val onHistoryLaunchPrepared = remember(workflowCoordinator) {
+    val onHistoryLaunchPrepared = remember {
         { matchingDatabase: String ->
-            selectedDatabaseState.value = workflowCoordinator.onHistoryLaunchPrepared(matchingDatabase)
+            selectedDatabaseState.value = matchingDatabase
         }
     }
 

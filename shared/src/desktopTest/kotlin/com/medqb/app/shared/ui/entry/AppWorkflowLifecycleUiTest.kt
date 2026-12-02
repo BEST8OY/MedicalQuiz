@@ -1,4 +1,4 @@
-package com.medqb.app.shared.orchestration
+package com.medqb.app.shared.ui.entry
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -22,35 +22,41 @@ import com.medqb.app.shared.data.DatabaseLifecycleRepositoryImpl
 import com.medqb.app.shared.data.FilterStateHolder
 import com.medqb.app.shared.data.ManagedDatabaseProvider
 import com.medqb.app.shared.data.database.DatabaseProvider
+import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.StatusFilter
+import com.medqb.app.shared.model.StatusScope
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.platform.DefaultFileSystemClient
-import com.medqb.app.shared.viewmodel.FakeAppStartupCoordinator
+import com.medqb.app.shared.viewmodel.FakeDatabaseLifecycleRepository
 import com.medqb.app.shared.viewmodel.FakeDatabaseProvider
-import com.medqb.app.shared.viewmodel.FakeLocalContentRepository
 import com.medqb.app.shared.viewmodel.FakeUserDataManager
 import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 
 @OptIn(ExperimentalTestApi::class)
 class AppWorkflowLifecycleUiTest {
 
     @Test
-    fun selectingDatabaseRunsInitOnceAndStaysOpenUntilPopSettles() = runComposeUiTest {
-        val startupCoordinator = FakeAppStartupCoordinator()
-        val filterStateHolder = FilterStateHolder()
-        val workflowCoordinator = AppWorkflowCoordinator(startupCoordinator, filterStateHolder)
+    fun selectingDatabaseResetsFiltersRunsInitOnceAndStaysOpenUntilPopSettles() = runComposeUiTest {
+        val lifecycleRepository = FakeDatabaseLifecycleRepository()
+        val filterStateHolder = FilterStateHolder().apply {
+            updateSubjectIds(setOf(1L, 2L))
+            updateSystemIds(setOf(3L))
+        }
         val backStack = mutableStateListOf<NavKey>(MedQBRoutes.DatabaseSelection)
         val navigator = AppNavigator(backStack)
         lateinit var workflow: AppWorkflowHandle
 
         setContent {
             workflow = rememberAppWorkflow(
-                workflowCoordinator = workflowCoordinator,
+                databaseLifecycleRepository = lifecycleRepository,
                 filterStateRepository = filterStateHolder,
             )
 
@@ -77,10 +83,10 @@ class AppWorkflowLifecycleUiTest {
 
         waitForIdle()
         assertNull(workflow.selectedDatabase.value)
-        assertEquals(0, startupCoordinator.handleSelectionCount)
-        assertEquals(1, startupCoordinator.closeCount)
+        assertEquals(0, lifecycleRepository.openCount)
+        assertEquals(1, lifecycleRepository.closeCount)
 
-        // Select a database and navigate to Filter.
+        // Select a database and navigate to Filter; filterStateHolder must be reset.
         runOnUiThread {
             workflow.onDatabaseSelected("Cardio.db")
             navigator.navigateTo(MedQBRoutes.Filter)
@@ -88,9 +94,11 @@ class AppWorkflowLifecycleUiTest {
         waitForIdle()
 
         assertEquals("Cardio.db", workflow.selectedDatabase.value)
-        assertEquals(1, startupCoordinator.handleSelectionCount)
-        assertEquals("Cardio.db", startupCoordinator.lastSelectedDb)
-        assertEquals(1, startupCoordinator.closeCount)
+        assertEquals(1, lifecycleRepository.openCount)
+        assertEquals("Cardio.db", lifecycleRepository.lastOpenedDb)
+        assertEquals(1, lifecycleRepository.closeCount)
+        assertTrue(filterStateHolder.filter.value.selectedSubjectIds.isEmpty())
+        assertTrue(filterStateHolder.filter.value.selectedSystemIds.isEmpty())
 
         // Start popping back to DatabaseSelection: mid-transition, DatabaseSelection is not yet RESUMED,
         // so the DB selection must remain active until the pop settles.
@@ -101,7 +109,7 @@ class AppWorkflowLifecycleUiTest {
         mainClock.advanceTimeByFrame()
         waitForIdle()
         assertEquals("Cardio.db", workflow.selectedDatabase.value)
-        assertEquals(1, startupCoordinator.closeCount)
+        assertEquals(1, lifecycleRepository.closeCount)
 
         // Advance until the pop animation settles and DatabaseSelection becomes RESUMED.
         repeat(40) {
@@ -110,8 +118,8 @@ class AppWorkflowLifecycleUiTest {
         }
 
         assertNull(workflow.selectedDatabase.value)
-        assertEquals(1, startupCoordinator.handleSelectionCount)
-        assertEquals(2, startupCoordinator.closeCount)
+        assertEquals(1, lifecycleRepository.openCount)
+        assertEquals(2, lifecycleRepository.closeCount)
     }
 
     @Test
@@ -141,13 +149,8 @@ class AppWorkflowLifecycleUiTest {
                 }
             },
         )
-        val startupCoordinator = AppStartupCoordinator(
-            localContentRepository = FakeLocalContentRepository(),
-            databaseLifecycleRepository = lifecycleRepository,
-        )
 
         val filterStateHolder = FilterStateHolder()
-        val workflowCoordinator = AppWorkflowCoordinator(startupCoordinator, filterStateHolder)
         val backStack = mutableStateListOf<NavKey>(MedQBRoutes.DatabaseSelection)
         val navigator = AppNavigator(backStack)
         lateinit var workflow: AppWorkflowHandle
@@ -155,7 +158,7 @@ class AppWorkflowLifecycleUiTest {
         try {
             setContent {
                 workflow = rememberAppWorkflow(
-                    workflowCoordinator = workflowCoordinator,
+                    databaseLifecycleRepository = lifecycleRepository,
                     filterStateRepository = filterStateHolder,
                 )
                 NavDisplay(
@@ -222,20 +225,18 @@ class AppWorkflowLifecycleUiTest {
 
     @Test
     fun recomposingWorkflowHandleDuringNavigationDoesNotClearSelectedDatabase() = runComposeUiTest {
-        val startupCoordinator = FakeAppStartupCoordinator()
+        val lifecycleRepository = FakeDatabaseLifecycleRepository()
         val filterStateHolder = FilterStateHolder()
         val backStack = mutableStateListOf<NavKey>(MedQBRoutes.DatabaseSelection)
         val navigator = AppNavigator(backStack)
-        var coordinatorEpoch by mutableIntStateOf(0)
+        var recompositionEpoch by mutableIntStateOf(0)
         lateinit var workflow: AppWorkflowHandle
 
         setContent {
-            // Simulate a workflowCoordinator identity change on recomposition when navigating.
-            val workflowCoordinator = AppWorkflowCoordinator(startupCoordinator, filterStateHolder)
             @Suppress("UNUSED_EXPRESSION")
-            coordinatorEpoch
+            recompositionEpoch
             workflow = rememberAppWorkflow(
-                workflowCoordinator = workflowCoordinator,
+                databaseLifecycleRepository = lifecycleRepository,
                 filterStateRepository = filterStateHolder,
             )
 
@@ -265,13 +266,57 @@ class AppWorkflowLifecycleUiTest {
 
         runOnUiThread {
             workflow.onDatabaseSelected("Cardio.db")
-            coordinatorEpoch++
+            recompositionEpoch++
             navigator.navigateTo(MedQBRoutes.Filter)
         }
         waitForIdle()
 
         assertEquals("Cardio.db", workflow.selectedDatabase.value)
-        assertEquals(1, startupCoordinator.handleSelectionCount)
-        assertEquals("Cardio.db", startupCoordinator.lastSelectedDb)
+        assertEquals(1, lifecycleRepository.openCount)
+        assertEquals("Cardio.db", lifecycleRepository.lastOpenedDb)
+    }
+
+    @Test
+    fun historyLaunchPreparedPreservesSyncedFiltersAndOpensMatchingDatabase() = runComposeUiTest {
+        val lifecycleRepository = FakeDatabaseLifecycleRepository()
+        val filterStateHolder = FilterStateHolder()
+        lateinit var workflow: AppWorkflowHandle
+
+        setContent {
+            workflow = rememberAppWorkflow(
+                databaseLifecycleRepository = lifecycleRepository,
+                filterStateRepository = filterStateHolder,
+            )
+        }
+
+        waitForIdle()
+
+        val expectedStatus = StatusFilter(setOf(QuestionStatus.ANSWERED_INCORRECTLY), StatusScope.LATEST_ATTEMPT)
+        val expectedDifficulties = setOf(DifficultyTier.EASY, DifficultyTier.DIFFICULT)
+
+        runOnUiThread {
+            workflow.onFilterSubjectsSync(
+                setOf(10L, 11L),
+                setOf(12L),
+                setOf(20L),
+                setOf(21L, 22L),
+                expectedStatus,
+                expectedDifficulties,
+            )
+            workflow.onHistoryLaunchPrepared("HistoryBank.db")
+        }
+        waitForIdle()
+
+        assertEquals("HistoryBank.db", workflow.selectedDatabase.value)
+        assertEquals(1, lifecycleRepository.openCount)
+        assertEquals("HistoryBank.db", lifecycleRepository.lastOpenedDb)
+
+        val filter = filterStateHolder.filter.value
+        assertEquals(setOf(10L, 11L), filter.selectedSubjectIds)
+        assertEquals(setOf(12L), filter.excludedSubjectIds)
+        assertEquals(setOf(20L), filter.selectedSystemIds)
+        assertEquals(setOf(21L, 22L), filter.excludedSystemIds)
+        assertEquals(expectedStatus, filter.statusFilter)
+        assertEquals(expectedDifficulties, filter.selectedDifficultyTiers)
     }
 }

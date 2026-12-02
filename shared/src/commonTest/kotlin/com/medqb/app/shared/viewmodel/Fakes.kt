@@ -37,8 +37,6 @@ import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.model.System
 import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.model.canonicalizeDbName
-import com.medqb.app.shared.orchestration.AppStartupCoordinator
-import com.medqb.app.shared.orchestration.DatabaseSelectionDecision
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -622,6 +620,7 @@ class FakeLocalContentRepository(
     var overlayPaths: Map<String, String?> = emptyMap(),
     var saveResult: LocalContentRepository.SaveMediaResult =
         LocalContentRepository.SaveMediaResult.Success("/saved/file"),
+    var saveError: Throwable? = null,
     var pathPrefix: String = "/media/",
 ) : LocalContentRepository {
     var listDatabasesCount = 0
@@ -644,12 +643,17 @@ class FakeLocalContentRepository(
     override suspend fun resolveOverlayPaths(mediaFiles: List<String>): Map<String, String?> =
         mediaFiles.associateWith { overlayPaths[it] }
 
-    override suspend fun saveMediaFile(fileName: String): LocalContentRepository.SaveMediaResult = saveResult
+    override suspend fun saveMediaFile(fileName: String): LocalContentRepository.SaveMediaResult {
+        saveError?.let { throw it }
+        return saveResult
+    }
 }
 
 class FakeDatabaseLifecycleRepository : DatabaseLifecycleRepository {
     var initializeCount = 0
     val openedDatabases = mutableListOf<String>()
+    var openCount = 0
+    var lastOpenedDb: String? = null
     var closeCount = 0
     val reportedFailures = mutableListOf<Pair<String, Throwable>>()
     var openError: Throwable? = null
@@ -659,6 +663,8 @@ class FakeDatabaseLifecycleRepository : DatabaseLifecycleRepository {
     }
 
     override suspend fun openDatabase(dbName: String) {
+        openCount++
+        lastOpenedDb = dbName
         openError?.let { throw it }
         openedDatabases += dbName
     }
@@ -669,44 +675,6 @@ class FakeDatabaseLifecycleRepository : DatabaseLifecycleRepository {
 
     override fun reportOpenFailure(dbName: String, error: Throwable) {
         reportedFailures += dbName to error
-    }
-}
-
-class FakeAppStartupCoordinator(
-    var availableDatabasesResult: List<String> = listOf("Cardio.db", "Renal.db"),
-    var shouldFail: Boolean = false,
-) : AppStartupCoordinator(
-    FakeLocalContentRepository(),
-    FakeDatabaseLifecycleRepository(),
-) {
-    var initializedCount = 0
-    var refreshCount = 0
-    var handleSelectionCount = 0
-    var closeCount = 0
-    var lastSelectedDb: String? = null
-
-    override suspend fun initializeApp(): List<String> {
-        initializedCount++
-        if (shouldFail) throw RuntimeException("Failed to scan databases")
-        return availableDatabasesResult
-    }
-
-    override suspend fun refreshDatabases(): List<String> {
-        refreshCount++
-        if (shouldFail) throw RuntimeException("Failed to refresh")
-        return availableDatabasesResult
-    }
-
-    override suspend fun closeActiveDatabase() {
-        closeCount++
-    }
-
-    override suspend fun handleDatabaseSelection(
-        selectedDatabase: String?,
-    ): DatabaseSelectionDecision? {
-        handleSelectionCount++
-        lastSelectedDb = selectedDatabase
-        return selectedDatabase?.let { DatabaseSelectionDecision(it) }
     }
 }
 
