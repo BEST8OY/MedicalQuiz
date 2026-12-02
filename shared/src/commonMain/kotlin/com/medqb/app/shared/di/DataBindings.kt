@@ -24,6 +24,7 @@ import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.domain.repository.TextHighlightsRepository
 import com.medqb.app.shared.domain.repository.UserDataLifecycle
+import com.medqb.app.shared.generated.resources.Res
 import com.medqb.app.shared.platform.DefaultFileSystemClient
 import com.medqb.app.shared.platform.DefaultStoragePaths
 import com.medqb.app.shared.platform.FileSystemClient
@@ -37,6 +38,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 @ContributesTo(AppScope::class)
 @BindingContainer
@@ -97,13 +99,27 @@ internal interface DataBindings {
 
         @Provides
         @SingleIn(AppScope::class)
-        fun provideSettingsRepository(): SettingsRepository = SettingsRepositoryImpl()
+        fun provideSettingsRepository(
+            applicationScope: CoroutineScope,
+            @IoDispatcher ioDispatcher: CoroutineDispatcher,
+            storagePaths: StoragePaths,
+        ): SettingsRepository = SettingsRepositoryImpl(
+            applicationScope = applicationScope,
+            ioDispatcher = ioDispatcher,
+            storagePaths = storagePaths,
+        )
 
         @Provides
         @SingleIn(AppScope::class)
         fun provideQuizSessionRepository(
             userDataStore: UserDataStore,
-        ): QuizSessionRepository = QuizSessionRepositoryImpl(userDataStore)
+            applicationScope: CoroutineScope,
+            @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        ): QuizSessionRepository = QuizSessionRepositoryImpl(
+            userDataManager = userDataStore,
+            applicationScope = applicationScope,
+            ioDispatcher = ioDispatcher,
+        )
 
         @Provides
         @SingleIn(AppScope::class)
@@ -117,15 +133,27 @@ internal interface DataBindings {
             userDataStore: UserDataStore,
         ): MarkedQuestionsRepository = MarkedQuestionsRepositoryImpl(userDataStore)
 
+        @OptIn(ExperimentalResourceApi::class)
         @Provides
         @SingleIn(AppScope::class)
-        fun provideMediaDescriptionRepository(): MediaDescriptionRepository =
-            MediaDescriptionRepositoryImpl()
+        fun provideMediaDescriptionRepository(
+            @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        ): MediaDescriptionRepository = MediaDescriptionRepositoryImpl(
+            ioDispatcher = ioDispatcher,
+            readDescriptionsBytes = { Res.readBytes("files/media_descriptions.json") },
+        )
 
         @Provides
         @SingleIn(AppScope::class)
-        fun provideLocalContentRepository(): LocalContentRepository =
-            LocalContentRepositoryImpl()
+        fun provideLocalContentRepository(
+            @IoDispatcher ioDispatcher: CoroutineDispatcher,
+            storagePaths: StoragePaths,
+            fileSystemClient: FileSystemClient,
+        ): LocalContentRepository = LocalContentRepositoryImpl(
+            ioDispatcher = ioDispatcher,
+            storagePaths = storagePaths,
+            fileSystemClient = fileSystemClient,
+        )
 
         @Provides
         @SingleIn(AppScope::class)

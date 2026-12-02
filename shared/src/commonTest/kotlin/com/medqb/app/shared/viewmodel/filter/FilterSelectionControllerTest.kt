@@ -76,8 +76,8 @@ class FilterSelectionControllerTest {
         assertEquals("bank-saved", state.value.databaseName)
         assertEquals(true, state.value.isDifficultyAvailable)
         assertEquals(FilterPane.History, state.value.activePane)
-        assertEquals(setOf(5L), filterRepo.selectedSubjectIds.value)
-        assertEquals(setOf(DifficultyTier.EASY), filterRepo.selectedDifficultyTiers.value)
+        assertEquals(setOf(5L), filterRepo.filter.value.selectedSubjectIds)
+        assertEquals(setOf(DifficultyTier.EASY), filterRepo.filter.value.selectedDifficultyTiers)
         controllerScope.cancel()
     }
 
@@ -120,7 +120,7 @@ class FilterSelectionControllerTest {
         advanceUntilIdle()
         assertEquals("bankB", state.value.databaseName)
         assertEquals(emptySet(), state.value.selectedSubjectIds)
-        assertEquals(emptySet(), filterRepo.selectedSubjectIds.value)
+        assertEquals(emptySet(), filterRepo.filter.value.selectedSubjectIds)
         controllerScope.cancel()
     }
 }

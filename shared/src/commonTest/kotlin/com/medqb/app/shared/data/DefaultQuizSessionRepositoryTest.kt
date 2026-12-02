@@ -2,6 +2,7 @@ package com.medqb.app.shared.data
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.medqb.app.shared.data.dao.LogDao
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.data.local.UserDatabaseConstructor
 import com.medqb.app.shared.model.DifficultyTier
@@ -14,27 +15,39 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 class DefaultQuizSessionRepositoryTest {
 
-    private fun buildDb(): UserDatabase =
+    private fun buildDb(queryDispatcher: CoroutineDispatcher): UserDatabase =
         Room.inMemoryDatabaseBuilder<UserDatabase> { UserDatabaseConstructor.initialize() }
             .setDriver(BundledSQLiteDriver())
+            .setQueryCoroutineContext(queryDispatcher)
             .build()
+
+    private fun TestScope.createRepository(
+        userDataStore: UserDataStore,
+        ioDispatcher: CoroutineDispatcher,
+    ): QuizSessionRepositoryImpl = QuizSessionRepositoryImpl(
+        userDataManager = userDataStore,
+        applicationScope = backgroundScope,
+        ioDispatcher = ioDispatcher,
+    )
 
     @Test
     fun appendAndListHistory() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
+            val repository = createRepository(FakeUserDataManager(db), dispatcher)
 
             val sessionId = repository.appendToHistory(
                 databaseName = "cardiology.db",
@@ -74,9 +87,10 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun appendToHistoryWithBlankDatabaseNameReturnsEmptyString() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
+            val repository = createRepository(FakeUserDataManager(db), dispatcher)
 
             val result = repository.appendToHistory(
                 databaseName = "",
@@ -102,9 +116,10 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun renameHistoryEntryUpdatesName() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
+            val repository = createRepository(FakeUserDataManager(db), dispatcher)
 
             repository.appendToHistory(
                 databaseName = "cardiology.db",
@@ -133,9 +148,10 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun deleteHistoryEntriesRemovesSpecifiedSessions() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
+            val repository = createRepository(FakeUserDataManager(db), dispatcher)
 
             repository.appendToHistory(
                 databaseName = "cardiology.db",
@@ -181,9 +197,10 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun canonicalizesDbNameCaseInsensitivelyAndPersistsCurrentQuestionId() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
+            val repository = createRepository(FakeUserDataManager(db), dispatcher)
             val sessionId = repository.appendToHistory(
                 databaseName = "  Cardiology.DB  ",
                 selectedSubjectIds = setOf(3L, 1L),
@@ -207,9 +224,10 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun restoreDeletedHistoryEntryValidatesAndSortsIds() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
+            val repository = createRepository(FakeUserDataManager(db), dispatcher)
 
             repository.restoreDeletedHistoryEntry(
                 QuizSession(
@@ -261,8 +279,9 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun historyEntriesDoesNotReopenOnCloseAndRecoversOnReopen() = runTest {
-        val db1 = buildDb()
-        val db2 = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db1 = buildDb(dispatcher)
+        val db2 = buildDb(dispatcher)
         var currentDb: UserDatabase? = null
         var openCount = 0
         var closedExplicitly = false
@@ -314,42 +333,40 @@ class DefaultQuizSessionRepositoryTest {
         }
 
         try {
-            val repository = QuizSessionRepositoryImpl(manager)
-            withContext(Dispatchers.Default) {
-                repository.appendToHistory(
-                    databaseName = "bank",
-                    selectedSubjectIds = emptySet(),
-                    selectedSystemIds = emptySet(),
-                    statusFilter = StatusFilter.ALL,
-                    currentQuestionIndex = 0,
-                    currentSessionId = "s1",
-                )
-                withTimeout(5_000) {
-                    repository.historyEntries.first { list -> list.any { it.id == "s1" } }
-                }
-                assertEquals(1, openCount, "Initial subscribe + write must open DB exactly once")
-
-                manager.close()
-                withTimeout(5_000) {
-                    repository.historyEntries.first { it.isEmpty() }
-                }
-                assertEquals(1, openCount, "close() must not trigger a lazy reopen")
-
-                manager.init()
-                repository.appendToHistory(
-                    databaseName = "bank",
-                    selectedSubjectIds = emptySet(),
-                    selectedSystemIds = emptySet(),
-                    statusFilter = StatusFilter.ALL,
-                    currentQuestionIndex = 0,
-                    currentQuestionId = 10L,
-                    currentSessionId = "after-reopen",
-                )
-                withTimeout(5_000) {
-                    repository.historyEntries.first { list -> list.any { it.id == "after-reopen" } }
-                }
-                assertEquals(2, openCount)
+            val repository = createRepository(manager, dispatcher)
+            repository.appendToHistory(
+                databaseName = "bank",
+                selectedSubjectIds = emptySet(),
+                selectedSystemIds = emptySet(),
+                statusFilter = StatusFilter.ALL,
+                currentQuestionIndex = 0,
+                currentSessionId = "s1",
+            )
+            withTimeout(5_000) {
+                repository.historyEntries.first { list -> list.any { it.id == "s1" } }
             }
+            assertEquals(1, openCount, "Initial subscribe + write must open DB exactly once")
+
+            manager.close()
+            withTimeout(5_000) {
+                repository.historyEntries.first { it.isEmpty() }
+            }
+            assertEquals(1, openCount, "close() must not trigger a lazy reopen")
+
+            manager.init()
+            repository.appendToHistory(
+                databaseName = "bank",
+                selectedSubjectIds = emptySet(),
+                selectedSystemIds = emptySet(),
+                statusFilter = StatusFilter.ALL,
+                currentQuestionIndex = 0,
+                currentQuestionId = 10L,
+                currentSessionId = "after-reopen",
+            )
+            withTimeout(5_000) {
+                repository.historyEntries.first { list -> list.any { it.id == "after-reopen" } }
+            }
+            assertEquals(2, openCount)
         } finally {
             db1.close()
             db2.close()
@@ -358,9 +375,10 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun enqueueHistoryUpdateCoalescesAndFlushesOnRepositoryScope() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
+            val repository = createRepository(FakeUserDataManager(db), dispatcher)
             repository.enqueueHistoryUpdate(
                 databaseName = "cardiology",
                 selectedSubjectIds = setOf(1L),
@@ -379,9 +397,7 @@ class DefaultQuizSessionRepositoryTest {
                 currentQuestionId = 50L,
                 currentSessionId = "sess-queued",
             )
-            withContext(Dispatchers.Default) {
-                repository.flushPendingHistoryWrites()
-            }
+            repository.flushPendingHistoryWrites()
 
             val restored = repository.restoreHistoryEntry("sess-queued")
             assertNotNull(restored)
@@ -394,9 +410,10 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun deleteAndRenameFlushPendingEnqueuedUpdatesWithoutResurrection() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
+            val repository = createRepository(FakeUserDataManager(db), dispatcher)
             repository.enqueueHistoryUpdate(
                 databaseName = "cardiology",
                 selectedSubjectIds = setOf(1L),
@@ -418,11 +435,9 @@ class DefaultQuizSessionRepositoryTest {
                 entryName = "Old Name",
             )
 
-            withContext(Dispatchers.Default) {
-                repository.deleteHistoryEntries(setOf("sess-del"))
-                repository.renameHistoryEntry("sess-rename", "Final Name")
-                repository.flushPendingHistoryWrites()
-            }
+            repository.deleteHistoryEntries(setOf("sess-del"))
+            repository.renameHistoryEntry("sess-rename", "Final Name")
+            repository.flushPendingHistoryWrites()
 
             assertNull(repository.restoreHistoryEntry("sess-del"))
             val renamed = repository.restoreHistoryEntry("sess-rename")
@@ -436,9 +451,10 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun logAnswerPopulatesSessionCreatedAt() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val logDao = com.medqb.app.shared.data.dao.LogDao(FakeUserDataManager(db))
+            val logDao = LogDao(FakeUserDataManager(db))
             logDao.logAnswer(
                 dbName = "  Cardio.DB ",
                 qid = 10L,
@@ -458,9 +474,10 @@ class DefaultQuizSessionRepositoryTest {
 
     @Test
     fun deleteHistoryEntriesChunksMoreThanSqliteVariableLimit() = runTest {
-        val db = buildDb()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val db = buildDb(dispatcher)
         try {
-            val repository = QuizSessionRepositoryImpl(FakeUserDataManager(db))
+            val repository = createRepository(FakeUserDataManager(db), dispatcher)
             val ids = (1..1200).map { "sess-$it" }.toSet()
             ids.forEach { id ->
                 repository.appendToHistory(

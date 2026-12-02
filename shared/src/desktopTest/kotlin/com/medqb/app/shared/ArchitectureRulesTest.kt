@@ -138,10 +138,7 @@ class ArchitectureRulesTest {
             "di" to setOf("*"),
         )
 
-        val HEADLESS_COMPOSE_ALLOWLIST: Set<String> = setOf(
-            "[commonMain] data/MediaDescriptionRepositoryImpl.kt imports org.jetbrains.compose.resources.ExperimentalResourceApi",
-            "[commonMain] data/MediaDescriptionRepositoryImpl.kt imports com.medqb.app.shared.generated.resources.Res",
-        )
+        val HEADLESS_COMPOSE_ALLOWLIST: Set<String> = emptySet()
 
         fun isInternalTarget(target: String) = target.substringBefore('.') in ALLOWED_DEPENDENCIES
 

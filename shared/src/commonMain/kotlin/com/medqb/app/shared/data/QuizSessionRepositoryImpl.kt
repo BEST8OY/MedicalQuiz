@@ -11,11 +11,10 @@ import com.medqb.app.shared.platform.Logger
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,9 +34,9 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class QuizSessionRepositoryImpl(
     private val userDataManager: UserDataStore,
+    private val applicationScope: CoroutineScope,
+    private val ioDispatcher: CoroutineDispatcher,
 ) : QuizSessionRepository {
-    // Process-scoped: intentionally not cancelled — survives config changes and screen pops
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private sealed interface HistoryActorMessage {
         data class Write(
@@ -62,7 +61,7 @@ internal class QuizSessionRepositoryImpl(
     private val historyWriteChannel = Channel<HistoryActorMessage>(Channel.UNLIMITED)
 
     init {
-        scope.launch {
+        applicationScope.launch(ioDispatcher) {
             for (first in historyWriteChannel) {
                 processActorBatch(first)
             }
@@ -142,7 +141,7 @@ internal class QuizSessionRepositoryImpl(
             }
             .map { entities -> entities.map { it.toQuizSession() } }
             .stateIn(
-                scope = scope,
+                scope = applicationScope,
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = emptyList()
             )
@@ -190,7 +189,7 @@ internal class QuizSessionRepositoryImpl(
     }
 
     override suspend fun listHistory(): List<QuizSession> =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             flushPendingHistoryWrites()
             userDataManager.sessionHistoryDao().listHistoryOnce().map { it.toQuizSession() }
         }
@@ -239,14 +238,14 @@ internal class QuizSessionRepositoryImpl(
             selectedDifficultyTiers = selectedDifficultyTiers.map { it.name }.sorted().joinToString(","),
         )
 
-        withContext(NonCancellable + Dispatchers.IO) {
+        withContext(NonCancellable + ioDispatcher) {
             userDataManager.sessionHistoryDao().upsertHistory(entity)
         }
 
         return sessionId
     }
 
-    override suspend fun deleteHistoryEntries(entryIds: Set<String>) = withContext(Dispatchers.IO) {
+    override suspend fun deleteHistoryEntries(entryIds: Set<String>) = withContext(ioDispatcher) {
         if (entryIds.isEmpty()) return@withContext
         flushPendingHistoryWrites()
         userDataManager.withTransaction {
@@ -258,7 +257,7 @@ internal class QuizSessionRepositoryImpl(
         }
     }
 
-    override suspend fun renameHistoryEntry(entryId: String, newName: String) = withContext(Dispatchers.IO) {
+    override suspend fun renameHistoryEntry(entryId: String, newName: String) = withContext(ioDispatcher) {
         val trimmedName = newName.trim()
         if (trimmedName.isBlank()) return@withContext
         flushPendingHistoryWrites()
@@ -272,13 +271,13 @@ internal class QuizSessionRepositoryImpl(
             return
         }
         flushPendingHistoryWrites()
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             userDataManager.sessionHistoryDao().upsertHistory(entry.toEntity())
         }
     }
 
     override suspend fun restoreHistoryEntry(entryId: String): QuizSession? =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             flushPendingHistoryWrites()
             userDataManager.sessionHistoryDao().getHistory(entryId)?.toQuizSession()
         }

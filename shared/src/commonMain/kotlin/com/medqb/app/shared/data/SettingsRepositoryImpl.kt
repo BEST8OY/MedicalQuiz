@@ -13,33 +13,38 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.platform.Logger
-import com.medqb.app.shared.platform.StorageProvider
+import com.medqb.app.shared.platform.StoragePaths
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import okio.Path.Companion.toPath
 
 /**
  * [SettingsRepository] backed by Preferences DataStore — atomic writes and
  * corruption handling are provided by DataStore itself.
  */
-class SettingsRepositoryImpl : SettingsRepository {
-    // Process-scoped: intentionally not cancelled — survives config changes
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+internal class SettingsRepositoryImpl(
+    applicationScope: CoroutineScope,
+    ioDispatcher: CoroutineDispatcher,
+    private val storagePaths: StoragePaths,
+) : SettingsRepository {
+    private val ioScope: CoroutineScope = applicationScope + ioDispatcher
 
     private val dataStore: DataStore<Preferences> by lazy {
         PreferenceDataStoreFactory.createWithPath(
             corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-            produceFile = { "${StorageProvider.getInternalDataDirectory()}/settings.preferences_pb".toPath() }
+            scope = ioScope,
+            produceFile = { "${storagePaths.getInternalDataDirectory()}/settings.preferences_pb".toPath() },
         )
     }
 
@@ -48,18 +53,19 @@ class SettingsRepositoryImpl : SettingsRepository {
             Logger.e("SettingsRepositoryImpl", "Error reading settings", e)
             emit(emptyPreferences())
         }
+        .shareIn(ioScope, SharingStarted.Eagerly, replay = 1)
 
     override val showMetadata: StateFlow<Boolean> = preferencesFlow
         .map { it[PreferenceKeys.SHOW_METADATA] ?: true }
-        .stateIn(scope, SharingStarted.Eagerly, true)
+        .stateIn(ioScope, SharingStarted.Eagerly, true)
 
     override val fontScalePreference: StateFlow<Float?> = preferencesFlow
         .map { it[PreferenceKeys.FONT_SCALE] }
-        .stateIn(scope, SharingStarted.Eagerly, null)
+        .stateIn(ioScope, SharingStarted.Eagerly, null)
 
     override val isLoggingEnabled: StateFlow<Boolean> = preferencesFlow
         .map { it[PreferenceKeys.LOGGING_ENABLED] ?: false }
-        .stateIn(scope, SharingStarted.Eagerly, false)
+        .stateIn(ioScope, SharingStarted.Eagerly, false)
 
     override val submissionMode: StateFlow<SubmissionMode> = preferencesFlow
         .map { prefs ->
@@ -67,14 +73,14 @@ class SettingsRepositoryImpl : SettingsRepository {
                 ?.let { name -> runCatching { SubmissionMode.valueOf(name) }.getOrNull() }
                 ?: SubmissionMode.INSTANT
         }
-        .stateIn(scope, SharingStarted.Eagerly, SubmissionMode.INSTANT)
+        .stateIn(ioScope, SharingStarted.Eagerly, SubmissionMode.INSTANT)
 
     /**
      * Fire-and-forget persistence, guarded: a failed write (e.g. disk full) must log
      * instead of crashing the process-scoped scope with an uncaught exception.
      */
     private fun editPreferences(transform: (MutablePreferences) -> Unit) {
-        scope.launch {
+        ioScope.launch {
             try {
                 dataStore.edit(transform)
             } catch (e: CancellationException) {

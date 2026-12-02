@@ -129,9 +129,9 @@ class FilterHubViewModelTest {
         viewModel.clearAllFilters()
         advanceUntilIdle()
 
-        assertEquals(emptySet(), filterStateHolder.selectedSubjectIds.value)
-        assertEquals(emptySet(), filterStateHolder.selectedSystemIds.value)
-        assertEquals(StatusFilter.ALL, filterStateHolder.statusFilter.value)
+        assertEquals(emptySet(), filterStateHolder.filter.value.selectedSubjectIds)
+        assertEquals(emptySet(), filterStateHolder.filter.value.selectedSystemIds)
+        assertEquals(StatusFilter.ALL, filterStateHolder.filter.value.statusFilter)
         assertEquals(emptySet(), viewModel.state.value.selectedSubjectIds)
         assertEquals(StatusFilter.ALL, viewModel.state.value.statusFilter)
         assertEquals(emptyList(), savedStateHandle.get<List<Long>>("selected_subject_ids"))
@@ -184,7 +184,7 @@ class FilterHubViewModelTest {
 
         assertEquals("bank-b", viewModel.state.value.databaseName)
         assertEquals(emptySet(), viewModel.state.value.selectedSubjectIds)
-        assertEquals(emptySet(), filterStateHolder.selectedSubjectIds.value)
+        assertEquals(emptySet(), filterStateHolder.filter.value.selectedSubjectIds)
     }
 
     @Test
@@ -232,18 +232,18 @@ class FilterHubViewModelTest {
         // User selected subject 1
         filterStateHolder.updateSubjectIds(setOf(1L))
         advanceUntilIdle()
-        assertEquals(setOf(1L), filterStateHolder.selectedSubjectIds.value)
+        assertEquals(setOf(1L), filterStateHolder.filter.value.selectedSubjectIds)
         assertEquals(setOf(1L), viewModel.state.value.selectedSubjectIds)
 
         // Calling fetchSystems() should retry without mutating selectedSubjectIds
         viewModel.fetchSystems()
-        assertEquals(setOf(1L), filterStateHolder.selectedSubjectIds.value)
+        assertEquals(setOf(1L), filterStateHolder.filter.value.selectedSubjectIds)
         advanceUntilIdle()
         assertEquals(setOf(1L), viewModel.state.value.selectedSubjectIds)
 
         // Calling fetchSubjects() should retry without mutating selectedSubjectIds
         viewModel.fetchSubjects()
-        assertEquals(setOf(1L), filterStateHolder.selectedSubjectIds.value)
+        assertEquals(setOf(1L), filterStateHolder.filter.value.selectedSubjectIds)
         advanceUntilIdle()
         assertEquals(setOf(1L), viewModel.state.value.selectedSubjectIds)
     }

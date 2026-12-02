@@ -23,8 +23,8 @@ class AppWorkflowCoordinatorTest {
         val selected = coordinator.onDatabaseSelected("Cardio.db")
 
         assertEquals("Cardio.db", selected)
-        assertTrue(filterStateHolder.selectedSubjectIds.value.isEmpty())
-        assertTrue(filterStateHolder.selectedSystemIds.value.isEmpty())
+        assertTrue(filterStateHolder.filter.value.selectedSubjectIds.isEmpty())
+        assertTrue(filterStateHolder.filter.value.selectedSystemIds.isEmpty())
     }
 
     @Test
