@@ -13,6 +13,13 @@ import com.medqb.app.shared.data.SettingsRepositoryImpl
 import com.medqb.app.shared.data.TextHighlightsRepositoryImpl
 import com.medqb.app.shared.data.UserDataManager
 import com.medqb.app.shared.data.UserDataStore
+import com.medqb.app.shared.domain.SnackbarDispatcher
+import com.medqb.app.shared.domain.SnackbarSink
+import com.medqb.app.shared.domain.filter.NormalizeSystemSelectionUseCase
+import com.medqb.app.shared.domain.marks.ToggleMarkUseCase
+import com.medqb.app.shared.domain.question.LoadFilteredQuestionsUseCase
+import com.medqb.app.shared.domain.question.LoadQuestionUseCase
+import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
 import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
 import com.medqb.app.shared.domain.repository.FilterStateRepository
@@ -30,6 +37,7 @@ import com.medqb.app.shared.platform.DefaultStoragePaths
 import com.medqb.app.shared.platform.FileSystemClient
 import com.medqb.app.shared.platform.StoragePaths
 import com.medqb.app.shared.ui.media.MediaViewerRouteResolver
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.Binds
 import dev.zacsweers.metro.ContributesTo
@@ -43,7 +51,7 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 @ContributesTo(AppScope::class)
 @BindingContainer
-internal interface DataBindings {
+internal interface AppBindings {
     @Binds
     fun bindActiveDatabaseState(impl: ActiveDatabaseHolder): ActiveDatabaseState
 
@@ -55,6 +63,9 @@ internal interface DataBindings {
 
     @Binds
     fun bindUserDataLifecycle(impl: UserDataManager): UserDataLifecycle
+
+    @Binds
+    fun bindSnackbarSink(impl: SnackbarDispatcher): SnackbarSink
 
     companion object {
         @Provides
@@ -192,5 +203,44 @@ internal interface DataBindings {
             mediaFileExists = localContentRepository::mediaFileExists,
             ioDispatcher = ioDispatcher,
         )
+
+        @Provides
+        @SingleIn(AppScope::class)
+        fun provideSnackbarDispatcher(): SnackbarDispatcher = SnackbarDispatcher()
+
+        @Provides
+        fun provideLoadQuestionUseCase(
+            questionBankRepository: QuestionBankRepository,
+            textHighlightsRepository: TextHighlightsRepository,
+            markedQuestionsRepository: MarkedQuestionsRepository,
+        ): LoadQuestionUseCase = LoadQuestionUseCase(
+            questionBankRepository = questionBankRepository,
+            textHighlightsRepository = textHighlightsRepository,
+            markedQuestionsRepository = markedQuestionsRepository,
+        )
+
+        @Provides
+        fun provideLoadFilteredQuestionsUseCase(
+            questionBankRepository: QuestionBankRepository,
+            markedQuestionsRepository: MarkedQuestionsRepository,
+        ): LoadFilteredQuestionsUseCase = LoadFilteredQuestionsUseCase(
+            questionBankRepository = questionBankRepository,
+            markedQuestionsRepository = markedQuestionsRepository,
+        )
+
+        @Provides
+        fun provideSubmitAnswerUseCase(
+            questionBankRepository: QuestionBankRepository,
+        ): SubmitAnswerUseCase = SubmitAnswerUseCase(questionBankRepository)
+
+        @Provides
+        fun provideToggleMarkUseCase(
+            markedQuestionsRepository: MarkedQuestionsRepository,
+        ): ToggleMarkUseCase = ToggleMarkUseCase(markedQuestionsRepository)
+
+        @Provides
+        fun provideNormalizeSystemSelectionUseCase(
+            questionBankRepository: QuestionBankRepository,
+        ): NormalizeSystemSelectionUseCase = NormalizeSystemSelectionUseCase(questionBankRepository)
     }
 }

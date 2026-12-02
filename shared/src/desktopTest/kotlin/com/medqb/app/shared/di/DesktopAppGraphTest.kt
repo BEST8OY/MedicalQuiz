@@ -30,7 +30,7 @@ class DesktopAppGraphTest {
     fun desktopAppGraphProvidesSingletonsAndViewModelFactories() {
         val graph: AppGraph = createGraph<DesktopAppGraph>()
 
-        // Singleton identity checks across layered DataGraph / DomainGraph / FeatureGraph contracts
+        // Singleton identity checks across flat AppGraph contracts
         assertSame(graph.filterStateRepository, graph.filterStateRepository)
         assertSame(graph.activeDatabaseState, graph.activeDatabaseState)
         assertSame(graph.snackbarDispatcher, graph.snackbarDispatcher)
@@ -43,6 +43,13 @@ class DesktopAppGraphTest {
         assertSame(graph.ioDispatcher, graph.ioDispatcher)
         assertSame(graph.settingsRepository, graph.settingsRepository)
         assertSame(graph.userDataLifecycle, graph.userDataLifecycle)
+
+        // Kept domain use cases
+        assertNotNull(graph.normalizeSystemSelectionUseCase)
+        assertNotNull(graph.loadQuestionUseCase)
+        assertNotNull(graph.loadFilteredQuestionsUseCase)
+        assertNotNull(graph.submitAnswerUseCase)
+        assertNotNull(graph.toggleMarkUseCase)
 
         // Hermetic ViewModel construction (coroutines remain queued on StandardTestDispatcher)
         assertNotNull(graph.createDatabaseSelectionViewModel())
