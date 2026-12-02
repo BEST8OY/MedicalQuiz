@@ -40,7 +40,7 @@ class DesktopAppGraphTest {
         assertSame(graph.historyOperationsGateway, graph.historyOperationsGateway)
         assertSame(graph.mediaContentGateway, graph.mediaContentGateway)
         assertSame(graph.settingsRepository, graph.settingsRepository)
-        assertSame(graph.userDataManager, graph.userDataManager)
+        assertSame(graph.userDataLifecycle, graph.userDataLifecycle)
 
         // Hermetic ViewModel construction (coroutines remain queued on StandardTestDispatcher)
         assertNotNull(graph.createSettingsViewModel())

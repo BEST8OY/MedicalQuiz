@@ -13,6 +13,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class QuestionDaoTest {
@@ -127,14 +129,17 @@ class QuestionDaoTest {
         connection.close()
     }
 
+    private fun TestScope.createDao() = QuestionDao(
+        getConnection = { connection },
+        mutex = mutex,
+        isStringColumn = { true },
+        getLogDao = { stubLogDao },
+        ioDispatcher = StandardTestDispatcher(testScheduler),
+    )
+
     @Test
     fun stringCsvMatchingHandlesWhitespaceCorrectly() = runTest {
-        val dao = QuestionDao(
-            getConnection = { connection },
-            mutex = mutex,
-            isStringColumn = { true },
-            getLogDao = { stubLogDao }
-        )
+        val dao = createDao()
 
         // Searching for subject 2 must match q1 ('1, 2' with whitespace) and q2 ('2')
         val qids = dao.getQuestionIds(
@@ -149,12 +154,7 @@ class QuestionDaoTest {
 
     @Test
     fun stringCsvMatchingPreventsSubstringFalsePositives() = runTest {
-        val dao = QuestionDao(
-            getConnection = { connection },
-            mutex = mutex,
-            isStringColumn = { true },
-            getLogDao = { stubLogDao }
-        )
+        val dao = createDao()
 
         // Searching for subject 1 must match q1 ('1, 2') and q5 ('1'), but NOT q4 ('10')
         val qids = dao.getQuestionIds(
@@ -179,12 +179,7 @@ class QuestionDaoTest {
 
     @Test
     fun stringCsvExclusionFiltersProperly() = runTest {
-        val dao = QuestionDao(
-            getConnection = { connection },
-            mutex = mutex,
-            isStringColumn = { true },
-            getLogDao = { stubLogDao }
-        )
+        val dao = createDao()
 
         // Excluding subject 1 should eliminate q1 ('1, 2') and q5 ('1'), leaving q2, q3, q4, q6
         val qids = dao.getQuestionIds(
@@ -200,12 +195,7 @@ class QuestionDaoTest {
 
     @Test
     fun initDifficultyIndexLoadsStatsAndCachesNames() = runTest {
-        val dao = QuestionDao(
-            getConnection = { connection },
-            mutex = mutex,
-            isStringColumn = { true },
-            getLogDao = { stubLogDao }
-        )
+        val dao = createDao()
 
         dao.initDifficultyIndex()
         assertTrue(dao.isDifficultyAvailable())
@@ -234,12 +224,7 @@ class QuestionDaoTest {
             """.trimIndent()
         ).use { it.step() }
 
-        val dao = QuestionDao(
-            getConnection = { connection },
-            mutex = mutex,
-            isStringColumn = { true },
-            getLogDao = { stubLogDao }
-        )
+        val dao = createDao()
 
         val q7 = dao.getQuestionById(7L)
         assertNotNull(q7)

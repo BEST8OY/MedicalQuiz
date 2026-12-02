@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class MarkedQuestionsRepositoryImpl(
-    private val userDataManager: UserDataManager,
+internal class MarkedQuestionsRepositoryImpl(
+    private val userDataManager: UserDataStore,
 ) : MarkedQuestionsRepository {
 
     private val mutationMutex = Mutex()

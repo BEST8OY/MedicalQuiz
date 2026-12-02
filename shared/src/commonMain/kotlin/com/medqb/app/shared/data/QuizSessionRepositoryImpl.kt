@@ -33,8 +33,8 @@ import kotlinx.coroutines.withContext
  * Room-backed [QuizSessionRepository] over the shared user database.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class QuizSessionRepositoryImpl(
-    private val userDataManager: UserDataManager,
+internal class QuizSessionRepositoryImpl(
+    private val userDataManager: UserDataStore,
 ) : QuizSessionRepository {
     // Process-scoped: intentionally not cancelled — survives config changes and screen pops
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -131,8 +131,8 @@ class QuizSessionRepositoryImpl(
         userDataManager.dbState
             .flatMapLatest { state ->
                 when (state) {
-                    UserDataManager.DbState.Closed -> flowOf(emptyList())
-                    is UserDataManager.DbState.Open -> flow {
+                    UserDataStore.DbState.Closed -> flowOf(emptyList())
+                    is UserDataStore.DbState.Open -> flow {
                         emitAll(userDataManager.sessionHistoryDao().listHistory())
                     }.catch { e ->
                         Logger.e("QuizSession", "Error in historyEntries flow", e)

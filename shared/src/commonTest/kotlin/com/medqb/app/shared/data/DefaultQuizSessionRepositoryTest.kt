@@ -15,6 +15,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -263,7 +266,14 @@ class DefaultQuizSessionRepositoryTest {
         var currentDb: UserDatabase? = null
         var openCount = 0
         var closedExplicitly = false
-        val manager = object : UserDataManager() {
+        val manager = object : UserDataStore {
+            private var currentEpoch = 0L
+            private val _dbState = MutableStateFlow<UserDataStore.DbState>(UserDataStore.DbState.Open(0L))
+            override val dbState: StateFlow<UserDataStore.DbState> = _dbState.asStateFlow()
+
+            override fun isReinitializingOrClosed(): Boolean =
+                _dbState.value is UserDataStore.DbState.Closed
+
             private fun ensureOpen(): UserDatabase {
                 currentDb?.let { return it }
                 val next = if (openCount == 0) db1 else db2
@@ -271,13 +281,22 @@ class DefaultQuizSessionRepositoryTest {
                 currentDb = next
                 if (closedExplicitly) {
                     closedExplicitly = false
-                    setDbState(DbState.Open(nextOpenEpoch()))
+                    _dbState.value = UserDataStore.DbState.Open(++currentEpoch)
                 }
                 return next
             }
 
             override suspend fun init() {
                 ensureOpen()
+            }
+
+            override suspend fun reinitialize() {
+                close()
+                init()
+            }
+
+            override suspend fun awaitOpen() {
+                init()
             }
 
             override suspend fun logDao() = ensureOpen().logDao()
@@ -290,7 +309,7 @@ class DefaultQuizSessionRepositoryTest {
                 currentDb?.close()
                 currentDb = null
                 closedExplicitly = true
-                setDbState(DbState.Closed)
+                _dbState.value = UserDataStore.DbState.Closed
             }
         }
 

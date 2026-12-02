@@ -24,6 +24,7 @@ import com.medqb.app.shared.data.ManagedDatabaseProvider
 import com.medqb.app.shared.data.database.DatabaseProvider
 import com.medqb.app.shared.navigation.AppNavigator
 import com.medqb.app.shared.navigation.MedQBRoutes
+import com.medqb.app.shared.platform.DefaultFileSystemClient
 import com.medqb.app.shared.viewmodel.FakeAppStartupCoordinator
 import com.medqb.app.shared.viewmodel.FakeDatabaseProvider
 import com.medqb.app.shared.viewmodel.FakeLocalContentRepository
@@ -119,13 +120,13 @@ class AppWorkflowLifecycleUiTest {
         val closeGate = CompletableDeferred<Unit>()
         val events = Collections.synchronizedList(mutableListOf<String>())
 
-        val lifecycleRepository = object : DatabaseLifecycleRepositoryImpl(
+        val lifecycleRepository = DatabaseLifecycleRepositoryImpl(
             activeDatabaseHolder = holder,
-            userDataManager = FakeUserDataManager(),
-        ) {
-            override fun createDatabaseManager(dbPath: String, canonicalDbName: String): ManagedDatabaseProvider {
+            userDataStore = FakeUserDataManager(),
+            fileSystemClient = DefaultFileSystemClient(),
+            databaseManagerFactory = { _, canonicalDbName ->
                 val delegate = FakeDatabaseProvider(canonicalDbName)
-                return object : ManagedDatabaseProvider, DatabaseProvider by delegate {
+                object : ManagedDatabaseProvider, DatabaseProvider by delegate {
                     override suspend fun init() {
                         events += "init:$canonicalDbName"
                     }
@@ -138,8 +139,8 @@ class AppWorkflowLifecycleUiTest {
                         events += "close:done:$canonicalDbName"
                     }
                 }
-            }
-        }
+            },
+        )
         val startupCoordinator = AppStartupCoordinator(
             localContentRepository = FakeLocalContentRepository(),
             databaseLifecycleRepository = lifecycleRepository,

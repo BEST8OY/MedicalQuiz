@@ -4,6 +4,7 @@ import com.medqb.app.shared.data.ActiveDatabaseHolder
 import com.medqb.app.shared.data.DatabaseLifecycleRepositoryImpl
 import com.medqb.app.shared.data.ManagedDatabaseProvider
 import com.medqb.app.shared.data.database.DatabaseProvider
+import com.medqb.app.shared.platform.DefaultFileSystemClient
 import com.medqb.app.shared.viewmodel.FakeDatabaseLifecycleRepository
 import com.medqb.app.shared.viewmodel.FakeDatabaseProvider
 import com.medqb.app.shared.viewmodel.FakeLocalContentRepository
@@ -66,14 +67,12 @@ class AppStartupCoordinatorTest {
                 delegate = FakeDatabaseProvider("Renal.db"),
                 onInit = { events += "open:Renal.db" },
             )
-            val lifecycleRepository = object : DatabaseLifecycleRepositoryImpl(
+            val lifecycleRepository = DatabaseLifecycleRepositoryImpl(
                 activeDatabaseHolder = holder,
-                userDataManager = FakeUserDataManager(),
-            ) {
-                override fun createDatabaseManager(dbPath: String, canonicalDbName: String): ManagedDatabaseProvider {
-                    return nextDb
-                }
-            }
+                userDataStore = FakeUserDataManager(),
+                fileSystemClient = DefaultFileSystemClient(),
+                databaseManagerFactory = { _, _ -> nextDb },
+            )
             val coordinator = AppStartupCoordinator(
                 localContentRepository = FakeLocalContentRepository(),
                 databaseLifecycleRepository = lifecycleRepository,
@@ -108,17 +107,17 @@ class AppStartupCoordinatorTest {
         lateinit var createdDb: FakeManagedDatabase
 
         try {
-            val lifecycleRepository = object : DatabaseLifecycleRepositoryImpl(
+            val lifecycleRepository = DatabaseLifecycleRepositoryImpl(
                 activeDatabaseHolder = holder,
-                userDataManager = FakeUserDataManager(),
-            ) {
-                override fun createDatabaseManager(dbPath: String, canonicalDbName: String): ManagedDatabaseProvider {
-                    return FakeManagedDatabase(
+                userDataStore = FakeUserDataManager(),
+                fileSystemClient = DefaultFileSystemClient(),
+                databaseManagerFactory = { _, canonicalDbName ->
+                    FakeManagedDatabase(
                         delegate = FakeDatabaseProvider(canonicalDbName),
                         onInit = { initGate.await() },
                     ).also { createdDb = it }
-                }
-            }
+                },
+            )
             val coordinator = AppStartupCoordinator(
                 localContentRepository = FakeLocalContentRepository(),
                 databaseLifecycleRepository = lifecycleRepository,
@@ -177,16 +176,16 @@ class AppStartupCoordinatorTest {
     fun openDatabaseSkipsReopenWhenMatchingDbAlreadyActiveAndClosesPreviousOnSwitch() = runTest {
         val holder = ActiveDatabaseHolder()
         val createdDbs = mutableListOf<FakeManagedDatabase>()
-        val lifecycleRepository = object : DatabaseLifecycleRepositoryImpl(
+        val lifecycleRepository = DatabaseLifecycleRepositoryImpl(
             activeDatabaseHolder = holder,
-            userDataManager = FakeUserDataManager(),
-        ) {
-            override fun createDatabaseManager(dbPath: String, canonicalDbName: String): ManagedDatabaseProvider {
-                return FakeManagedDatabase(
+            userDataStore = FakeUserDataManager(),
+            fileSystemClient = DefaultFileSystemClient(),
+            databaseManagerFactory = { _, canonicalDbName ->
+                FakeManagedDatabase(
                     delegate = FakeDatabaseProvider(canonicalDbName),
                 ).also { createdDbs += it }
-            }
-        }
+            },
+        )
 
         lifecycleRepository.openDatabase("Cardio.db")
         assertEquals(1, createdDbs.size)

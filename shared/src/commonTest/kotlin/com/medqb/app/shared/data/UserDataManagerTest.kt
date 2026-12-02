@@ -4,20 +4,26 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.data.local.UserDatabaseConstructor
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class UserDataManagerTest {
 
     private fun buildInMemoryDb(): UserDatabase =
@@ -26,40 +32,46 @@ class UserDataManagerTest {
             .build()
 
     @Test
-    fun callerCancellationMidReinitializeStillOpensDatabaseAndClearsInFlightState() = runBlocking {
+    fun callerCancellationMidReinitializeStillOpensDatabaseAndClearsInFlightState() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
         val buildCalls = AtomicInteger(0)
         val reinitBuildStarted = CompletableDeferred<Unit>()
         val releaseSecondBuild = CompletableDeferred<Unit>()
 
-        val manager = object : UserDataManager() {
-            override fun buildDatabase(): UserDatabase {
+        val manager = UserDataManager(
+            applicationScope = backgroundScope,
+            ioDispatcher = testDispatcher,
+            databaseFactory = {
                 val call = buildCalls.incrementAndGet()
                 if (call == 2) {
                     reinitBuildStarted.complete(Unit)
-                    assertTrue(runBlocking { withTimeout(5_000) { releaseSecondBuild.await(); true } })
+                    releaseSecondBuild.await()
                 }
-                return buildInMemoryDb()
-            }
-        }
+                buildInMemoryDb()
+            },
+        )
 
         try {
             manager.init()
             assertEquals(1, buildCalls.get())
 
-            val reinitJob = launch(Dispatchers.Default) { manager.reinitialize() }
-            withTimeout(5_000) { reinitBuildStarted.await() }
+            val reinitJob = launch { manager.reinitialize() }
+            runCurrent()
+            reinitBuildStarted.await()
             assertTrue(manager.isReinitializingOrClosed())
 
             // Simulate Activity recreation cancelling the caller while reinitialize is in flight.
             reinitJob.cancel()
+            runCurrent()
             assertTrue(manager.isReinitializingOrClosed())
 
-            val awaiter = async(Dispatchers.Default) { manager.awaitOpen() }
+            val awaiter = async { manager.awaitOpen() }
+            runCurrent()
             releaseSecondBuild.complete(Unit)
-            withTimeout(5_000) { awaiter.await() }
+            awaiter.await()
 
             assertFalse(manager.isReinitializingOrClosed())
-            assertTrue(manager.dbState.value is UserDataManager.DbState.Open)
+            assertTrue(manager.dbState.value is UserDataStore.DbState.Open)
             assertEquals(2, buildCalls.get())
         } finally {
             releaseSecondBuild.complete(Unit)
@@ -68,36 +80,39 @@ class UserDataManagerTest {
     }
 
     @Test
-    fun concurrentReinitializeCallsSerializeWithoutDroppingActiveTracking() = runBlocking {
+    fun concurrentReinitializeCallsSerializeWithoutDroppingActiveTracking() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
         val buildCalls = AtomicInteger(0)
         val firstBuildStarted = CompletableDeferred<Unit>()
         val releaseFirstBuild = CompletableDeferred<Unit>()
 
-        val manager = object : UserDataManager() {
-            override fun buildDatabase(): UserDatabase {
+        val manager = UserDataManager(
+            applicationScope = backgroundScope,
+            ioDispatcher = testDispatcher,
+            databaseFactory = {
                 val call = buildCalls.incrementAndGet()
                 if (call == 1) {
                     firstBuildStarted.complete(Unit)
-                    assertTrue(runBlocking { withTimeout(5_000) { releaseFirstBuild.await(); true } })
+                    releaseFirstBuild.await()
                 }
-                return buildInMemoryDb()
-            }
-        }
+                buildInMemoryDb()
+            },
+        )
 
         try {
-            val first = async(Dispatchers.Default) { manager.reinitialize() }
-            withTimeout(5_000) { firstBuildStarted.await() }
+            val first = async { manager.reinitialize() }
+            runCurrent()
+            firstBuildStarted.await()
 
-            val second = async(Dispatchers.Default) { manager.reinitialize() }
+            val second = async { manager.reinitialize() }
+            runCurrent()
             releaseFirstBuild.complete(Unit)
 
-            withTimeout(5_000) {
-                first.await()
-                second.await()
-            }
+            first.await()
+            second.await()
 
             assertFalse(manager.isReinitializingOrClosed())
-            assertTrue(manager.dbState.value is UserDataManager.DbState.Open)
+            assertTrue(manager.dbState.value is UserDataStore.DbState.Open)
             assertEquals(2, buildCalls.get())
         } finally {
             releaseFirstBuild.complete(Unit)
@@ -106,38 +121,88 @@ class UserDataManagerTest {
     }
 
     @Test
-    fun cancellingCallerWhileReinitializeWaitsDoesNotPreventCompletion() = runBlocking {
+    fun cancellingCallerWhileReinitializeWaitsDoesNotPreventCompletion() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
         val gate = CompletableDeferred<Unit>()
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val buildCalls = AtomicInteger(0)
 
-        val manager = object : UserDataManager() {
-            override fun buildDatabase(): UserDatabase {
+        val manager = UserDataManager(
+            applicationScope = backgroundScope,
+            ioDispatcher = testDispatcher,
+            databaseFactory = {
                 buildCalls.incrementAndGet()
                 started.complete(Unit)
-                assertTrue(runBlocking { withTimeout(5_000) { release.await(); true } })
-                return buildInMemoryDb()
-            }
-        }
+                release.await()
+                buildInMemoryDb()
+            },
+        )
 
         try {
-            val job = launch(Dispatchers.Default) {
+            val job = launch {
                 manager.reinitialize()
                 gate.complete(Unit)
             }
-            withTimeout(5_000) { started.await() }
+            runCurrent()
+            started.await()
             job.cancelAndJoin()
             assertFalse(gate.isCompleted)
 
             release.complete(Unit)
-            withTimeout(5_000) { manager.awaitOpen() }
+            manager.awaitOpen()
 
             assertFalse(manager.isReinitializingOrClosed())
-            assertTrue(manager.dbState.value is UserDataManager.DbState.Open)
+            assertTrue(manager.dbState.value is UserDataStore.DbState.Open)
             assertEquals(1, buildCalls.get())
         } finally {
             release.complete(Unit)
+            manager.close()
+        }
+    }
+
+    @Test
+    fun cancellingApplicationScopeWhileAwaitingPreviousReinitPropagatesCancellationAndDoesNotReopen() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val appScope = CoroutineScope(SupervisorJob() + testDispatcher)
+        val firstStarted = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+        val buildCalls = AtomicInteger(0)
+
+        val manager = UserDataManager(
+            applicationScope = appScope,
+            ioDispatcher = testDispatcher,
+            databaseFactory = {
+                val call = buildCalls.incrementAndGet()
+                if (call == 1) {
+                    firstStarted.complete(Unit)
+                    releaseFirst.await()
+                }
+                buildInMemoryDb()
+            },
+        )
+
+        try {
+            val first = async { manager.reinitialize() }
+            runCurrent()
+            firstStarted.await()
+
+            val second = async { manager.reinitialize() }
+            runCurrent()
+
+            // Cancelling applicationScope while second awaits first must propagate CancellationException
+            // without running openDatabaseLocked() a second time.
+            appScope.cancel()
+            releaseFirst.complete(Unit)
+
+            assertFailsWith<CancellationException> { second.await() }
+            runCatching { first.await() }
+
+            assertEquals(1, buildCalls.get())
+            assertTrue(manager.dbState.value is UserDataStore.DbState.Closed)
+        } finally {
+            appScope.cancel()
+            releaseFirst.complete(Unit)
             manager.close()
         }
     }

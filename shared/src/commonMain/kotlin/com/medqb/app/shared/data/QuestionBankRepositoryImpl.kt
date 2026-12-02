@@ -9,7 +9,7 @@ import com.medqb.app.shared.model.Subject
 import com.medqb.app.shared.model.System
 import com.medqb.app.shared.model.canonicalizeDbName
 
-class QuestionBankRepositoryImpl(
+internal class QuestionBankRepositoryImpl(
     private val activeDatabaseHolder: ActiveDatabaseHolder,
 ) : QuestionBankRepository {
 

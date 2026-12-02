@@ -2,7 +2,7 @@ package com.medqb.app.shared.viewmodel
 
 import androidx.room3.withWriteTransaction
 import com.medqb.app.shared.data.ActiveDatabaseHolder
-import com.medqb.app.shared.data.UserDataManager
+import com.medqb.app.shared.data.UserDataStore
 import com.medqb.app.shared.data.database.DatabaseProvider
 import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.domain.SnackbarSink
@@ -44,6 +44,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -405,7 +406,7 @@ class FakeSnackbarSink : SnackbarSink {
  * In-memory [DatabaseProvider]. Question ids are always [1, 2]; q1's correct
  * answer id is 101 (wrong: 102), q2 carries seeded performance stats.
  */
-class FakeDatabaseProvider(
+internal class FakeDatabaseProvider(
     private val dbName: String = "bank",
     private val q2Performance: QuestionPerformance? = null,
 ) : DatabaseProvider {
@@ -572,11 +573,24 @@ class FakeDatabaseProvider(
     }
 }
 
-open class FakeUserDataManager(
+internal open class FakeUserDataManager(
     private var db: UserDatabase? = null,
-) : UserDataManager() {
+) : UserDataStore {
+    private var currentEpoch = 0L
+    private val _dbState = MutableStateFlow<UserDataStore.DbState>(UserDataStore.DbState.Open(0L))
+    override val dbState: StateFlow<UserDataStore.DbState> = _dbState.asStateFlow()
+
+    private fun nextOpenEpoch(): Long = ++currentEpoch
+
+    protected fun setDbState(state: UserDataStore.DbState) {
+        _dbState.value = state
+    }
+
+    override fun isReinitializingOrClosed(): Boolean =
+        _dbState.value is UserDataStore.DbState.Closed
+
     override suspend fun init() {
-        if (db != null) setDbState(DbState.Open(nextOpenEpoch()))
+        if (db != null) setDbState(UserDataStore.DbState.Open(nextOpenEpoch()))
     }
     override suspend fun reinitialize() {
         close()
@@ -587,7 +601,7 @@ open class FakeUserDataManager(
     }
     fun swapDatabase(newDb: UserDatabase?) {
         db = newDb
-        setDbState(if (newDb != null) DbState.Open(nextOpenEpoch()) else DbState.Closed)
+        setDbState(if (newDb != null) UserDataStore.DbState.Open(nextOpenEpoch()) else UserDataStore.DbState.Closed)
     }
     override suspend fun logDao() = db?.logDao() ?: throw IllegalStateException("No test DB")
     override suspend fun sessionHistoryDao() = db?.sessionHistoryDao() ?: throw IllegalStateException("No test DB")
@@ -598,7 +612,7 @@ open class FakeUserDataManager(
     override suspend fun close() {
         db?.close()
         db = null
-        setDbState(DbState.Closed)
+        setDbState(UserDataStore.DbState.Closed)
     }
 }
 
@@ -696,7 +710,7 @@ class FakeAppStartupCoordinator(
     }
 }
 
-class FakeQuestionBankRepository(
+internal class FakeQuestionBankRepository(
     var activeDbName: String? = "bank",
     val delegate: FakeDatabaseProvider = FakeDatabaseProvider(activeDbName ?: "bank"),
 ) : QuestionBankRepository {

@@ -2,18 +2,20 @@ package com.medqb.app.shared.data
 
 import com.medqb.app.shared.domain.repository.DatabaseLifecycleRepository
 import com.medqb.app.shared.model.canonicalizeDbName
-import com.medqb.app.shared.platform.FileSystemHelper
+import com.medqb.app.shared.platform.FileSystemClient
 import com.medqb.app.shared.platform.Logger
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-open class DatabaseLifecycleRepositoryImpl(
+internal class DatabaseLifecycleRepositoryImpl(
     private val activeDatabaseHolder: ActiveDatabaseHolder,
-    private val userDataManager: UserDataManager,
+    private val userDataStore: UserDataStore,
+    private val fileSystemClient: FileSystemClient,
+    private val databaseManagerFactory: (dbPath: String, canonicalDbName: String) -> ManagedDatabaseProvider,
 ) : DatabaseLifecycleRepository {
 
     override suspend fun initializeUserData() {
-        userDataManager.init()
+        userDataStore.init()
     }
 
     override suspend fun openDatabase(dbName: String) {
@@ -28,8 +30,8 @@ open class DatabaseLifecycleRepositoryImpl(
             }
         }
 
-        val dbPath = FileSystemHelper.getDatabasePath(dbName)
-        val databaseManager = createDatabaseManager(dbPath, canonicalizeDbName(dbName))
+        val dbPath = fileSystemClient.getDatabasePath(dbName)
+        val databaseManager = databaseManagerFactory(dbPath, canonicalizeDbName(dbName))
         try {
             databaseManager.init()
             activeDatabaseHolder.setDatabase(dbName, databaseManager)
@@ -56,9 +58,4 @@ open class DatabaseLifecycleRepositoryImpl(
     override fun reportOpenFailure(dbName: String, error: Throwable) {
         activeDatabaseHolder.reportOpenFailure(dbName, error)
     }
-
-    internal open fun createDatabaseManager(
-        dbPath: String,
-        canonicalDbName: String,
-    ): ManagedDatabaseProvider = DatabaseManager(dbPath, canonicalDbName, userDataManager)
 }
