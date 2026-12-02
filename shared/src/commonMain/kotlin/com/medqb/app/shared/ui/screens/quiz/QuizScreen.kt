@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -26,10 +27,13 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.medqb.app.shared.model.Answer
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.model.HtmlSanitizer
+import com.medqb.app.shared.model.Question
 import com.medqb.app.shared.model.SnackbarMessage
+import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.components.ContentMaxWidth
 import com.medqb.app.shared.ui.components.ResponsiveContentContainer
@@ -40,8 +44,40 @@ import com.medqb.app.shared.ui.richtext.parser.QuestionHtmlExtractor
 import com.medqb.app.shared.ui.richtext.rememberRichTextHighlightHostState
 import com.medqb.app.shared.ui.screens.quiz.labs.LabsBottomSheet
 import com.medqb.app.shared.viewmodel.state.QuizUiState
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+internal data class PreparedQuestionContent(
+    val questionId: Long,
+    val questionHtml: String,
+    val hintHtml: String?,
+    val explanationHtml: String,
+    val sanitizedAnswers: Map<Long, String>,
+    val hasKeyInfo: Boolean,
+    val mediaFiles: List<String>,
+)
+
+internal fun prepareQuestionContent(
+    question: Question,
+    answers: List<Answer>,
+): PreparedQuestionContent {
+    val questionParts = QuestionHtmlExtractor.extractQuestionHtmlParts(question.question)
+    val questionHtml = questionParts.contentHtml.ifBlank { "<p>Question content unavailable.</p>" }
+    val explanationHtml = HtmlSanitizer.sanitizeForRichText(question.explanation)
+    val sanitizedAnswers = answers.associate { answer ->
+        val normalized = HtmlSanitizer.normalizeAnswerHtml(answer.answerText)
+        val sanitized = HtmlSanitizer.sanitizeForRichText(normalized)
+        answer.answerId to sanitized
+    }
+    return PreparedQuestionContent(
+        questionId = question.id,
+        questionHtml = questionHtml,
+        hintHtml = questionParts.hintHtml,
+        explanationHtml = explanationHtml,
+        sanitizedAnswers = sanitizedAnswers,
+        hasKeyInfo = HtmlSanitizer.hasKeyInfo(questionHtml),
+        mediaFiles = HtmlSanitizer.collectMediaFiles(question),
+    )
+}
 
 @Composable
 fun QuizScreen(
@@ -163,21 +199,42 @@ private fun QuizQuestionCard(
         { ref, ownerKey -> mediaHandler.handleMediaLink(ref, ownerKey) }
     }
 
-    LaunchedEffect(question?.id, question != null) {
-        if (question != null) {
-            val mediaFiles = withContext(Dispatchers.IO) {
-                HtmlSanitizer.collectMediaFiles(question)
-            }
-            mediaHandler.updateMedia(question.id, mediaFiles)
+    val ioContext = LocalIoDispatcher.current
+    val prepared by produceState<PreparedQuestionContent?>(
+        initialValue = null,
+        question?.id,
+        question?.question,
+        question?.explanation,
+        question?.mediaName,
+        question?.otherMedias,
+        answers,
+        ioContext,
+    ) {
+        value = if (question == null) {
+            null
         } else {
-            mediaHandler.reset()
+            withContext(ioContext) {
+                prepareQuestionContent(question, answers)
+            }
         }
     }
 
-    if (question == null) {
+    LaunchedEffect(question?.id, prepared?.questionId, prepared?.mediaFiles) {
+        if (question == null) {
+            mediaHandler.reset()
+        } else {
+            val ready = prepared
+            if (ready != null && ready.questionId == question.id) {
+                mediaHandler.updateMedia(question.id, ready.mediaFiles)
+            }
+        }
+    }
+
+    val activeContent = prepared?.takeIf { question != null && it.questionId == question.id }
+    if (question == null || activeContent == null) {
         QuizPlaceholderState(
-            isLoading = state.isLoading,
-            errorMessage = state.errorMessage,
+            isLoading = state.isLoading || question != null,
+            errorMessage = if (question == null) state.errorMessage else null,
             onRetry = onRetry,
             onNavigateHome = onNavigateHome,
             modifier = modifier,
@@ -185,26 +242,8 @@ private fun QuizQuestionCard(
         return
     }
 
-    val questionParts = remember(question.id, question.question) {
-        QuestionHtmlExtractor.extractQuestionHtmlParts(question.question)
-    }
-    val questionHtml = questionParts.contentHtml.ifBlank { "<p>Question content unavailable.</p>" }
-    val hintHtml = questionParts.hintHtml
-    val explanationHtml = remember(question.id, question.explanation) {
-        HtmlSanitizer.sanitizeForRichText(question.explanation)
-    }
-    val sanitizedAnswers = remember(question.id, answers) {
-        answers.associate { answer ->
-            val normalized = HtmlSanitizer.normalizeAnswerHtml(answer.answerText)
-            val sanitized = HtmlSanitizer.sanitizeForRichText(normalized)
-            answer.answerId to sanitized
-        }
-    }
     val correctAnswerId = state.correctAnswerId
     val answerPercentages = remember(answers) { computeAnswerPercentages(answers) }
-    val hasKeyInfo = remember(question.id, questionHtml) {
-        HtmlSanitizer.hasKeyInfo(questionHtml)
-    }
     var keyInfoToggled by rememberSaveable(question.id) { mutableStateOf<Boolean?>(null) }
     val isKeyInfoActive = keyInfoToggled ?: state.answerSubmitted
     var attendingTipVisible by rememberSaveable(question.id) { mutableStateOf(false) }
@@ -221,7 +260,7 @@ private fun QuizQuestionCard(
             key(question.id) {
                 QuestionStemCard(
                     questionId = question.id,
-                    questionHtml = questionHtml,
+                    questionHtml = activeContent.questionHtml,
                     highlights = state.questionHighlights,
                     isKeyInfoActive = isKeyInfoActive,
                     onHighlightAdd = onHighlightAdd,
@@ -235,13 +274,13 @@ private fun QuizQuestionCard(
 
             QuizStudySection(
                 questionId = question.id,
-                hasKeyInfo = hasKeyInfo,
+                hasKeyInfo = activeContent.hasKeyInfo,
                 isKeyInfoActive = isKeyInfoActive,
                 onToggleKeyInfo = {
                     highlightHostState.dismiss()
                     keyInfoToggled = !isKeyInfoActive
                 },
-                hasAttendingTip = hintHtml != null,
+                hasAttendingTip = activeContent.hintHtml != null,
                 isAttendingTipActive = attendingTipVisible,
                 onToggleAttendingTip = {
                     highlightHostState.dismiss()
@@ -252,7 +291,7 @@ private fun QuizQuestionCard(
                     highlightHostState.dismiss()
                     showLabsSheet = true
                 },
-                hintHtml = hintHtml,
+                hintHtml = activeContent.hintHtml,
                 linkHandler = linkHandler,
                 mediaClick = mediaClick,
             )
@@ -262,7 +301,7 @@ private fun QuizQuestionCard(
             AnswerOptions(
                 questionId = question.id,
                 answers = answers,
-                sanitizedAnswers = sanitizedAnswers,
+                sanitizedAnswers = activeContent.sanitizedAnswers,
                 selectedAnswerId = state.selectedAnswerId,
                 correctAnswerId = correctAnswerId,
                 answerSubmitted = state.answerSubmitted,
@@ -278,7 +317,7 @@ private fun QuizQuestionCard(
             key(question.id) {
                 QuizExplanationAndMetadata(
                     state = state,
-                    explanationHtml = explanationHtml,
+                    explanationHtml = activeContent.explanationHtml,
                     metadataSections = metadataSections,
                     onHighlightAdd = onHighlightAdd,
                     onHighlightRemove = onHighlightRemove,

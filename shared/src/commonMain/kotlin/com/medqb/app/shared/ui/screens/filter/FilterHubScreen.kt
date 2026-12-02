@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.SnackbarMessage
@@ -36,7 +35,6 @@ import com.medqb.app.shared.ui.dialogs.SubjectFilterBottomSheet
 import com.medqb.app.shared.ui.dialogs.SystemFilterBottomSheet
 import com.medqb.app.shared.ui.screens.history.HistoryPane
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
-import com.medqb.app.shared.viewmodel.FilterHubViewModel
 import com.medqb.app.shared.viewmodel.state.FilterPane
 import com.medqb.app.shared.viewmodel.state.FilterUiState
 import kotlin.math.roundToInt
@@ -45,62 +43,22 @@ private enum class ActiveFilterSheet { Subjects, Systems, Status, Difficulty }
 
 @Composable
 internal fun FilterHubScreen(
-    viewModel: FilterHubViewModel,
-    onStartQuiz: () -> Unit,
-    onHistorySelected: (QuizSession) -> Unit,
-    onShowSnackbar: suspend (SnackbarMessage) -> Unit = {},
-    onDismissSnackbar: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-    FilterHubContent(
-        state = state,
-        onStartQuiz = onStartQuiz,
-        onHistorySelected = onHistorySelected,
-        onLoggingToggle = { viewModel.setLoggingEnabled(it) },
-        onSubmissionModeToggle = { viewModel.setSubmissionMode(it) },
-        onPaneSelected = { pane ->
-            if (pane != state.activePane) {
-                onDismissSnackbar()
-                viewModel.setActivePane(pane)
-            }
-        },
-        onClearFilters = { viewModel.clearAllFilters() },
-        onDeleteHistoryEntries = { viewModel.deleteHistoryEntries(it) },
-        onRenameHistoryEntry = { id, name -> viewModel.renameHistoryEntry(id, name) },
-        onCopyAllQids = { entries, onCopied -> viewModel.copyQuestionIdsForHistoryEntries(entries, onCopied) },
-        onUndoDelete = { viewModel.undoHistoryEntries(it) },
-        onFetchSubjects = { viewModel.fetchSubjects() },
-        onApplySelectedSubjects = { inc, excl -> viewModel.applySelectedSubjects(inc, excl) },
-        onFetchSystems = { viewModel.fetchSystems() },
-        onApplySelectedSystems = { inc, excl -> viewModel.applySelectedSystems(inc, excl) },
-        onSelectStatusFilter = { viewModel.setStatusFilter(it) },
-        onSelectDifficultyFilters = { viewModel.setDifficultyFilters(it) },
-        onShowSnackbar = onShowSnackbar,
-        onDismissSnackbar = onDismissSnackbar,
-        modifier = modifier,
-    )
-}
-
-@Composable
-internal fun FilterHubContent(
     state: FilterUiState,
-    onStartQuiz: () -> Unit,
-    onHistorySelected: (QuizSession) -> Unit,
-    onLoggingToggle: (Boolean) -> Unit,
-    onSubmissionModeToggle: (SubmissionMode) -> Unit,
-    onPaneSelected: (FilterPane) -> Unit,
-    onClearFilters: () -> Unit,
-    onDeleteHistoryEntries: (Set<String>) -> Unit,
-    onRenameHistoryEntry: (String, String) -> Unit,
-    onCopyAllQids: (List<QuizSession>, (String) -> Unit) -> Unit,
-    onUndoDelete: (List<QuizSession>) -> Unit,
-    onFetchSubjects: () -> Unit,
-    onApplySelectedSubjects: (Set<Long>, Set<Long>) -> Unit,
-    onFetchSystems: () -> Unit,
-    onApplySelectedSystems: (Set<Long>, Set<Long>) -> Unit,
-    onSelectStatusFilter: (StatusFilter) -> Unit,
+    onStartQuiz: () -> Unit = {},
+    onHistorySelected: (QuizSession) -> Unit = {},
+    onLoggingToggle: (Boolean) -> Unit = {},
+    onSubmissionModeToggle: (SubmissionMode) -> Unit = {},
+    onPaneSelected: (FilterPane) -> Unit = {},
+    onClearFilters: () -> Unit = {},
+    onDeleteHistoryEntries: (Set<String>) -> Unit = {},
+    onRenameHistoryEntry: (String, String) -> Unit = { _, _ -> },
+    onCopyAllQids: (List<QuizSession>, (String) -> Unit) -> Unit = { _, _ -> },
+    onUndoDelete: (List<QuizSession>) -> Unit = {},
+    onFetchSubjects: () -> Unit = {},
+    onApplySelectedSubjects: (Set<Long>, Set<Long>) -> Unit = { _, _ -> },
+    onFetchSystems: () -> Unit = {},
+    onApplySelectedSystems: (Set<Long>, Set<Long>) -> Unit = { _, _ -> },
+    onSelectStatusFilter: (StatusFilter) -> Unit = {},
     onSelectDifficultyFilters: (Set<DifficultyTier>) -> Unit = {},
     onShowSnackbar: suspend (SnackbarMessage) -> Unit = {},
     onDismissSnackbar: () -> Unit = {},

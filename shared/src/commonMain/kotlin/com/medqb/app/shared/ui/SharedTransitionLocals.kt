@@ -9,9 +9,13 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
+
+val LocalIoDispatcher = staticCompositionLocalOf<CoroutineContext> { EmptyCoroutineContext }
 
 val LocalActiveSharedElementKey = compositionLocalOf<MutableState<String?>?> { null }
 

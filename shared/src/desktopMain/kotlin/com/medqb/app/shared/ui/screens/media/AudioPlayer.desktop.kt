@@ -11,9 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.platform.VlcDiscovery
+import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.components.ContentMaxWidth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
 import uk.co.caprica.vlcj.player.component.AudioPlayerComponent
@@ -33,11 +37,14 @@ actual fun AudioPlayer(
     var audioPlayer by remember { mutableStateOf<AudioPlayerComponent?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var vlcDiscovered by remember { mutableStateOf(false) }
+    val ioContext = LocalIoDispatcher.current
+    val uiScope = rememberCoroutineScope()
 
     // Initialize VLC using cached discovery
-    LaunchedEffect(Unit) {
-        vlcDiscovered = VlcDiscovery.isAvailable()
-        if (!vlcDiscovered) {
+    LaunchedEffect(ioContext) {
+        val available = withContext(ioContext) { VlcDiscovery.isAvailable() }
+        vlcDiscovered = available
+        if (!available) {
             errorMessage = "VLC not found. Please install VLC media player."
             Logger.w("AudioPlayer", "VLC discovery failed: ${VlcDiscovery.getLastError()}")
         }
@@ -46,36 +53,48 @@ actual fun AudioPlayer(
     // Initialize audio player after VLC is discovered
     LaunchedEffect(filePath, vlcDiscovered) {
         if (!vlcDiscovered || errorMessage != null) return@LaunchedEffect
-        
+
         try {
             audioPlayer?.mediaPlayer()?.controls()?.stop()
             audioPlayer?.release()
-            
+            audioPlayer = null
+
             val component = AudioPlayerComponent()
             audioPlayer = component
-            
+
             component.mediaPlayer().events().addMediaPlayerEventListener(object : MediaPlayerEventAdapter() {
                 override fun playing(mediaPlayer: MediaPlayer) {
-                    isPlaying = true
-                    duration = mediaPlayer.status().length()
+                    val mediaLength = mediaPlayer.status().length().coerceAtLeast(0L)
+                    uiScope.launch {
+                        isPlaying = true
+                        duration = mediaLength
+                    }
                 }
 
                 override fun paused(mediaPlayer: MediaPlayer) {
-                    isPlaying = false
+                    uiScope.launch {
+                        isPlaying = false
+                    }
                 }
 
                 override fun stopped(mediaPlayer: MediaPlayer) {
-                    isPlaying = false
+                    uiScope.launch {
+                        isPlaying = false
+                    }
                 }
 
                 override fun finished(mediaPlayer: MediaPlayer) {
-                    isPlaying = false
-                    currentTime = 0L
+                    uiScope.launch {
+                        isPlaying = false
+                        currentTime = 0L
+                    }
                 }
             })
-            
+
             // Prepare media but don't autoplay
             component.mediaPlayer().media().prepare(File(filePath).absolutePath)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             errorMessage = "Failed to load audio: ${e.message}"
             Logger.e("AudioPlayer", "Audio player error: ${e.message}", e)
@@ -102,9 +121,16 @@ actual fun AudioPlayer(
     // Cleanup
     DisposableEffect(Unit) {
         onDispose {
-            audioPlayer?.mediaPlayer()?.controls()?.stop()
-            audioPlayer?.release()
-            audioPlayer = null
+            try {
+                audioPlayer?.mediaPlayer()?.controls()?.stop()
+                audioPlayer?.release()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e("AudioPlayer", "Error cleaning up audio player: ${e.message}", e)
+            } finally {
+                audioPlayer = null
+            }
         }
     }
 
@@ -116,9 +142,15 @@ actual fun AudioPlayer(
             VlcErrorState(
                 message = errorMessage!!,
                 onRetry = {
-                    if (VlcDiscovery.retry()) {
-                        errorMessage = null
-                        vlcDiscovered = true
+                    uiScope.launch {
+                        val available = withContext(ioContext) { VlcDiscovery.retry() }
+                        if (available) {
+                            errorMessage = null
+                            vlcDiscovered = true
+                        } else {
+                            errorMessage = "VLC not found. Please install VLC media player."
+                            Logger.w("AudioPlayer", "VLC retry failed: ${VlcDiscovery.getLastError()}")
+                        }
                     }
                 },
             )

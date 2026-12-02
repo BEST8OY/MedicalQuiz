@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,10 +31,12 @@ import coil3.compose.rememberAsyncImagePainter
 import com.medqb.app.shared.model.HtmlSanitizer
 import com.medqb.app.shared.platform.MediaPathResolver
 import com.medqb.app.shared.ui.LocalActiveSharedElementKey
+import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.LocalSharedTransitionScope
 import com.medqb.app.shared.ui.media.MediaAspectRatioCache
 import com.medqb.app.shared.ui.media.mediaSharedElement
 import com.medqb.app.shared.ui.media.mediaSharedElementKey
+import kotlinx.coroutines.withContext
 
 /**
  * Renders a media element (image) with optional description.
@@ -55,8 +58,16 @@ internal fun RichMedia(
     mediaOwnerPrefix: String = "",
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
-    val mediaModel = remember(block.source, block.mediaRef) {
-        mediaModelForSource(block.source, block.mediaRef)
+    val ioContext = LocalIoDispatcher.current
+    val mediaModel by produceState<String?>(
+        initialValue = null,
+        block.source,
+        block.mediaRef,
+        ioContext,
+    ) {
+        value = withContext(ioContext) {
+            mediaModelForSource(block.source, block.mediaRef)
+        }
     }
 
     val clickTarget = remember(block.source, block.mediaRef) {
@@ -83,15 +94,16 @@ internal fun RichMedia(
     }
 
     var knownAspectRatio by remember(mediaModel) {
-        mutableStateOf(MediaAspectRatioCache.get(mediaModel))
+        mutableStateOf(mediaModel?.let { MediaAspectRatioCache.get(it) })
     }
 
     val painter = rememberAsyncImagePainter(
         model = mediaModel,
         contentScale = ContentScale.Fit,
         onSuccess = { state ->
+            val currentModel = mediaModel ?: return@rememberAsyncImagePainter
             val size = state.painter.intrinsicSize
-            MediaAspectRatioCache.record(mediaModel, size)
+            MediaAspectRatioCache.record(currentModel, size)
             if (size.isSpecified && size.width > 0f && size.height > 0f) {
                 knownAspectRatio = size.width / size.height
             }

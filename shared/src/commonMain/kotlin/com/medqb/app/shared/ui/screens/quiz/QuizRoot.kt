@@ -36,24 +36,37 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.medqb.app.shared.model.HighlightColor
+import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.LocalActiveSharedElementKey
 import com.medqb.app.shared.ui.components.SnackbarBottomClearanceEffect
 import com.medqb.app.shared.ui.dialogs.JumpToDialog
 import com.medqb.app.shared.ui.media.MediaHandler
-import com.medqb.app.shared.viewmodel.QuizViewModel
+import com.medqb.app.shared.viewmodel.state.QuizUiState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun QuizRoot(
-    viewModel: QuizViewModel,
+    state: QuizUiState,
     mediaHandler: MediaHandler,
+    onAnswerSelected: (Long) -> Unit = {},
+    onSubmitAnswer: () -> Unit = {},
+    onPrevious: () -> Unit = {},
+    onNext: () -> Unit = {},
+    onJumpToQuestion: (Int) -> Unit = {},
+    onToggleMark: () -> Unit = {},
+    onResetLogClick: () -> Unit = {},
+    onHighlightAdd: (HighlightSection, String, Int, Int, String, HighlightColor) -> Unit = { _, _, _, _, _, _ -> },
+    onHighlightRemove: (Long) -> Unit = {},
+    onHighlightColorChange: (Long, HighlightColor) -> Unit = { _, _ -> },
+    onShowSnackbar: suspend (SnackbarMessage) -> Unit = {},
+    onRetry: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
-    onOpenSettingsScreen: () -> Unit,
+    onOpenSettingsScreen: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
     val title = state.toolbarTitle
 
     // Dialog states - these are overlays within the quiz screen
@@ -87,13 +100,13 @@ fun QuizRoot(
                     }
                     when (event.key) {
                         Key.DirectionLeft -> if (state.hasPreviousQuestion) {
-                            viewModel.loadPrevious()
+                            onPrevious()
                             true
                         } else {
                             false
                         }
                         Key.DirectionRight -> if (state.hasNextQuestion) {
-                            viewModel.loadNext()
+                            onNext()
                             true
                         } else {
                             false
@@ -105,13 +118,13 @@ fun QuizRoot(
                             state.submissionMode == SubmissionMode.MANUAL &&
                             state.selectedAnswerId != null
                         ) {
-                            viewModel.submitAnswer()
+                            onSubmitAnswer()
                             true
                         } else {
                             false
                         }
                         Key.F -> if (state.currentQuestion != null) {
-                            viewModel.toggleMark()
+                            onToggleMark()
                             true
                         } else {
                             false
@@ -142,9 +155,9 @@ fun QuizRoot(
                                 answerIndex in state.currentAnswers.indices
                             ) {
                                 val answerId = state.currentAnswers[answerIndex].answerId
-                                viewModel.onAnswerSelected(answerId)
+                                onAnswerSelected(answerId)
                                 if (state.submissionMode == SubmissionMode.INSTANT) {
-                                    viewModel.submitAnswer()
+                                    onSubmitAnswer()
                                 }
                                 true
                             } else {
@@ -164,9 +177,9 @@ fun QuizRoot(
                         title = title,
                         isMarked = state.isCurrentQuestionMarked,
                         canMark = state.currentQuestion != null,
-                        onToggleMark = { viewModel.toggleMark() },
+                        onToggleMark = onToggleMark,
                         onNavigateBack = onNavigateBack,
-                        onResetLogClick = { viewModel.clearCurrentQuestionLog() },
+                        onResetLogClick = onResetLogClick,
                         onSettingsClick = onOpenSettingsScreen,
                     )
                 },
@@ -179,17 +192,17 @@ fun QuizRoot(
                     mediaHandler = mediaHandler,
                     onAnswerSelected = { answerId ->
                         if (!state.isLoading && !state.answerSubmitted && state.currentQuestion != null) {
-                            viewModel.onAnswerSelected(answerId)
+                            onAnswerSelected(answerId)
                             if (state.submissionMode == SubmissionMode.INSTANT) {
-                                viewModel.submitAnswer()
+                                onSubmitAnswer()
                             }
                         }
                     },
-                    onHighlightAdd = viewModel::addHighlight,
-                    onHighlightRemove = viewModel::removeHighlight,
-                    onHighlightColorChange = viewModel::changeHighlightColor,
-                    onShowSnackbar = { viewModel.emitSnackbar(it) },
-                    onRetry = { viewModel.retry() },
+                    onHighlightAdd = onHighlightAdd,
+                    onHighlightRemove = onHighlightRemove,
+                    onHighlightColorChange = onHighlightColorChange,
+                    onShowSnackbar = onShowSnackbar,
+                    onRetry = onRetry,
                     onNavigateHome = onNavigateBack,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = padding,
@@ -209,10 +222,10 @@ fun QuizRoot(
                         canSubmit = !state.isLoading && state.selectedAnswerId != null,
                         isCurrentQuestionMarked = state.isCurrentQuestionMarked,
                     ),
-                    onPrevious = { viewModel.loadPrevious() },
-                    onNext = { viewModel.loadNext() },
+                    onPrevious = onPrevious,
+                    onNext = onNext,
                     onJumpTo = { showJumpToDialog = true },
-                    onSubmit = { viewModel.submitAnswer() },
+                    onSubmit = onSubmitAnswer,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = bottomPadding + 16.dp)
@@ -227,7 +240,7 @@ fun QuizRoot(
                 totalQuestions = state.totalQuestions,
                 currentIndex = state.currentQuestionIndex,
                 onJumpTo = { index ->
-                    viewModel.loadQuestion(index)
+                    onJumpToQuestion(index)
                     showJumpToDialog = false
                 },
                 onDismiss = { showJumpToDialog = false }

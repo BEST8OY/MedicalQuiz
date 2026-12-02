@@ -20,5 +20,4 @@ internal interface UserDataStore : UserDataLifecycle {
     suspend fun textHighlightDao(): RoomTextHighlightDao
     suspend fun markedQuestionDao(): RoomMarkedQuestionDao
     suspend fun <R> withTransaction(block: suspend () -> R): R
-    suspend fun close()
 }

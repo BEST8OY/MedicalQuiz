@@ -7,4 +7,5 @@ interface UserDataLifecycle {
     fun isReinitializingOrClosed(): Boolean
     suspend fun reinitialize()
     suspend fun awaitOpen()
+    suspend fun close()
 }

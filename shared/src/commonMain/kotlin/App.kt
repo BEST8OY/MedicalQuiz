@@ -63,6 +63,7 @@ import com.medqb.app.shared.ui.entry.rememberAppWorkflow
 import com.medqb.app.shared.ui.entry.rememberMedQBNavEntries
 import com.medqb.app.shared.ui.theme.AppTheme
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
+import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.LocalSharedTransitionScope
 import com.medqb.app.shared.ui.LocalSnackbarBottomPadding
 import com.medqb.app.shared.ui.SnackbarClearanceRegistry
@@ -242,6 +243,7 @@ fun App() {
                     CompositionLocalProvider(
                         LocalSharedTransitionScope provides this@SharedTransitionLayout,
                         LocalSnackbarBottomPadding provides snackbarClearanceRegistry,
+                        LocalIoDispatcher provides graph.ioDispatcher,
                     ) {
                         val layoutDirection = LocalLayoutDirection.current
                         val ltrSign = if (layoutDirection == LayoutDirection.Ltr) 1 else -1

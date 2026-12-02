@@ -6,6 +6,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -71,10 +72,31 @@ fun FilterEntry(
         )
     }
 
+    val state by filterVM.state.collectAsStateWithLifecycle()
+
     FilterHubScreen(
-        viewModel = filterVM,
+        state = state,
         onStartQuiz = onStartQuiz,
         onHistorySelected = onHistorySelected,
+        onLoggingToggle = filterVM::setLoggingEnabled,
+        onSubmissionModeToggle = filterVM::setSubmissionMode,
+        onPaneSelected = { pane ->
+            if (pane != filterVM.state.value.activePane) {
+                currentOnDismissSnackbar()
+                filterVM.setActivePane(pane)
+            }
+        },
+        onClearFilters = filterVM::clearAllFilters,
+        onDeleteHistoryEntries = filterVM::deleteHistoryEntries,
+        onRenameHistoryEntry = filterVM::renameHistoryEntry,
+        onCopyAllQids = filterVM::copyQuestionIdsForHistoryEntries,
+        onUndoDelete = filterVM::undoHistoryEntries,
+        onFetchSubjects = filterVM::fetchSubjects,
+        onApplySelectedSubjects = filterVM::applySelectedSubjects,
+        onFetchSystems = filterVM::fetchSystems,
+        onApplySelectedSystems = filterVM::applySelectedSystems,
+        onSelectStatusFilter = filterVM::setStatusFilter,
+        onSelectDifficultyFilters = filterVM::setDifficultyFilters,
         onShowSnackbar = currentOnShowSnackbar,
         onDismissSnackbar = currentOnDismissSnackbar,
     )
