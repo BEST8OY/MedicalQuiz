@@ -14,6 +14,7 @@ import com.medqb.app.shared.model.Answer
 import com.medqb.app.shared.ui.theme.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class AnswerListItemsUiTest {
@@ -60,7 +61,7 @@ class AnswerListItemsUiTest {
 
         val wrongNode = onNodeWithText("Wrong link note", useUnmergedTree = true).assertIsDisplayed()
         val wrongLayouts = mutableListOf<TextLayoutResult>()
-        wrongNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(wrongLayouts)
+        assertTrue(wrongNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(wrongLayouts) == true)
         val wrongAnnotated = wrongLayouts.first().layoutInput.text
         val linkSpan = wrongAnnotated.spanStyles.first {
             wrongAnnotated.text.substring(it.start, it.end) == "link"
@@ -73,7 +74,7 @@ class AnswerListItemsUiTest {
 
         val rightNode = onNodeWithText("Right ref", useUnmergedTree = true).assertIsDisplayed()
         val rightLayouts = mutableListOf<TextLayoutResult>()
-        rightNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(rightLayouts)
+        assertTrue(rightNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(rightLayouts) == true)
         val rightAnnotated = rightLayouts.first().layoutInput.text
         val rightLinkSpan = rightAnnotated.spanStyles.first {
             rightAnnotated.text.substring(it.start, it.end) == "ref"

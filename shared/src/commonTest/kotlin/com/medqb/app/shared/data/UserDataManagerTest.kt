@@ -196,7 +196,10 @@ class UserDataManagerTest {
             releaseFirst.complete(Unit)
 
             assertFailsWith<CancellationException> { second.await() }
-            runCatching { first.await() }
+            try {
+                first.await()
+            } catch (_: CancellationException) {
+            }
 
             assertEquals(1, buildCalls.get())
             assertTrue(manager.dbState.value is UserDataStore.DbState.Closed)

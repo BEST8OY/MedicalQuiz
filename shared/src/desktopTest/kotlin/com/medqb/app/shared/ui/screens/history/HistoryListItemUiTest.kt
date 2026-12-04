@@ -127,8 +127,8 @@ class HistoryListItemUiTest {
         assertTrue(deleteAction != null, "Delete action must be present in semantics")
         assertTrue(renameAction != null, "Rename action must be present in semantics")
 
-        deleteAction.action()
-        renameAction.action()
+        assertTrue(deleteAction.action())
+        assertTrue(renameAction.action())
 
         assertTrue(deleted)
         assertTrue(renamed)

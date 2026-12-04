@@ -45,7 +45,7 @@ class HtmlViewerScreenUiTest {
         )
 
         val textLayouts = mutableListOf<TextLayoutResult>()
-        semanticsNode.config[SemanticsActions.GetTextLayoutResult].action?.invoke(textLayouts)
+        assertTrue(semanticsNode.config[SemanticsActions.GetTextLayoutResult].action?.invoke(textLayouts) == true)
         fontSizeAtLargeScale = textLayouts.firstOrNull()?.layoutInput?.style?.fontSize?.value ?: 0f
         assertTrue(fontSizeAtLargeScale > 16f, "Expected scaled fontSize (>16sp) for 1.3f richTextScale, got $fontSizeAtLargeScale")
     }
@@ -68,7 +68,7 @@ class HtmlViewerScreenUiTest {
 
         val titleNode = onNodeWithText(longFileName).assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        titleNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(titleNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val layout = layouts.firstOrNull()
         assertTrue(layout != null && !layout.hasVisualOverflow, "Expected long filename to wrap without truncation")
     }

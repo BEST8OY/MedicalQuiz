@@ -150,7 +150,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText("Hyponatremia", substring = true).assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val wordBox = layouts.first().getBoundingBox(3)
 
         textNode.performTouchInput {
@@ -193,7 +193,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText("Hyperkalemia", substring = true).assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val layout = layouts.first()
         val startBox = layout.getBoundingBox(0)
         val endBox = layout.getBoundingBox(10)
@@ -218,7 +218,7 @@ class HighlightToolbarUiTest {
         // Mouse double-click selects word and opens toolbar
         val nextNode = onNodeWithText("Next question stem").assertIsDisplayed()
         val nextLayouts = mutableListOf<TextLayoutResult>()
-        nextNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(nextLayouts)
+        assertTrue(nextNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(nextLayouts) == true)
         val nextBox = nextLayouts.first().getBoundingBox(6)
         nextNode.performMouseInput {
             doubleClick(Offset(nextBox.left + 2f, (nextBox.top + nextBox.bottom) / 2f))
@@ -250,7 +250,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText("Acute hyponatremia causes confusion").assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val layout = layouts.first()
         val middleCharBox = layout.getBoundingBox(8) // inside "hyponatremia"
 
@@ -333,7 +333,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText("HighlightedLinkTerm").assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val layout = layouts.first()
 
         // Tap the very first character of "LinkTerm" (immediately adjacent to highlight endOffset)
@@ -395,7 +395,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText(textStr).assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val layout = layouts.first()
 
         // Tap Highlight 1 (Yellow)
@@ -441,7 +441,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText("Acute hyponatremia causes confusion").assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val wordBox = layouts.first().getBoundingBox(8)
 
         textNode.performTouchInput {
@@ -507,7 +507,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText("Acute hyponatremia causes confusion").assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val wordBox = layouts.first().getBoundingBox(8)
 
         // 1. Select word, then tap outer sibling area -> dismisses toolbar and handles
@@ -622,7 +622,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText(textStr).assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val reanchoredCharBox = layouts.first().getBoundingBox(textStr.indexOf("sodium") + 2)
 
         textNode.performTouchInput {
@@ -674,12 +674,12 @@ class HighlightToolbarUiTest {
 
         val p1 = onNodeWithText("Alpha beta").assertIsDisplayed()
         val p1Layouts = mutableListOf<TextLayoutResult>()
-        p1.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p1Layouts)
+        assertTrue(p1.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p1Layouts) == true)
         val h1Box = p1Layouts.first().getBoundingBox(2)
 
         val p2 = onNodeWithText("Gamma delta").assertIsDisplayed()
         val p2Layouts = mutableListOf<TextLayoutResult>()
-        p2.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p2Layouts)
+        assertTrue(p2.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p2Layouts) == true)
         val h2Box = p2Layouts.first().getBoundingBox(2)
 
         // Tap highlight 1 twice
@@ -741,13 +741,13 @@ class HighlightToolbarUiTest {
 
         val p1 = onNodeWithText("Alpha plainword").assertIsDisplayed()
         val p1Layouts = mutableListOf<TextLayoutResult>()
-        p1.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p1Layouts)
+        assertTrue(p1.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p1Layouts) == true)
         val plainBox = p1Layouts.first().getBoundingBox(8)
         val h1Box = p1Layouts.first().getBoundingBox(2)
 
         val p2 = onNodeWithText("Gamma delta").assertIsDisplayed()
         val p2Layouts = mutableListOf<TextLayoutResult>()
-        p2.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p2Layouts)
+        assertTrue(p2.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p2Layouts) == true)
         val h2Box = p2Layouts.first().getBoundingBox(2)
 
         // 1. Long-press to select text -> Create toolbar appears
@@ -823,13 +823,13 @@ class HighlightToolbarUiTest {
 
         val p1 = onNodeWithText("Alpha beta").assertIsDisplayed()
         val p1Layouts = mutableListOf<TextLayoutResult>()
-        p1.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p1Layouts)
+        assertTrue(p1.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p1Layouts) == true)
         val h1Box = p1Layouts.first().getBoundingBox(2)
         val p1WindowBounds = p1.fetchSemanticsNode().boundsInWindow
 
         val p2 = onNodeWithText("Gamma delta").assertIsDisplayed()
         val p2Layouts = mutableListOf<TextLayoutResult>()
-        p2.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p2Layouts)
+        assertTrue(p2.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p2Layouts) == true)
         val h2Box = p2Layouts.first().getBoundingBox(2)
         val p2WindowBounds = p2.fetchSemanticsNode().boundsInWindow
 
@@ -890,7 +890,7 @@ class HighlightToolbarUiTest {
         waitForIdle()
         val targetNode = onNodeWithText("Target highlight text").assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        targetNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(targetNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val hBox = layouts.first().getBoundingBox(2)
         val targetWindowBounds = targetNode.fetchSemanticsNode().boundsInWindow
 
@@ -934,12 +934,12 @@ class HighlightToolbarUiTest {
 
         val p1 = onAllNodesWithText(sentence)[0].assertIsDisplayed()
         val p1Layouts = mutableListOf<TextLayoutResult>()
-        p1.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p1Layouts)
+        assertTrue(p1.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p1Layouts) == true)
         val p1WordBox = p1Layouts.first().getBoundingBox(8)
 
         val p2 = onAllNodesWithText(sentence)[1].assertIsDisplayed()
         val p2Layouts = mutableListOf<TextLayoutResult>()
-        p2.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p2Layouts)
+        assertTrue(p2.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(p2Layouts) == true)
         val p2Layout = p2Layouts.first()
         val p2WordBox = p2Layout.getBoundingBox(8)
         val p2WindowBounds = p2.fetchSemanticsNode().boundsInWindow
@@ -1021,7 +1021,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText(textStr).assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val layout = layouts.first()
 
         // 1. Tapping inside the highlighted metalink opens the link directly instead of edit toolbar
@@ -1099,7 +1099,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText(textStr).assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val tipCharBox = layouts.first().getBoundingBox(textStr.indexOf("hyponatremia") + 3)
 
         textNode.performTouchInput {
@@ -1159,7 +1159,7 @@ class HighlightToolbarUiTest {
 
         val textNode = onNodeWithText(textStr).assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
-        textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(textNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val layout = layouts.first()
 
         // Selecting unhighlighted "beta" does NOT show Delete highlight

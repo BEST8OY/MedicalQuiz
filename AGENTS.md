@@ -13,7 +13,7 @@ Kotlin Multiplatform (Android + Desktop) medical quiz app using Compose Multipla
   - Android: `androidApp/src/main/java/com/medqb/app/MainActivity.kt`
   - Desktop: `desktopApp/src/main/kotlin/com/medqb/app/desktop/Main.kt`
 - **Java 21** required for Gradle daemon; **JVM target 17** for Kotlin compilation
-- **Kotlin 2.4.21**, **AGP 9.5.0**, **Compose Multiplatform 1.13.0-beta01**
+- **Kotlin 2.5.0**, **AGP 9.5.3**, **Compose Multiplatform 1.13.0**
 
 ## Build & Test Commands
 

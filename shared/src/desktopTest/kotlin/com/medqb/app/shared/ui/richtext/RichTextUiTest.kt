@@ -60,7 +60,7 @@ class RichTextUiTest {
         val textNode = onNodeWithText("Start", substring = true, useUnmergedTree = true).assertIsDisplayed()
         val semantics = textNode.fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        semantics.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(semantics.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val layout = layouts.first { it.layoutInput.text.text.contains("Start") }
         val startBox = layout.getBoundingBox(1)
 
@@ -122,19 +122,19 @@ class RichTextUiTest {
 
         val paraNode = onNodeWithText("Centered prompt text").assertIsDisplayed().fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        paraNode.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(paraNode.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         assertEquals(TextAlign.Center, layouts.first().layoutInput.style.textAlign)
 
         val cellBefore = onNodeWithText("122 mEq/L").assertIsDisplayed().fetchSemanticsNode()
         val cellLayoutsBefore = mutableListOf<TextLayoutResult>()
-        cellBefore.config[SemanticsActions.GetTextLayoutResult].action?.invoke(cellLayoutsBefore)
+        assertTrue(cellBefore.config[SemanticsActions.GetTextLayoutResult].action?.invoke(cellLayoutsBefore) == true)
         val colorBefore = cellLayoutsBefore.first().layoutInput.style.color
 
         showSelected = true
         waitForIdle()
         val cellAfter = onNodeWithText("122 mEq/L").assertIsDisplayed().fetchSemanticsNode()
         val cellLayoutsAfter = mutableListOf<TextLayoutResult>()
-        cellAfter.config[SemanticsActions.GetTextLayoutResult].action?.invoke(cellLayoutsAfter)
+        assertTrue(cellAfter.config[SemanticsActions.GetTextLayoutResult].action?.invoke(cellLayoutsAfter) == true)
         val colorAfter = cellLayoutsAfter.first().layoutInput.style.color
         assertNotEquals(colorBefore, colorAfter)
     }
@@ -164,7 +164,7 @@ class RichTextUiTest {
         val anchorTextNode = onNodeWithText("Line1", substring = true).assertIsDisplayed()
         val anchorSemantics = anchorTextNode.fetchSemanticsNode()
         val layouts = mutableListOf<TextLayoutResult>()
-        anchorSemantics.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue(anchorSemantics.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val expectedTextHeight = layouts.first().size.height.toFloat()
 
         // Rendered bounds height must match full unclipped 6-line text layout height

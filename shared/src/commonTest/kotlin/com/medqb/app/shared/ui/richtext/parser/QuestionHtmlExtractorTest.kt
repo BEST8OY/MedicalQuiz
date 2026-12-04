@@ -3,6 +3,7 @@ package com.medqb.app.shared.ui.richtext.parser
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -44,9 +45,9 @@ class QuestionHtmlExtractorTest {
         assertFalse(parts.contentHtml.contains("</img>"))
 
         // Nested <div> inside hintdiv stays inside hintHtml cleanly
-        val hint = parts.hintHtml
-        assertTrue(hint != null && hint.contains("<p>Outer hint</p>"))
-        assertTrue(hint!!.contains("""<div class="inner-hint"><p>Nested hint text</p><hr></div>"""))
+        val hint = assertNotNull(parts.hintHtml)
+        assertTrue(hint.contains("<p>Outer hint</p>"))
+        assertTrue(hint.contains("""<div class="inner-hint"><p>Nested hint text</p><hr></div>"""))
         assertFalse(hint.contains("</hr>"))
         assertFalse(parts.contentHtml.contains("Nested hint text"))
     }

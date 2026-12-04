@@ -239,7 +239,10 @@ class DatabaseManagerTest {
                 manager.getSubjects()
             }
         } finally {
-            runCatching { manager.closeDatabase() }
+            try {
+                manager.closeDatabase()
+            } catch (_: Exception) {
+            }
             userDb.close()
         }
     }
@@ -268,7 +271,10 @@ class DatabaseManagerTest {
             assertEquals(listOf("Surgery"), q10.subNames)
             assertEquals(listOf("GI"), q10.sysNames)
         } finally {
-            runCatching { manager.closeDatabase() }
+            try {
+                manager.closeDatabase()
+            } catch (_: Exception) {
+            }
             userDb.close()
         }
     }
@@ -293,7 +299,10 @@ class DatabaseManagerTest {
                 manager.getSubjects()
             }
         } finally {
-            runCatching { manager.closeDatabase() }
+            try {
+                manager.closeDatabase()
+            } catch (_: Exception) {
+            }
             userDb.close()
         }
     }
