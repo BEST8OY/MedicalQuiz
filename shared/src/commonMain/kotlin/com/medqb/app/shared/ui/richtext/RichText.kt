@@ -160,17 +160,32 @@ private fun rememberRichTextBlocks(
 @Composable
 internal fun rememberRichTextPalette(
     dictionaryText: Color = MaterialTheme.colorScheme.primary,
+    linkText: Color = MaterialTheme.colorScheme.primary,
+    abstractText: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    selectedBackground: Color = MaterialTheme.colorScheme.primaryContainer,
+    selectedText: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    importantBackground: Color = MaterialTheme.colorScheme.tertiaryContainer,
+    importantText: Color = MaterialTheme.colorScheme.onTertiaryContainer,
 ): RichTextPalette {
     val colors = MaterialTheme.colorScheme
-    return remember(colors, dictionaryText) {
+    return remember(
+        colors,
+        dictionaryText,
+        linkText,
+        abstractText,
+        selectedBackground,
+        selectedText,
+        importantBackground,
+        importantText,
+    ) {
         RichTextPalette(
-            importantBackground = colors.tertiaryContainer,
-            importantText = colors.onTertiaryContainer,
-            selectedBackground = colors.primaryContainer,
-            selectedText = colors.onPrimaryContainer,
-            linkText = colors.primary,
+            importantBackground = importantBackground,
+            importantText = importantText,
+            selectedBackground = selectedBackground,
+            selectedText = selectedText,
+            linkText = linkText,
             dictionaryText = dictionaryText,
-            abstractText = colors.onSurfaceVariant
+            abstractText = abstractText,
         )
     }
 }

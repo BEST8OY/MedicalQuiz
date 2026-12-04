@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
@@ -25,7 +26,6 @@ class QuizTopBarUiTest {
                 canMark = true,
                 onToggleMark = { toggled = true },
                 onNavigateBack = {},
-                onResetLogClick = {},
                 onSettingsClick = {},
             )
         }
@@ -46,7 +46,6 @@ class QuizTopBarUiTest {
                 canMark = true,
                 onToggleMark = {},
                 onNavigateBack = {},
-                onResetLogClick = {},
                 onSettingsClick = {},
             )
         }
@@ -64,11 +63,29 @@ class QuizTopBarUiTest {
                 canMark = false,
                 onToggleMark = {},
                 onNavigateBack = {},
-                onResetLogClick = {},
                 onSettingsClick = {},
             )
         }
 
         onNodeWithTag("quiz_mark_button").assertIsDisplayed().assertIsNotEnabled()
+    }
+
+    @Test
+    fun limitsAppBarActionsToTwoByMovingResetToToolbar() = runComposeUiTest {
+        setContent {
+            TopBar(
+                title = "Cardiology and Electrophysiology Comprehensive Review Session",
+                isMarked = false,
+                canMark = true,
+                onToggleMark = {},
+                onNavigateBack = {},
+                onSettingsClick = {},
+            )
+        }
+
+        onNodeWithText("Cardiology and Electrophysiology Comprehensive Review Session").assertIsDisplayed()
+        onNodeWithTag("quiz_mark_button").assertIsDisplayed()
+        onNodeWithContentDescription("Settings").assertIsDisplayed()
+        onNodeWithContentDescription("Reset current question log").assertDoesNotExist()
     }
 }

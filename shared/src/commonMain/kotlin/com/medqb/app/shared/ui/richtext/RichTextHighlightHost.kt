@@ -219,7 +219,7 @@ private fun RichTextHighlightOverlay(state: RichTextHighlightHostState) {
     val safeBottomPx = safeDrawing.getBottom(density)
     val safeLeftPx = safeDrawing.getLeft(density, layoutDirection)
     val safeRightPx = safeDrawing.getRight(density, layoutDirection)
-    val edgeMarginPx = maxOf(safeLeftPx, safeRightPx) + with(density) { 12.dp.roundToPx() }
+    val edgeMarginPx = maxOf(safeLeftPx, safeRightPx) + with(density) { 16.dp.roundToPx() }
     val topSafeMarginPx = safeTopPx + with(density) { 8.dp.roundToPx() }
     val bottomSafeMarginPx = safeBottomPx + with(density) { 8.dp.roundToPx() }
     val aboveGapPx = remember(density) { with(density) { 10.dp.roundToPx() } }

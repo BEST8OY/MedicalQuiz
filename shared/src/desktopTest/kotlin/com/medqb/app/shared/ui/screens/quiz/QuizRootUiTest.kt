@@ -215,4 +215,30 @@ class QuizRootUiTest {
             "Expected QuizScreen preparation to dispatch via LocalIoDispatcher",
         )
     }
+
+    @Test
+    fun narrowViewportFloatingToolbarDisplaysSubmitJumpAndResetWithoutClipping() = runComposeUiTest {
+        var resetClicks = 0
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(360.dp, 800.dp)) {
+                QuizRoot(
+                    state = sampleState(
+                        submissionMode = SubmissionMode.MANUAL,
+                        selectedAnswerId = 1,
+                    ),
+                    mediaHandler = testMediaHandler(),
+                    onResetLogClick = { resetClicks++ },
+                )
+            }
+        }
+
+        onNodeWithContentDescription("Previous question").assertIsDisplayed()
+        onNodeWithText("Submit").assertIsDisplayed()
+        onNodeWithText("2 / 3").assertIsDisplayed()
+        onNodeWithContentDescription("Reset current question log").assertIsDisplayed().performClick()
+        onNodeWithText("Reset").assertIsDisplayed().performClick()
+        assertEquals(1, resetClicks)
+        onNodeWithContentDescription("Next question").assertIsDisplayed()
+    }
 }

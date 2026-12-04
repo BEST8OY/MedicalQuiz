@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,8 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import com.medqb.app.shared.model.Answer
 import com.medqb.app.shared.ui.richtext.RichText
+import com.medqb.app.shared.ui.richtext.RichTextPalette
+import com.medqb.app.shared.ui.richtext.rememberRichTextPalette
 import kotlin.math.min
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -141,11 +144,33 @@ private fun AnswerListItem(
         }
     }
 
-    val trailingTextColor = when {
-        showResult && isCorrect -> MaterialTheme.colorScheme.onSecondaryContainer
-        showResult && isSelected && !isCorrect -> MaterialTheme.colorScheme.onErrorContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val trailingTextColor by animateColorAsState(
+        targetValue = when {
+            showResult && isCorrect -> MaterialTheme.colorScheme.onSecondaryContainer
+            showResult && isSelected && !isCorrect -> MaterialTheme.colorScheme.onErrorContainer
+            isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "trailingTextColor"
+    )
+
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            showResult && isSelected && isCorrect -> MaterialTheme.colorScheme.secondary
+            showResult && isSelected && !isCorrect -> MaterialTheme.colorScheme.error
+            isSelected && !showResult -> MaterialTheme.colorScheme.primary
+            else -> Color.Transparent
+        },
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "borderColor"
+    )
+
+    val answerPalette = rememberAnswerRichTextPalette(
+        showResult = showResult,
+        isSelected = isSelected,
+        isCorrect = isCorrect,
+    )
 
     val trailingContent: @Composable () -> Unit = {
         AnimatedContent(
@@ -180,10 +205,17 @@ private fun AnswerListItem(
         else -> "Not selected"
     }
 
+    val itemShapes = ListItemDefaults.segmentedShapes(index = 0, count = 1)
+    val borderModifier = if (borderColor != Color.Transparent) {
+        Modifier.border(width = 1.5.dp, color = borderColor, shape = itemShapes.shape)
+    } else {
+        Modifier
+    }
+
     SegmentedListItem(
         selected = isSelected,
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        shapes = itemShapes,
         colors = ListItemDefaults.segmentedColors(
             containerColor = containerColor,
             selectedContainerColor = containerColor,
@@ -194,9 +226,9 @@ private fun AnswerListItem(
             leadingContentColor = contentColor,
             selectedLeadingContentColor = contentColor,
             disabledLeadingContentColor = contentColor,
-            trailingContentColor = contentColor,
-            selectedTrailingContentColor = contentColor,
-            disabledTrailingContentColor = contentColor
+            trailingContentColor = trailingTextColor,
+            selectedTrailingContentColor = trailingTextColor,
+            disabledTrailingContentColor = trailingTextColor
         ),
         elevation = ListItemDefaults.elevation(),
         enabled = enabled,
@@ -205,6 +237,7 @@ private fun AnswerListItem(
         trailingContent = trailingContent,
         modifier = Modifier
             .fillMaxWidth()
+            .then(borderModifier)
             .semantics {
                 this.stateDescription = stateDescription
             },
@@ -214,9 +247,58 @@ private fun AnswerListItem(
                 onLinkClick = onLinkClick,
                 onMediaWithOwnerClick = onMediaClick,
                 mediaOwnerPrefix = "q$questionId:answer:$answerId",
-                showSelectedHighlight = showResult
+                showSelectedHighlight = showResult,
+                palette = answerPalette,
             )
         }
+    )
+}
+
+@Composable
+private fun rememberAnswerRichTextPalette(
+    showResult: Boolean,
+    isSelected: Boolean,
+    isCorrect: Boolean,
+): RichTextPalette {
+    val colors = MaterialTheme.colorScheme
+    val linkAndDictionaryColor: Color
+    val abstractColor: Color
+    val selectedBg: Color
+    val selectedFg: Color
+
+    when {
+        showResult && isCorrect -> {
+            linkAndDictionaryColor = colors.onSecondaryContainer
+            abstractColor = colors.onSecondaryContainer
+            selectedBg = colors.secondary
+            selectedFg = colors.onSecondary
+        }
+        showResult && isSelected && !isCorrect -> {
+            linkAndDictionaryColor = colors.onErrorContainer
+            abstractColor = colors.onErrorContainer
+            selectedBg = colors.error
+            selectedFg = colors.onError
+        }
+        isSelected -> {
+            linkAndDictionaryColor = colors.onPrimaryContainer
+            abstractColor = colors.onPrimaryContainer
+            selectedBg = colors.primary
+            selectedFg = colors.onPrimary
+        }
+        else -> {
+            linkAndDictionaryColor = colors.primary
+            abstractColor = colors.onSurfaceVariant
+            selectedBg = colors.primaryContainer
+            selectedFg = colors.onPrimaryContainer
+        }
+    }
+
+    return rememberRichTextPalette(
+        dictionaryText = linkAndDictionaryColor,
+        linkText = linkAndDictionaryColor,
+        abstractText = abstractColor,
+        selectedBackground = selectedBg,
+        selectedText = selectedFg,
     )
 }
 

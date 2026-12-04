@@ -14,6 +14,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +36,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.medqb.app.shared.model.HighlightColor
@@ -168,9 +171,18 @@ fun QuizRoot(
                 }
         ) {
             val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val topAppBarState = rememberTopAppBarState()
+            val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
+
+            LaunchedEffect(state.currentQuestionIndex) {
+                topAppBarState.heightOffset = 0f
+                topAppBarState.contentOffset = 0f
+            }
 
             Scaffold(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 topBar = {
                     TopBar(
@@ -179,8 +191,8 @@ fun QuizRoot(
                         canMark = state.currentQuestion != null,
                         onToggleMark = onToggleMark,
                         onNavigateBack = onNavigateBack,
-                        onResetLogClick = onResetLogClick,
                         onSettingsClick = onOpenSettingsScreen,
+                        scrollBehavior = scrollBehavior,
                     )
                 },
                 contentWindowInsets = WindowInsets.safeDrawing.only(
@@ -226,6 +238,7 @@ fun QuizRoot(
                     onNext = onNext,
                     onJumpTo = { showJumpToDialog = true },
                     onSubmit = onSubmitAnswer,
+                    onResetLogClick = onResetLogClick,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = bottomPadding + 16.dp)

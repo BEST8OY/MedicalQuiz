@@ -55,6 +55,7 @@ class HighlightToolbarUiTest {
     @Test
     fun highlightToolbarFitsIn320dpAndActiveDotRemovesHighlight() = runComposeUiTest {
         var maxWidthPx = 0f
+        var minTargetPx = 0f
         var removedId: Long? = null
         var isEditMode by mutableStateOf(false)
 
@@ -71,7 +72,9 @@ class HighlightToolbarUiTest {
         )
 
         setContent {
-            maxWidthPx = with(LocalDensity.current) { 320.dp.toPx() }
+            val density = LocalDensity.current
+            maxWidthPx = with(density) { 320.dp.toPx() }
+            minTargetPx = with(density) { 48.dp.toPx() }
             AppTheme {
                 Box(modifier = Modifier.width(320.dp)) {
                     HighlightFloatingToolbar(
@@ -102,12 +105,21 @@ class HighlightToolbarUiTest {
         onNodeWithContentDescription("Delete highlight").assertDoesNotExist()
         assertTrue(copyNode.fetchSemanticsNode().boundsInRoot.right <= maxWidthPx + 1f)
 
+        val copyBounds = copyNode.fetchSemanticsNode().boundsInRoot
+        assertTrue(copyBounds.height >= minTargetPx - 1f, "Expected Copy button height >= 48dp, got ${copyBounds.height}px")
+
         isEditMode = true
         waitForIdle()
-        onNodeWithContentDescription("Delete highlight").assertIsDisplayed()
+        val deleteTouchBounds = onNodeWithContentDescription("Delete highlight").assertIsDisplayed().fetchSemanticsNode().touchBoundsInRoot
+        assertTrue(
+            deleteTouchBounds.width >= minTargetPx - 1f && deleteTouchBounds.height >= minTargetPx - 1f,
+            "Expected Delete touch target >= 48x48dp, got $deleteTouchBounds"
+        )
         onNodeWithText("Definition").assertIsDisplayed()
         val activeDot = onNodeWithContentDescription("Blue highlight, selected, tap to remove").assertIsDisplayed()
-        assertTrue(activeDot.fetchSemanticsNode().boundsInRoot.right <= maxWidthPx + 1f)
+        val dotBounds = activeDot.fetchSemanticsNode().boundsInRoot
+        assertTrue(dotBounds.right <= maxWidthPx + 1f)
+        assertTrue(dotBounds.width >= minTargetPx - 1f && dotBounds.height >= minTargetPx - 1f, "Expected color dot >= 48x48dp, got $dotBounds")
         activeDot.performClick()
         assertEquals(7L, removedId)
     }

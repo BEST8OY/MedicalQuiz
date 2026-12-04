@@ -8,7 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,27 +17,36 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
@@ -69,7 +79,7 @@ private fun rememberTransitionAlpha(animatedVisibilityScope: AnimatedVisibilityS
     }?.value ?: 1f
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MediaViewerTopBar(
     showUI: Boolean,
@@ -82,6 +92,10 @@ internal fun MediaViewerTopBar(
     modifier: Modifier = Modifier,
 ) {
     val transitionAlpha = rememberTransitionAlpha(animatedVisibilityScope)
+    val transparentButtonColors = IconButtonDefaults.iconButtonColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
 
     AnimatedVisibility(
         visible = showUI,
@@ -97,57 +111,57 @@ internal fun MediaViewerTopBar(
             ),
         modifier = modifier.graphicsLayer { alpha = transitionAlpha },
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-        ) {
-            FilledIconButton(
-                onClick = onBack,
-                modifier = Modifier.align(Alignment.CenterStart),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                )
-            }
-
-            if (mediaFilesCount > 1) {
-                Surface(
-                    modifier = Modifier.align(Alignment.Center),
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    Text(
-                        text = "${pagerState.currentPage + 1} / $mediaFilesCount",
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-
-            if (onSaveMedia != null) {
-                FilledIconButton(
-                    onClick = { onSaveMedia(currentFileName) },
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
+        CenterAlignedTopAppBar(
+            modifier = Modifier.fillMaxWidth(),
+            windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            navigationIcon = {
+                IconButton(
+                    onClick = onBack,
+                    colors = transparentButtonColors,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Save,
-                        contentDescription = "Save media",
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
                     )
                 }
-            }
-        }
+            },
+            title = {
+                if (mediaFilesCount > 1) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                    ) {
+                        Text(
+                            text = "${pagerState.currentPage + 1} / $mediaFilesCount",
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            },
+            actions = {
+                if (onSaveMedia != null) {
+                    IconButton(
+                        onClick = { onSaveMedia(currentFileName) },
+                        colors = transparentButtonColors,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Save,
+                            contentDescription = "Save media",
+                        )
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -182,75 +196,76 @@ internal fun MediaViewerBottomBar(
             ),
         modifier = modifier
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(bottom = 24.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
             .graphicsLayer { alpha = transitionAlpha },
     ) {
-        Box(
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .widthIn(max = 280.dp)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            MediaViewerControlButtonGroup(
-                type = controlsLayout,
-                showOverlay = showOverlay,
-                onShowOverlayChange = onShowOverlayChange,
-                onShowInfo = onShowInfo,
-            )
-        }
+        MediaViewerFloatingToolbar(
+            type = controlsLayout,
+            showOverlay = showOverlay,
+            onShowOverlayChange = onShowOverlayChange,
+            onShowInfo = onShowInfo,
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun MediaViewerControlButtonGroup(
+private fun MediaViewerFloatingToolbar(
     type: MediaControlsLayout,
     showOverlay: Boolean,
     onShowOverlayChange: (Boolean) -> Unit,
     onShowInfo: () -> Unit,
 ) {
-    val groupModifier = Modifier.fillMaxWidth()
-    val groupArrangement = if (type == MediaControlsLayout.OverlayAndInfo) {
-        Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-    } else {
-        ButtonGroupDefaults.HorizontalArrangement
-    }
-
-    ButtonGroup(
-        modifier = groupModifier,
-        overflowIndicator = {
-            ButtonGroupDefaults.OverflowIndicator(menuState = it)
-        },
-        horizontalArrangement = groupArrangement,
-        expandedRatio = ButtonGroupDefaults.ExpandedRatio,
+    HorizontalFloatingToolbar(
+        expanded = true,
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
     ) {
-        if (type == MediaControlsLayout.OverlayOnly || type == MediaControlsLayout.OverlayAndInfo) {
-            toggleableItem(
-                checked = showOverlay,
-                label = "Overlay",
-                onCheckedChange = onShowOverlayChange,
-                weight = 1.1f,
-                icon = {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (type == MediaControlsLayout.OverlayOnly || type == MediaControlsLayout.OverlayAndInfo) {
+                ToggleButton(
+                    checked = showOverlay,
+                    onCheckedChange = onShowOverlayChange,
+                    colors = ToggleButtonDefaults.colors(
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ),
+                ) {
                     Icon(
                         imageVector = if (showOverlay) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
                         contentDescription = if (showOverlay) "Hide overlay" else "Show overlay",
                     )
-                },
-            )
-        }
-        if (type == MediaControlsLayout.InfoOnly || type == MediaControlsLayout.OverlayAndInfo) {
-            clickableItem(
-                label = "Info",
-                onClick = onShowInfo,
-                weight = 1.0f,
-                icon = {
+                    Spacer(modifier = Modifier.size(ToggleButtonDefaults.IconSpacing))
+                    Text(
+                        text = "Overlay",
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+            if (type == MediaControlsLayout.InfoOnly || type == MediaControlsLayout.OverlayAndInfo) {
+                TextButton(
+                    onClick = onShowInfo,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                ) {
                     Icon(
                         imageVector = Icons.Filled.Info,
                         contentDescription = "Show info",
                     )
-                },
-            )
+                    Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+                    Text(
+                        text = "Info",
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
         }
     }
 }

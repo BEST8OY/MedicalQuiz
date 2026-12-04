@@ -49,4 +49,27 @@ class HtmlViewerScreenUiTest {
         fontSizeAtLargeScale = textLayouts.firstOrNull()?.layoutInput?.style?.fontSize?.value ?: 0f
         assertTrue(fontSizeAtLargeScale > 16f, "Expected scaled fontSize (>16sp) for 1.3f richTextScale, got $fontSizeAtLargeScale")
     }
+
+    @Test
+    fun longFileNameWrapsWithoutTruncationInMediumFlexibleTopBar() = runComposeUiTest {
+        val longFileName = "acute_coronary_syndrome_ecg_leads_v1_v6_guide.html"
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(360.dp, 800.dp)) {
+                HtmlViewerScreen(
+                    fileName = longFileName,
+                    htmlContent = "<p>Body</p>",
+                    fileExists = true,
+                    isLoading = false,
+                    onBack = {},
+                )
+            }
+        }
+
+        val titleNode = onNodeWithText(longFileName).assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        titleNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.firstOrNull()
+        assertTrue(layout != null && !layout.hasVisualOverflow, "Expected long filename to wrap without truncation")
+    }
 }

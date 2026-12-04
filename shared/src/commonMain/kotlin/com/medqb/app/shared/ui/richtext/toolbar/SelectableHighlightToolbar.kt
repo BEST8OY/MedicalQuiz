@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,10 +51,9 @@ import com.medqb.app.shared.ui.richtext.RichTextTooltipContent
 import com.medqb.app.shared.ui.richtext.styling.toSwatchColor
 
 private object HighlightToolbarDefaults {
-    val TouchTargetSize = 44.dp
+    val TouchTargetSize = 48.dp
     val SwatchDotSize = 28.dp
     val SwatchGap = 4.dp
-    val ActionButtonHeight = 40.dp
     val MaxToolbarWidth = 280.dp
     val TonalElevation = 6.dp
     val ShadowElevation = 8.dp
@@ -109,8 +108,8 @@ internal fun HighlightFloatingToolbar(
         Column(
             modifier = Modifier
                 .width(IntrinsicSize.Max)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -157,9 +156,6 @@ internal fun HighlightFloatingToolbar(
                 if (showDeleteButton && onDelete != null) {
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier
-                            .size(HighlightToolbarDefaults.ActionButtonHeight)
-                            .clip(CircleShape),
                         colors = IconButtonDefaults.iconButtonColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer
@@ -203,23 +199,21 @@ private fun ToolbarActionChip(
     onClick: () -> Unit
 ) {
     val contentColor = if (enabled) {
-        MaterialTheme.colorScheme.onSecondaryContainer
+        MaterialTheme.colorScheme.onSurface
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    }
-    val containerColor = if (enabled) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
     }
 
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = CircleShape,
-        color = containerColor,
+        color = Color.Transparent,
         contentColor = contentColor,
-        modifier = Modifier.height(HighlightToolbarDefaults.ActionButtonHeight)
+        modifier = Modifier.defaultMinSize(
+            minWidth = HighlightToolbarDefaults.TouchTargetSize,
+            minHeight = HighlightToolbarDefaults.TouchTargetSize,
+        )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp),
