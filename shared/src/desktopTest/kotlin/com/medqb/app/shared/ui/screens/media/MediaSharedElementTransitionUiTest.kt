@@ -106,6 +106,56 @@ class MediaSharedElementTransitionUiTest {
         data class Viewer(val file: String) : TestRoute
     }
 
+    @OptIn(DelicateCoilApi::class)
+    private inline fun withFakeColorImageLoader(
+        crossinline onFetch: (Any) -> Unit = {},
+        block: () -> Unit,
+    ) {
+        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
+            .components {
+                add(
+                    Fetcher.Factory<Any> { data, _, _ ->
+                        Fetcher {
+                            onFetch(data)
+                            ImageFetchResult(
+                                image = ColorImage(color = 0xFF336699.toInt(), width = 400, height = 225),
+                                isSampled = false,
+                                dataSource = DataSource.MEMORY,
+                            )
+                        }
+                    },
+                )
+            }
+            .build()
+        SingletonImageLoader.setUnsafe(loader)
+        try {
+            block()
+        } finally {
+            SingletonImageLoader.reset()
+        }
+    }
+
+    @Composable
+    private fun rememberTestMediaHandler(
+        backStack: MutableList<NavKey>,
+        initialMedia: List<String> = emptyList(),
+    ): MediaHandler {
+        val activeKey = rememberSaveable { mutableStateOf<String?>(null) }
+        return remember(activeKey, backStack) {
+            MediaHandler(
+                onOpenMedia = { files, _ ->
+                    backStack.add(TestRoute.Viewer(files.first()))
+                },
+                onOpenHtml = {},
+                activeSharedElementKey = activeKey,
+            ).apply {
+                if (initialMedia.isNotEmpty()) {
+                    updateMedia(1L, initialMedia)
+                }
+            }
+        }
+    }
+
     @Composable
     private fun TestSharedElementNavHost(
         backStack: MutableList<NavKey>,
@@ -129,18 +179,7 @@ class MediaSharedElementTransitionUiTest {
                         popTransitionSpec = { fadeIn() togetherWith fadeOut() },
                         entryProvider = entryProvider {
                             entry<TestRoute.Source> {
-                                val activeKey = rememberSaveable { mutableStateOf<String?>(null) }
-                                val handler = remember(activeKey) {
-                                    MediaHandler(
-                                        onOpenMedia = { files, _ ->
-                                            backStack.add(TestRoute.Viewer(files.first()))
-                                        },
-                                        onOpenHtml = {},
-                                        activeSharedElementKey = activeKey,
-                                    ).apply {
-                                        updateMedia(1L, listOf("test.png"))
-                                    }
-                                }
+                                val handler = rememberTestMediaHandler(backStack, listOf("test.png"))
                                 CompositionLocalProvider(LocalActiveSharedElementKey provides handler.activeSharedElementKey) {
                                     Box(
                                         modifier = sourceContainerModifier,
@@ -223,26 +262,9 @@ class MediaSharedElementTransitionUiTest {
         )
     }
 
-    @OptIn(DelicateCoilApi::class)
     @Test
     fun popTransitionStartsAtCenteredImageBoundsInsteadOfTopOfScreen() = runComposeUiTest {
-        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
-            .components {
-                add(
-                    Fetcher.Factory<Any> { _, _, _ ->
-                        Fetcher {
-                            ImageFetchResult(
-                                image = ColorImage(color = 0xFF336699.toInt(), width = 400, height = 225),
-                                isSampled = false,
-                                dataSource = DataSource.MEMORY,
-                            )
-                        }
-                    }
-                )
-            }
-            .build()
-        SingletonImageLoader.setUnsafe(loader)
-        try {
+        withFakeColorImageLoader {
             val backStack = mutableStateListOf<NavKey>(TestRoute.Source)
             lateinit var density: Density
 
@@ -307,31 +329,12 @@ class MediaSharedElementTransitionUiTest {
                 }
             }
             assertTrue(observedThumbDuringPop, "Expected returning thumb node to be observed during pop transition")
-        } finally {
-            SingletonImageLoader.reset()
         }
     }
 
-    @OptIn(DelicateCoilApi::class)
     @Test
     fun duplicateImagesRespectTappedOwnerOnReturnPopTransition() = runComposeUiTest {
-        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
-            .components {
-                add(
-                    Fetcher.Factory<Any> { _, _, _ ->
-                        Fetcher {
-                            ImageFetchResult(
-                                image = ColorImage(color = 0xFF336699.toInt(), width = 400, height = 225),
-                                isSampled = false,
-                                dataSource = DataSource.MEMORY,
-                            )
-                        }
-                    },
-                )
-            }
-            .build()
-        SingletonImageLoader.setUnsafe(loader)
-        try {
+        withFakeColorImageLoader {
             val backStack = mutableStateListOf<NavKey>(TestRoute.Source)
             lateinit var density: Density
 
@@ -350,18 +353,7 @@ class MediaSharedElementTransitionUiTest {
                                     popTransitionSpec = { fadeIn() togetherWith fadeOut() },
                                     entryProvider = entryProvider {
                                         entry<TestRoute.Source> {
-                                            val activeKey = rememberSaveable { mutableStateOf<String?>(null) }
-                                            val handler = remember(activeKey) {
-                                                MediaHandler(
-                                                    onOpenMedia = { files, _ ->
-                                                        backStack.add(TestRoute.Viewer(files.first()))
-                                                    },
-                                                    onOpenHtml = {},
-                                                    activeSharedElementKey = activeKey,
-                                                ).apply {
-                                                    updateMedia(1L, listOf("test.png"))
-                                                }
-                                            }
+                                            val handler = rememberTestMediaHandler(backStack, listOf("test.png"))
                                             CompositionLocalProvider(
                                                 LocalActiveSharedElementKey provides handler.activeSharedElementKey,
                                             ) {
@@ -459,8 +451,6 @@ class MediaSharedElementTransitionUiTest {
                 observedSecondAtViewerStart,
                 "Expected tapped second duplicate image to start return transition from centered viewer bounds",
             )
-        } finally {
-            SingletonImageLoader.reset()
         }
     }
 
@@ -485,18 +475,7 @@ class MediaSharedElementTransitionUiTest {
                             popTransitionSpec = { fadeIn() togetherWith fadeOut() },
                             entryProvider = entryProvider {
                                 entry<TestRoute.Source> {
-                                    val activeKey = rememberSaveable { mutableStateOf<String?>(null) }
-                                    val handler = remember(activeKey) {
-                                        MediaHandler(
-                                            onOpenMedia = { files, _ ->
-                                                backStack.add(TestRoute.Viewer(files.first()))
-                                            },
-                                            onOpenHtml = {},
-                                            activeSharedElementKey = activeKey,
-                                        ).apply {
-                                            updateMedia(1L, listOf("test.png"))
-                                        }
-                                    }
+                                    val handler = rememberTestMediaHandler(backStack, listOf("test.png"))
                                     CompositionLocalProvider(
                                         LocalActiveSharedElementKey provides handler.activeSharedElementKey,
                                     ) {
@@ -578,26 +557,9 @@ class MediaSharedElementTransitionUiTest {
         )
     }
 
-    @OptIn(DelicateCoilApi::class)
     @Test
     fun quizScreenPopFromMediaViewerRendersContentOnFrameZeroWithoutLoadingIndicator() = runComposeUiTest {
-        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
-            .components {
-                add(
-                    Fetcher.Factory<Any> { _, _, _ ->
-                        Fetcher {
-                            ImageFetchResult(
-                                image = ColorImage(color = 0xFF336699.toInt(), width = 400, height = 225),
-                                isSampled = false,
-                                dataSource = DataSource.MEMORY,
-                            )
-                        }
-                    },
-                )
-            }
-            .build()
-        SingletonImageLoader.setUnsafe(loader)
-        try {
+        withFakeColorImageLoader {
             val backStack = mutableStateListOf<NavKey>(TestRoute.Source)
             var scopeRef: SharedTransitionScope? = null
 
@@ -640,19 +602,9 @@ class MediaSharedElementTransitionUiTest {
                                     popTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
                                     entryProvider = entryProvider {
                                         entry<TestRoute.Source> {
-                                            val activeKey = rememberSaveable { mutableStateOf<String?>(null) }
-                                            val handler = remember(activeKey) {
-                                                MediaHandler(
-                                                    onOpenMedia = { files, _ ->
-                                                        backStack.add(TestRoute.Viewer(files.first()))
-                                                    },
-                                                    onOpenHtml = {},
-                                                    activeSharedElementKey = activeKey,
-                                                )
-                                            }
                                             QuizRoot(
                                                 state = quizState,
-                                                mediaHandler = handler,
+                                                mediaHandler = rememberTestMediaHandler(backStack),
                                             )
                                         }
                                         entry<TestRoute.Viewer> { key ->
@@ -698,8 +650,6 @@ class MediaSharedElementTransitionUiTest {
                 scopeRef?.isTransitionActive == true,
                 "Expected shared element transition to be active immediately on pop",
             )
-        } finally {
-            SingletonImageLoader.reset()
         }
     }
 
@@ -715,30 +665,16 @@ class MediaSharedElementTransitionUiTest {
         )
     }
 
-    @OptIn(DelicateCoilApi::class)
     @Test
     fun cancelledPredictiveBackRestoresSvgOverlayOnMediaViewer() = runComposeUiTest {
         var overlayFetchCount = 0
-        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
-            .components {
-                add(
-                    Fetcher.Factory<Any> { data, _, _ ->
-                        Fetcher {
-                            if (data.toString() == "overlay.svg") {
-                                overlayFetchCount++
-                            }
-                            ImageFetchResult(
-                                image = ColorImage(color = 0xFF336699.toInt(), width = 400, height = 225),
-                                isSampled = false,
-                                dataSource = DataSource.MEMORY,
-                            )
-                        }
-                    },
-                )
-            }
-            .build()
-        SingletonImageLoader.setUnsafe(loader)
-        try {
+        withFakeColorImageLoader(
+            onFetch = { data ->
+                if (data.toString() == "overlay.svg") {
+                    overlayFetchCount++
+                }
+            },
+        ) {
             val backStack = mutableStateListOf<NavKey>(TestRoute.Source)
             val dispatcher = NavigationEventDispatcher()
             val owner = object : NavigationEventDispatcherOwner {
@@ -765,18 +701,7 @@ class MediaSharedElementTransitionUiTest {
                                         predictivePopTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
                                         entryProvider = entryProvider {
                                             entry<TestRoute.Source> {
-                                                val activeKey = rememberSaveable { mutableStateOf<String?>(null) }
-                                                val handler = remember(activeKey) {
-                                                    MediaHandler(
-                                                        onOpenMedia = { files, _ ->
-                                                            backStack.add(TestRoute.Viewer(files.first()))
-                                                        },
-                                                        onOpenHtml = {},
-                                                        activeSharedElementKey = activeKey,
-                                                    ).apply {
-                                                        updateMedia(1L, listOf("test.png"))
-                                                    }
-                                                }
+                                                val handler = rememberTestMediaHandler(backStack, listOf("test.png"))
                                                 CompositionLocalProvider(
                                                     LocalActiveSharedElementKey provides handler.activeSharedElementKey,
                                                 ) {
@@ -859,8 +784,6 @@ class MediaSharedElementTransitionUiTest {
                 observedTransitionActive,
                 "Expected shared-element pop transition to still activate after cancelled predictive back",
             )
-        } finally {
-            SingletonImageLoader.reset()
         }
     }
 }

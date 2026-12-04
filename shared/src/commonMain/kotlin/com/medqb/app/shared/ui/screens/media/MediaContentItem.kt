@@ -261,30 +261,17 @@ private fun ImageContent(
     val fittedImageModifier = imageAspectRatio?.let { Modifier.aspectRatio(it) } ?: Modifier.fillMaxSize()
     val platformContext = LocalPlatformContext.current
     val imageRequest = remember(mediaFilePath, platformContext) {
-        ImageRequest.Builder(platformContext)
-            .data(mediaFilePath)
-            .crossfade(false)
-            .placeholderMemoryCacheKey(MediaMemoryCacheKeys.get(mediaFilePath))
-            .build()
+        buildNoCrossfadeImageRequest(
+            context = platformContext,
+            data = mediaFilePath,
+            placeholderMemoryCacheKey = MediaMemoryCacheKeys.get(mediaFilePath),
+        )
     }
     val overlayRequest = remember(overlayPath, platformContext) {
         overlayPath?.let { path ->
-            ImageRequest.Builder(platformContext)
-                .data(path)
-                .crossfade(false)
-                .build()
+            buildNoCrossfadeImageRequest(context = platformContext, data = path)
         }
     }
-    val isOverlayVisible = overlayRequest != null && showOverlay && isTransitionSettled
-    val overlayAlpha by animateFloatAsState(
-        targetValue = if (isOverlayVisible) 1f else 0f,
-        animationSpec = if (isOverlayVisible) {
-            motionScheme.defaultEffectsSpec()
-        } else {
-            motionScheme.fastEffectsSpec()
-        },
-        label = "svgOverlayAlpha",
-    )
 
     Box(
         modifier = Modifier
@@ -332,18 +319,38 @@ private fun ImageContent(
             // Keep the overlay mounted while overlayPath is present so toggles and cancelled
             // predictive-back gestures fade via alpha without tearing down or reloading the SVG.
             if (overlayRequest != null) {
+                val isOverlayVisible = showOverlay && isTransitionSettled
+                val overlayAlpha = animateFloatAsState(
+                    targetValue = if (isOverlayVisible) 1f else 0f,
+                    animationSpec = if (isOverlayVisible) {
+                        motionScheme.defaultEffectsSpec()
+                    } else {
+                        motionScheme.fastEffectsSpec()
+                    },
+                    label = "svgOverlayAlpha",
+                )
                 AsyncImage(
                     model = overlayRequest,
                     contentDescription = if (isOverlayVisible) "Overlay" else null,
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer { alpha = overlayAlpha },
+                        .graphicsLayer { alpha = overlayAlpha.value },
                     contentScale = ContentScale.Fit,
                 )
             }
         }
     }
 }
+
+private fun buildNoCrossfadeImageRequest(
+    context: coil3.PlatformContext,
+    data: String,
+    placeholderMemoryCacheKey: coil3.memory.MemoryCache.Key? = null,
+): ImageRequest = ImageRequest.Builder(context)
+    .data(data)
+    .crossfade(false)
+    .placeholderMemoryCacheKey(placeholderMemoryCacheKey)
+    .build()
 
 @Composable
 internal fun UnsupportedContent(
