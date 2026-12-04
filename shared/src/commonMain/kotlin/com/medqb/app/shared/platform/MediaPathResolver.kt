@@ -9,6 +9,13 @@ object MediaPathResolver {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String?>?): Boolean = size > MEDIA_PATH_CACHE_SIZE
     }
 
+    fun getCachedMediaPath(fileName: String?): String? {
+        if (fileName.isNullOrBlank()) return null
+        synchronized(mediaPathCache) {
+            return mediaPathCache[fileName]
+        }
+    }
+
     fun getMediaPath(fileName: String?): String? {
         if (fileName.isNullOrBlank()) return null
         synchronized(mediaPathCache) {

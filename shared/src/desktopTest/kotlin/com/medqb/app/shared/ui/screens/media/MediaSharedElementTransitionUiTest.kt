@@ -1,6 +1,8 @@
 package com.medqb.app.shared.ui.screens.media
 
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
@@ -27,9 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.style.TextAlign
@@ -48,17 +53,27 @@ import coil3.annotation.DelicateCoilApi
 import coil3.decode.DataSource
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
+import com.medqb.app.shared.model.Answer
+import com.medqb.app.shared.model.Question
 import com.medqb.app.shared.ui.LocalActiveSharedElementKey
 import com.medqb.app.shared.ui.LocalSharedTransitionScope
+import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.media.MediaAspectRatioCache
 import com.medqb.app.shared.ui.media.MediaHandler
+import com.medqb.app.shared.ui.media.MediaMemoryCacheKeys
+import com.medqb.app.shared.ui.media.mediaSharedElementKey
 import com.medqb.app.shared.ui.richtext.RichMedia
 import com.medqb.app.shared.ui.richtext.RichText
 import com.medqb.app.shared.ui.richtext.RichTextBlock
+import com.medqb.app.shared.ui.screens.quiz.PreparedQuestionContentCache
+import com.medqb.app.shared.ui.screens.quiz.QuizRoot
+import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlinx.serialization.Serializable
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -67,11 +82,15 @@ class MediaSharedElementTransitionUiTest {
     @BeforeTest
     fun setUp() {
         MediaAspectRatioCache.clear()
+        MediaMemoryCacheKeys.clear()
+        PreparedQuestionContentCache.clear()
     }
 
     @AfterTest
     fun tearDown() {
         MediaAspectRatioCache.clear()
+        MediaMemoryCacheKeys.clear()
+        PreparedQuestionContentCache.clear()
     }
 
     private sealed interface TestRoute : NavKey {
@@ -551,6 +570,143 @@ class MediaSharedElementTransitionUiTest {
         assertTrue(
             observedTransitionActiveDuringPop,
             "Expected semantic owner key to preserve return shared-element transition across layout branch switch",
+        )
+    }
+
+    @OptIn(DelicateCoilApi::class)
+    @Test
+    fun quizScreenPopFromMediaViewerRendersContentOnFrameZeroWithoutLoadingIndicator() = runComposeUiTest {
+        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
+            .components {
+                add(
+                    Fetcher.Factory<Any> { _, _, _ ->
+                        Fetcher {
+                            ImageFetchResult(
+                                image = ColorImage(color = 0xFF336699.toInt(), width = 400, height = 225),
+                                isSampled = false,
+                                dataSource = DataSource.MEMORY,
+                            )
+                        }
+                    },
+                )
+            }
+            .build()
+        SingletonImageLoader.setUnsafe(loader)
+        try {
+            val backStack = mutableStateListOf<NavKey>(TestRoute.Source)
+            var scopeRef: SharedTransitionScope? = null
+
+            val quizQuestion = Question(
+                id = 901L,
+                question = "<p>Question stem with image</p><img src=\"media://pop_test.png\" alt=\"thumb\">",
+                explanation = "<p>Explanation</p>",
+                corrAns = 1,
+                title = "Imaging",
+                mediaName = "pop_test.png",
+                otherMedias = null,
+                pplTaken = 10.0,
+                corrTaken = 8.0,
+                subId = "1",
+                sysId = "1",
+            )
+            val quizState = QuizUiState(
+                databaseName = "Step 1",
+                questionIds = listOf(901L),
+                currentQuestionIndex = 0,
+                currentQuestion = quizQuestion,
+                currentAnswers = listOf(
+                    Answer(answerId = 1L, answerText = "<p>Choice A</p>", correctPercentage = 80, qId = 901L),
+                ),
+                correctAnswerId = 1,
+            )
+
+            setContent {
+                MaterialExpressiveTheme {
+                    ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 600.dp)) {
+                        SharedTransitionLayout {
+                            scopeRef = this
+                            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                                val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
+                                NavDisplay(
+                                    backStack = backStack,
+                                    onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                    entryDecorators = listOf(saveableDecorator),
+                                    transitionSpec = { fadeIn() togetherWith ExitTransition.None },
+                                    popTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
+                                    entryProvider = entryProvider {
+                                        entry<TestRoute.Source> {
+                                            val activeKey = rememberSaveable { mutableStateOf<String?>(null) }
+                                            val handler = remember(activeKey) {
+                                                MediaHandler(
+                                                    onOpenMedia = { files, _ ->
+                                                        backStack.add(TestRoute.Viewer(files.first()))
+                                                    },
+                                                    onOpenHtml = {},
+                                                    activeSharedElementKey = activeKey,
+                                                )
+                                            }
+                                            QuizRoot(
+                                                state = quizState,
+                                                mediaHandler = handler,
+                                            )
+                                        }
+                                        entry<TestRoute.Viewer> { key ->
+                                            MediaViewerScreen(
+                                                mediaFiles = listOf(key.file),
+                                                resolveMediaFilePath = { it },
+                                                mediaFileExists = { true },
+                                                resolveOverlayPaths = { emptyMap() },
+                                                onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            waitForIdle()
+            onNodeWithText("Question stem with image").assertIsDisplayed()
+            onNodeWithContentDescription("thumb").performClick()
+
+            mainClock.autoAdvance = false
+            repeat(40) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+            }
+
+            runOnUiThread { backStack.removeLast() }
+            mainClock.advanceTimeByFrame()
+            waitForIdle()
+
+            // Immediately on frame 0/1 of the pop back into QuizScreen, question content and
+            // shared element are present with zero loading indicator flash.
+            onNodeWithTag("quiz_loading_indicator").assertDoesNotExist()
+            onNodeWithText("Question stem with image").assertIsDisplayed()
+            assertTrue(
+                onAllNodesWithContentDescription("thumb", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+                "Expected returning inline thumbnail node to be composed immediately on pop",
+            )
+            assertTrue(
+                scopeRef?.isTransitionActive == true,
+                "Expected shared element transition to be active immediately on pop",
+            )
+        } finally {
+            SingletonImageLoader.reset()
+        }
+    }
+
+    @Test
+    fun mediaSharedElementKeyNormalizesCaseAndPaths() {
+        assertEquals(
+            mediaSharedElementKey("Media/Chest_XRay.PNG"),
+            mediaSharedElementKey("chest_xray.png"),
+        )
+        assertNotEquals(
+            mediaSharedElementKey("a.png"),
+            mediaSharedElementKey("b.png"),
         )
     }
 }

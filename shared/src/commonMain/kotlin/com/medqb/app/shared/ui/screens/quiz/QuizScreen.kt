@@ -37,6 +37,7 @@ import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.components.ContentMaxWidth
 import com.medqb.app.shared.ui.components.ResponsiveContentContainer
+import com.medqb.app.shared.ui.media.BoundedLruCache
 import com.medqb.app.shared.ui.media.MediaHandler
 import com.medqb.app.shared.ui.richtext.RichTextHighlightHost
 import com.medqb.app.shared.ui.richtext.RichTextScaleProvider
@@ -45,6 +46,29 @@ import com.medqb.app.shared.ui.richtext.rememberRichTextHighlightHostState
 import com.medqb.app.shared.ui.screens.quiz.labs.LabsBottomSheet
 import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlinx.coroutines.withContext
+
+private data class PreparedQuestionCacheKey(
+    val question: Question,
+    val answers: List<Answer>,
+)
+
+/**
+ * Small bounded LRU cache of prepared question HTML payloads so popping back from
+ * `MediaViewer`, `HtmlViewer`, or `Settings` renders the question and its inline
+ * media synchronously on frame 0 without flashing a loading indicator.
+ */
+internal object PreparedQuestionContentCache {
+    private val entries = BoundedLruCache<PreparedQuestionCacheKey, PreparedQuestionContent>(maxEntries = 16)
+
+    fun get(question: Question, answers: List<Answer>): PreparedQuestionContent? =
+        entries.get(PreparedQuestionCacheKey(question, answers))
+
+    fun put(question: Question, answers: List<Answer>, value: PreparedQuestionContent) {
+        entries.put(PreparedQuestionCacheKey(question, answers), value)
+    }
+
+    fun clear() = entries.clear()
+}
 
 internal data class PreparedQuestionContent(
     val questionId: Long,
@@ -179,9 +203,8 @@ private fun QuizQuestionCard(
 ) {
     val question = state.currentQuestion
     val answers = state.currentAnswers
-    val metadataSections = remember(question) { computeMetadataSections(question) }
     val uriHandler = LocalUriHandler.current
-    val linkHandler: (String) -> Unit = remember(question?.id, mediaHandler) {
+    val linkHandler: (String) -> Unit = remember(mediaHandler, uriHandler) {
         { url ->
             val normalizedUrl = url.trim()
             if (normalizedUrl.isNotEmpty()) {
@@ -200,21 +223,22 @@ private fun QuizQuestionCard(
     }
 
     val ioContext = LocalIoDispatcher.current
+    val cachedPrepared = remember(question, answers) {
+        question?.let { PreparedQuestionContentCache.get(it, answers) }
+    }
     val prepared by produceState<PreparedQuestionContent?>(
-        initialValue = null,
-        question?.id,
-        question?.question,
-        question?.explanation,
-        question?.mediaName,
-        question?.otherMedias,
+        initialValue = cachedPrepared,
+        question,
         answers,
         ioContext,
     ) {
-        value = if (question == null) {
-            null
-        } else {
-            withContext(ioContext) {
-                prepareQuestionContent(question, answers)
+        value = when {
+            question == null -> null
+            cachedPrepared != null -> cachedPrepared
+            else -> withContext(ioContext) {
+                prepareQuestionContent(question, answers).also {
+                    PreparedQuestionContentCache.put(question, answers, it)
+                }
             }
         }
     }
@@ -230,38 +254,60 @@ private fun QuizQuestionCard(
         }
     }
 
-    val activeContent = prepared?.takeIf { question != null && it.questionId == question.id }
-    if (question == null || activeContent == null) {
-        QuizPlaceholderState(
-            isLoading = state.isLoading || question != null,
-            errorMessage = if (question == null) state.errorMessage else null,
-            onRetry = onRetry,
-            onNavigateHome = onNavigateHome,
-            modifier = modifier,
-        )
+    var lastRendered by remember { mutableStateOf<Pair<QuizUiState, PreparedQuestionContent>?>(null) }
+    val matchingPrepared = prepared?.takeIf { question != null && it.questionId == question.id }
+    val displayPair = when {
+        question == null -> {
+            lastRendered = null
+            null
+        }
+        matchingPrepared != null -> {
+            val pair = state to matchingPrepared
+            lastRendered = pair
+            pair
+        }
+        else -> lastRendered
+    }
+
+    if (displayPair == null) {
+        if (question == null) {
+            QuizPlaceholderState(
+                isLoading = state.isLoading,
+                errorMessage = state.errorMessage,
+                onRetry = onRetry,
+                onNavigateHome = onNavigateHome,
+                modifier = modifier,
+            )
+        }
         return
     }
 
-    val correctAnswerId = state.correctAnswerId
-    val answerPercentages = remember(answers) { computeAnswerPercentages(answers) }
-    var keyInfoToggled by rememberSaveable(question.id) { mutableStateOf<Boolean?>(null) }
-    val isKeyInfoActive = keyInfoToggled ?: state.answerSubmitted
-    var attendingTipVisible by rememberSaveable(question.id) { mutableStateOf(false) }
+    val displayState = displayPair.first
+    val displayQuestion = displayState.currentQuestion ?: return
+    val displayAnswers = displayState.currentAnswers
+    val activeContent = displayPair.second
+    val metadataSections = remember(displayQuestion) { computeMetadataSections(displayQuestion) }
+
+    val correctAnswerId = displayState.correctAnswerId
+    val answerPercentages = remember(displayAnswers) { computeAnswerPercentages(displayAnswers) }
+    var keyInfoToggled by rememberSaveable(displayQuestion.id) { mutableStateOf<Boolean?>(null) }
+    val isKeyInfoActive = keyInfoToggled ?: displayState.answerSubmitted
+    var attendingTipVisible by rememberSaveable(displayQuestion.id) { mutableStateOf(false) }
     var showLabsSheet by rememberSaveable { mutableStateOf(false) }
 
     val adaptive = LocalAdaptiveLayoutInfo.current
-    val highlightHostState = rememberRichTextHighlightHostState(question.id)
+    val highlightHostState = rememberRichTextHighlightHostState(displayQuestion.id)
 
     RichTextHighlightHost(
         state = highlightHostState,
         modifier = modifier.fillMaxSize(),
     ) {
         val renderStemAndStudy: @Composable () -> Unit = {
-            key(question.id) {
+            key(displayQuestion.id) {
                 QuestionStemCard(
-                    questionId = question.id,
+                    questionId = displayQuestion.id,
                     questionHtml = activeContent.questionHtml,
-                    highlights = state.questionHighlights,
+                    highlights = displayState.questionHighlights,
                     isKeyInfoActive = isKeyInfoActive,
                     onHighlightAdd = onHighlightAdd,
                     onHighlightRemove = onHighlightRemove,
@@ -273,7 +319,7 @@ private fun QuizQuestionCard(
             }
 
             QuizStudySection(
-                questionId = question.id,
+                questionId = displayQuestion.id,
                 hasKeyInfo = activeContent.hasKeyInfo,
                 isKeyInfoActive = isKeyInfoActive,
                 onToggleKeyInfo = {
@@ -299,12 +345,12 @@ private fun QuizQuestionCard(
 
         val renderAnswersAndExplanation: @Composable () -> Unit = {
             AnswerOptions(
-                questionId = question.id,
-                answers = answers,
+                questionId = displayQuestion.id,
+                answers = displayAnswers,
                 sanitizedAnswers = activeContent.sanitizedAnswers,
-                selectedAnswerId = state.selectedAnswerId,
+                selectedAnswerId = displayState.selectedAnswerId,
                 correctAnswerId = correctAnswerId,
-                answerSubmitted = state.answerSubmitted,
+                answerSubmitted = displayState.answerSubmitted,
                 answerPercentages = answerPercentages,
                 onAnswerSelected = { answerId ->
                     highlightHostState.dismiss()
@@ -314,9 +360,9 @@ private fun QuizQuestionCard(
                 onMediaClick = mediaClick,
             )
 
-            key(question.id) {
+            key(displayQuestion.id) {
                 QuizExplanationAndMetadata(
-                    state = state,
+                    state = displayState,
                     explanationHtml = activeContent.explanationHtml,
                     metadataSections = metadataSections,
                     onHighlightAdd = onHighlightAdd,
@@ -330,8 +376,8 @@ private fun QuizQuestionCard(
         }
 
         if (adaptive.useTwoPaneLayout) {
-            val leftScrollState = key(state.currentQuestionIndex) { rememberScrollState() }
-            val rightScrollState = key(state.currentQuestionIndex) { rememberScrollState() }
+            val leftScrollState = key(displayState.currentQuestionIndex) { rememberScrollState() }
+            val rightScrollState = key(displayState.currentQuestionIndex) { rememberScrollState() }
 
             LaunchedEffect(leftScrollState.isScrollInProgress, rightScrollState.isScrollInProgress) {
                 if (leftScrollState.isScrollInProgress || rightScrollState.isScrollInProgress) {
@@ -368,7 +414,7 @@ private fun QuizQuestionCard(
                 }
             }
         } else {
-            val scrollState = key(state.currentQuestionIndex) { rememberScrollState() }
+            val scrollState = key(displayState.currentQuestionIndex) { rememberScrollState() }
 
             LaunchedEffect(scrollState.isScrollInProgress) {
                 if (scrollState.isScrollInProgress) {

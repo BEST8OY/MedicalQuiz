@@ -77,11 +77,10 @@ fun MediaViewerScreen(
     onLinkClick: ((String) -> Unit)? = null,
     onBack: () -> Unit,
     onSaveMedia: ((String) -> Unit)? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     modifier: Modifier = Modifier,
 ) {
     val sharedTransitionScope = LocalSharedTransitionScope.current
-    val navAnimatedScope = animatedVisibilityScope ?: if (sharedTransitionScope != null) {
+    val navAnimatedScope = if (sharedTransitionScope != null) {
         LocalNavAnimatedContentScope.current
     } else null
 
@@ -307,7 +306,6 @@ private fun MediaViewerContent(
             currentFileName = currentFileName,
             onBack = onBack,
             onSaveMedia = onSaveMedia,
-            animatedVisibilityScope = animatedVisibilityScope,
             modifier = Modifier.align(Alignment.TopCenter),
         )
 
@@ -317,7 +315,6 @@ private fun MediaViewerContent(
             showOverlay = showOverlay,
             onShowOverlayChange = { showOverlay = it },
             onShowInfo = { showExplanation = true },
-            animatedVisibilityScope = animatedVisibilityScope,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
 

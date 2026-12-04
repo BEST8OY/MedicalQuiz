@@ -52,7 +52,6 @@ class MediaViewerTopBarUiTest {
                     showOverlay = false,
                     onShowOverlayChange = {},
                     onShowInfo = { infoClicked = true },
-                    animatedVisibilityScope = null,
                     modifier = Modifier.testTag("media_bottom_toolbar"),
                 )
             }

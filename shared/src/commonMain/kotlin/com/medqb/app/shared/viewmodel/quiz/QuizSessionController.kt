@@ -252,7 +252,7 @@ internal class QuizSessionController(
             val active = activeDatabaseState.activeDatabaseInfo.value
             val activeDbName = active?.name?.let(::canonicalizeDbName).orEmpty()
             val isLogging = state.value.isLoggingEnabled
-            state.update { it.copy(isLoading = true, errorMessage = null, currentPerformance = null) }
+            state.update { it.copy(isLoading = true, errorMessage = null) }
             try {
                 val result = withContext(ioDispatcher) {
                     loadQuestionUseCase(

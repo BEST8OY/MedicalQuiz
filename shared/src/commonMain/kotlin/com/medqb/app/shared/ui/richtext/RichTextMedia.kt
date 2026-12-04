@@ -1,6 +1,5 @@
 package com.medqb.app.shared.ui.richtext
 
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -27,13 +26,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.medqb.app.shared.model.HtmlSanitizer
 import com.medqb.app.shared.platform.MediaPathResolver
 import com.medqb.app.shared.ui.LocalActiveSharedElementKey
 import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.LocalSharedTransitionScope
 import com.medqb.app.shared.ui.media.MediaAspectRatioCache
+import com.medqb.app.shared.ui.media.MediaMemoryCacheKeys
 import com.medqb.app.shared.ui.media.mediaSharedElement
 import com.medqb.app.shared.ui.media.mediaSharedElementKey
 import kotlinx.coroutines.withContext
@@ -56,17 +59,24 @@ internal fun RichMedia(
     onMediaClick: (mediaRef: String, sharedElementOwnerKey: String) -> Unit,
     blockIndex: Int = 0,
     mediaOwnerPrefix: String = "",
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val ioContext = LocalIoDispatcher.current
+    val initialMediaModel = remember(block.source, block.mediaRef) {
+        (block.mediaRef ?: extractMediaRef(block.source))
+            ?.let(HtmlSanitizer::normalizeFileName)
+            ?.takeIf { it.isNotBlank() }
+            ?.let(MediaPathResolver::getCachedMediaPath)
+    }
     val mediaModel by produceState<String?>(
-        initialValue = null,
+        initialValue = initialMediaModel,
         block.source,
         block.mediaRef,
         ioContext,
     ) {
-        value = withContext(ioContext) {
-            mediaModelForSource(block.source, block.mediaRef)
+        if (value == null) {
+            value = withContext(ioContext) {
+                mediaModelForSource(block.source, block.mediaRef)
+            }
         }
     }
 
@@ -97,13 +107,27 @@ internal fun RichMedia(
         mutableStateOf(mediaModel?.let { MediaAspectRatioCache.get(it) })
     }
 
+    val platformContext = LocalPlatformContext.current
+    val imageRequest = remember(mediaModel, platformContext) {
+        mediaModel?.let { model ->
+            ImageRequest.Builder(platformContext)
+                .data(model)
+                .crossfade(false)
+                .placeholderMemoryCacheKey(MediaMemoryCacheKeys.get(model))
+                .build()
+        }
+    }
+
     val painter = rememberAsyncImagePainter(
-        model = mediaModel,
+        model = imageRequest,
         contentScale = ContentScale.Fit,
         onSuccess = { state ->
             val currentModel = mediaModel ?: return@rememberAsyncImagePainter
             val size = state.painter.intrinsicSize
             MediaAspectRatioCache.record(currentModel, size)
+            state.result.memoryCacheKey?.let { key ->
+                MediaMemoryCacheKeys.record(currentModel, key)
+            }
             if (size.isSpecified && size.width > 0f && size.height > 0f) {
                 knownAspectRatio = size.width / size.height
             }
@@ -116,20 +140,16 @@ internal fun RichMedia(
         Modifier
     }
 
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val navAnimatedScope = animatedVisibilityScope ?: if (sharedTransitionScope != null) {
-        LocalNavAnimatedContentScope.current
-    } else null
     val activeKey = LocalActiveSharedElementKey.current?.value
+    val sharedTransitionScope = LocalSharedTransitionScope.current
     val sharedElementModifier = if (
-        sharedTransitionScope != null &&
-        navAnimatedScope != null &&
-        activeKey == ownerToken
+        activeKey == ownerToken &&
+        sharedTransitionScope != null
     ) {
         Modifier.mediaSharedElement(
             sharedElementKey = sharedElementKey,
             sharedTransitionScope = sharedTransitionScope,
-            animatedVisibilityScope = navAnimatedScope,
+            animatedVisibilityScope = LocalNavAnimatedContentScope.current,
         )
     } else {
         Modifier

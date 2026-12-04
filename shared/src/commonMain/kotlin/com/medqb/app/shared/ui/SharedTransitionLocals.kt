@@ -2,8 +2,8 @@ package com.medqb.app.shared.ui
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -17,7 +17,7 @@ val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?
 
 val LocalIoDispatcher = staticCompositionLocalOf<CoroutineContext> { EmptyCoroutineContext }
 
-val LocalActiveSharedElementKey = compositionLocalOf<MutableState<String?>?> { null }
+val LocalActiveSharedElementKey = compositionLocalOf<State<String?>?> { null }
 
 /**
  * Keyed registry of active snackbar bottom clearance requests so overlapping

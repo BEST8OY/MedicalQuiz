@@ -1,8 +1,6 @@
 package com.medqb.app.shared.ui.screens.media
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -47,7 +45,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
@@ -65,20 +62,6 @@ internal fun resolveControlsLayout(hasOverlay: Boolean, hasDescription: Boolean)
     else -> MediaControlsLayout.None
 }
 
-@Composable
-private fun rememberTransitionAlpha(animatedVisibilityScope: AnimatedVisibilityScope?): Float {
-    return animatedVisibilityScope?.transition?.animateFloat(
-        transitionSpec = { MaterialTheme.motionScheme.defaultEffectsSpec() },
-        label = "chromeAlpha"
-    ) { state ->
-        when (state) {
-            androidx.compose.animation.EnterExitState.PreEnter -> 0f
-            androidx.compose.animation.EnterExitState.Visible -> 1f
-            androidx.compose.animation.EnterExitState.PostExit -> 0f
-        }
-    }?.value ?: 1f
-}
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MediaViewerTopBar(
@@ -88,10 +71,8 @@ internal fun MediaViewerTopBar(
     currentFileName: String,
     onBack: () -> Unit,
     onSaveMedia: ((String) -> Unit)?,
-    animatedVisibilityScope: AnimatedVisibilityScope?,
     modifier: Modifier = Modifier,
 ) {
-    val transitionAlpha = rememberTransitionAlpha(animatedVisibilityScope)
     val transparentButtonColors = IconButtonDefaults.iconButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -109,7 +90,7 @@ internal fun MediaViewerTopBar(
                 targetOffsetY = { -it },
                 animationSpec = exitSpatialSpec(),
             ),
-        modifier = modifier.graphicsLayer { alpha = transitionAlpha },
+        modifier = modifier,
     ) {
         CenterAlignedTopAppBar(
             modifier = Modifier.fillMaxWidth(),
@@ -173,11 +154,8 @@ internal fun MediaViewerBottomBar(
     showOverlay: Boolean,
     onShowOverlayChange: (Boolean) -> Unit,
     onShowInfo: () -> Unit,
-    animatedVisibilityScope: AnimatedVisibilityScope?,
     modifier: Modifier = Modifier,
 ) {
-    val transitionAlpha = rememberTransitionAlpha(animatedVisibilityScope)
-
     val hasControls = controlsLayout != MediaControlsLayout.None
     val controlsEnterEffects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val controlsExitEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
@@ -196,8 +174,7 @@ internal fun MediaViewerBottomBar(
             ),
         modifier = modifier
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-            .graphicsLayer { alpha = transitionAlpha },
+            .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
     ) {
         MediaViewerFloatingToolbar(
             type = controlsLayout,

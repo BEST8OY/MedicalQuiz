@@ -2,6 +2,8 @@ package com.medqb.app.shared.ui.entry
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -88,13 +90,18 @@ fun rememberMedQBNavEntries(
                     fadeOut(animationSpec = PredictivePopFloatSpec))
         }
 
-        val mediaViewerFadeTransition: AnimatedContentTransitionScope<Scene<*>>.() -> ContentTransform = {
+        val mediaViewerEnterTransition: AnimatedContentTransitionScope<Scene<*>>.() -> ContentTransform = {
             fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) togetherWith
-                fadeOut(animationSpec = motionScheme.fastEffectsSpec())
+                ExitTransition.None
+        }
+
+        val mediaViewerPopTransition: AnimatedContentTransitionScope<Scene<*>>.() -> ContentTransform = {
+            EnterTransition.None togetherWith
+                fadeOut(animationSpec = motionScheme.defaultEffectsSpec())
         }
 
         val mediaViewerPredictivePopTransition: AnimatedContentTransitionScope<Scene<*>>.(Int) -> ContentTransform = {
-            fadeIn(animationSpec = PredictivePopFloatSpec) togetherWith
+            EnterTransition.None togetherWith
                 fadeOut(animationSpec = PredictivePopFloatSpec)
         }
 
@@ -104,8 +111,8 @@ fun rememberMedQBNavEntries(
             predictivePopTransition = modalPredictivePopTransition,
         )
         val mediaViewerMetadata = modalNavMetadata(
-            enterTransition = mediaViewerFadeTransition,
-            popTransition = mediaViewerFadeTransition,
+            enterTransition = mediaViewerEnterTransition,
+            popTransition = mediaViewerPopTransition,
             predictivePopTransition = mediaViewerPredictivePopTransition,
         )
 

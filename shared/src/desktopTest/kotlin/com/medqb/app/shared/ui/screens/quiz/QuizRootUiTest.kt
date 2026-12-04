@@ -2,6 +2,9 @@ package com.medqb.app.shared.ui.screens.quiz
 
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,12 +25,24 @@ import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class QuizRootUiTest {
+
+    @BeforeTest
+    fun setUp() {
+        PreparedQuestionContentCache.clear()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        PreparedQuestionContentCache.clear()
+    }
 
     private fun sampleQuestion(id: Long = 101L) = Question(
         id = id,
@@ -239,5 +254,89 @@ class QuizRootUiTest {
         onNodeWithTag("quiz_mark_button").assertIsDisplayed().performClick()
         assertEquals(1, markClicks)
         onNodeWithContentDescription("Next question").assertIsDisplayed()
+    }
+
+    @Test
+    fun switchingBetweenQuestionsNeverShowsLoadingIndicatorAndKeepsPreviousQuestionUntilReady() = runComposeUiTest {
+        val pending = mutableListOf<() -> Unit>()
+        var holdPreparation = false
+        val controllableInterceptor = object :
+            AbstractCoroutineContextElement(ContinuationInterceptor),
+            ContinuationInterceptor {
+            override fun <T> interceptContinuation(continuation: Continuation<T>): Continuation<T> =
+                object : Continuation<T> {
+                    override val context: kotlin.coroutines.CoroutineContext = continuation.context
+                    override fun resumeWith(result: Result<T>) {
+                        if (holdPreparation) {
+                            pending += { continuation.resumeWith(result) }
+                        } else {
+                            continuation.resumeWith(result)
+                        }
+                    }
+                }
+        }
+
+        val q1 = sampleQuestion(id = 201L)
+        val q2 = sampleQuestion(id = 202L).copy(question = "<p>Second question stem.</p>")
+        var currentState by mutableStateOf(
+            QuizUiState(
+                databaseName = "USMLE Step 1",
+                questionIds = listOf(201L, 202L),
+                currentQuestionIndex = 0,
+                currentQuestion = q1,
+                currentAnswers = sampleAnswers(201L),
+                correctAnswerId = 1,
+            ),
+        )
+
+        setContent {
+            CompositionLocalProvider(LocalIoDispatcher provides controllableInterceptor) {
+                ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
+                    QuizRoot(
+                        state = currentState,
+                        mediaHandler = testMediaHandler(),
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("Patient presents with chest pain.").assertIsDisplayed()
+        onNodeWithTag("quiz_loading_indicator").assertDoesNotExist()
+
+        // Simulate controller entering loading state while Q1 is still current
+        runOnUiThread {
+            currentState = currentState.copy(isLoading = true)
+        }
+        waitForIdle()
+        onNodeWithText("Patient presents with chest pain.").assertIsDisplayed()
+        onNodeWithTag("quiz_loading_indicator").assertDoesNotExist()
+
+        // Switch to Q2 while holding HTML preparation on LocalIoDispatcher
+        runOnUiThread {
+            holdPreparation = true
+            currentState = currentState.copy(
+                currentQuestionIndex = 1,
+                currentQuestion = q2,
+                currentAnswers = sampleAnswers(202L),
+                isLoading = false,
+            )
+        }
+        waitForIdle()
+
+        onNodeWithText("Patient presents with chest pain.").assertIsDisplayed()
+        onNodeWithTag("quiz_loading_indicator").assertDoesNotExist()
+        onNodeWithText("No question selected").assertDoesNotExist()
+
+        // Release Q2 preparation and verify atomic swap to Q2
+        runOnUiThread {
+            holdPreparation = false
+            val queued = pending.toList()
+            pending.clear()
+            queued.forEach { it() }
+        }
+        waitForIdle()
+
+        onNodeWithText("Second question stem.").assertIsDisplayed()
+        onNodeWithTag("quiz_loading_indicator").assertDoesNotExist()
     }
 }

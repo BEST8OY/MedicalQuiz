@@ -24,21 +24,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.layout.ContentScale
@@ -49,12 +45,17 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.medqb.app.shared.platform.MediaType
 import com.medqb.app.shared.platform.MediaTypeUtils
 import com.medqb.app.shared.platform.PlatformBackHandler
 import com.medqb.app.shared.ui.media.MediaAspectRatioCache
+import com.medqb.app.shared.ui.media.MediaMemoryCacheKeys
 import com.medqb.app.shared.ui.media.mediaSharedElement
 import com.medqb.app.shared.ui.media.mediaSharedElementKey
+import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
 
@@ -155,29 +156,11 @@ private fun ImageContent(
     val zoomState = rememberZoomState()
     val isZoomed by remember { derivedStateOf { zoomState.scale > MIN_SCALE + 0.01f } }
 
-    var isTransitionDone by remember(animatedVisibilityScope) {
-        mutableStateOf(
-            animatedVisibilityScope == null ||
-                (animatedVisibilityScope.transition.currentState == EnterExitState.Visible &&
-                    animatedVisibilityScope.transition.targetState == EnterExitState.Visible)
-        )
-    }
-    var sharedElementResetKey by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(animatedVisibilityScope) {
-        if (animatedVisibilityScope != null) {
-            snapshotFlow {
-                animatedVisibilityScope.transition.currentState to animatedVisibilityScope.transition.targetState
-            }.collect { (current, target) ->
-                if (current == EnterExitState.Visible && target == EnterExitState.Visible) {
-                    if (!isTransitionDone) {
-                        isTransitionDone = true
-                        sharedElementResetKey++
-                    }
-                } else {
-                    isTransitionDone = false
-                }
-            }
+    val isTransitionSettled by remember(animatedVisibilityScope) {
+        derivedStateOf {
+            val transition = animatedVisibilityScope?.transition ?: return@derivedStateOf true
+            transition.currentState == EnterExitState.Visible &&
+                transition.targetState == EnterExitState.Visible
         }
     }
 
@@ -190,22 +173,19 @@ private fun ImageContent(
 
     // Uses sharedElement with Material 3 Expressive motionScheme for pure single-element
     // hero transition without duplicate image crossfade artifacts.
-    // When the forward entrance transition finishes, sharedElementResetKey is incremented to
-    // detach the completed forward BoundsAnimation and attach a pristine, un-mutated
-    // sharedElement node so that predictive back exit initiates on frame 0 of the first gesture.
     val sharedElementKey = remember(fileName) { mediaSharedElementKey(fileName) }
     val sharedElementModifier = if (
         sharedTransitionScope != null &&
         animatedVisibilityScope != null
     ) {
-        key(sharedElementResetKey) {
-            Modifier.mediaSharedElement(
-                sharedElementKey = sharedElementKey,
-                sharedTransitionScope = sharedTransitionScope,
-                animatedVisibilityScope = animatedVisibilityScope,
-            )
-        }
-    } else Modifier
+        Modifier.mediaSharedElement(
+            sharedElementKey = sharedElementKey,
+            sharedTransitionScope = sharedTransitionScope,
+            animatedVisibilityScope = animatedVisibilityScope,
+        )
+    } else {
+        Modifier
+    }
 
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     val center = remember(containerSize) {
@@ -249,7 +229,7 @@ private fun ImageContent(
     //   4. The two-stage approach is a standard UX pattern that keeps the media viewer as a
     //      navigation destination with full lifecycle, saved state, and backstack support.
     //
-    PlatformBackHandler(enabled = isActivePage && isZoomed && isTransitionDone) {
+    PlatformBackHandler(enabled = isActivePage && isZoomed && isTransitionSettled) {
         coroutineScope.launch {
             zoomState.changeScale(
                 targetScale = MIN_SCALE,
@@ -269,18 +249,18 @@ private fun ImageContent(
         }
     }
 
-    val isExitingTransition by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            animatedVisibilityScope?.transition?.targetState?.let {
-                it == EnterExitState.PostExit || it == EnterExitState.PreEnter
-            } ?: false
-        }
-    }
-
     var imageAspectRatio by remember(mediaFilePath) {
         mutableStateOf(MediaAspectRatioCache.get(mediaFilePath))
     }
     val fittedImageModifier = imageAspectRatio?.let { Modifier.aspectRatio(it) } ?: Modifier.fillMaxSize()
+    val platformContext = LocalPlatformContext.current
+    val imageRequest = remember(mediaFilePath, platformContext) {
+        ImageRequest.Builder(platformContext)
+            .data(mediaFilePath)
+            .crossfade(false)
+            .placeholderMemoryCacheKey(MediaMemoryCacheKeys.get(mediaFilePath))
+            .build()
+    }
 
     Box(
         modifier = Modifier
@@ -306,7 +286,7 @@ private fun ImageContent(
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
-                model = mediaFilePath,
+                model = imageRequest,
                 contentDescription = fileName,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit,
@@ -315,6 +295,9 @@ private fun ImageContent(
                         val size = state.painter.intrinsicSize
                         zoomState.setContentSize(size)
                         MediaAspectRatioCache.record(mediaFilePath, size)
+                        state.result.memoryCacheKey?.let { key ->
+                            MediaMemoryCacheKeys.record(mediaFilePath, key)
+                        }
                         if (size.isSpecified && size.width > 0f && size.height > 0f) {
                             imageAspectRatio = size.width / size.height
                         }
@@ -323,7 +306,7 @@ private fun ImageContent(
             )
 
             AnimatedVisibility(
-                visible = overlayPath != null && showOverlay && !isExitingTransition && isTransitionDone,
+                visible = overlayPath != null && showOverlay && isTransitionSettled,
                 enter = fadeIn(
                     animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                 ),
