@@ -36,27 +36,11 @@
 # Kotlinx DateTime
 -dontwarn kotlinx.datetime.**
 
-# ==================== JETPACK COMPOSE ====================
+# ==================== KSOUP / COMPOSE / LIBRARIES ====================
 
-# Compose/Coil/Ktor/Okio/Ksoup/SQLite/Media3
-# Intentionally no broad -keep rules here.
-# These libraries provide consumer ProGuard rules and/or do not rely on reflection.
-# Keeping them all would significantly reduce R8 shrinking effectiveness.
-
-# ==================== KSOUP ====================
-
-# HTML parsing library — keep only the public API classes that may use reflection
--keep class com.mohamedrejeb.ksoup.html.Ksoup { *; }
--keep class com.mohamedrejeb.ksoup.html.KsoupConverter { *; }
+# Compose, Coil, Ktor, Okio, Ksoup, SQLite, Room 3, Media3, and kotlinx.serialization
+# either bundle their own consumer ProGuard/R8 rules or do not rely on reflection.
 -dontwarn com.mohamedrejeb.ksoup.**
-
-# ==================== APP SPECIFIC ====================
-
-# Keep serializable data models (needed for kotlinx.serialization reflection/descriptor access)
--keepclassmembers @kotlinx.serialization.Serializable class com.medqb.app.shared.model.** {
-    <fields>;
-    <init>(...);
-}
 
 # Entry points: MainActivity and MedQBApp are declared in AndroidManifest.xml;
 # AAPT2 generates the necessary keep rules automatically.

@@ -133,9 +133,7 @@
 
 # ==================== KSOUP ====================
 
-# HTML parsing library — keep only the public API classes that may use reflection
--keep class com.mohamedrejeb.ksoup.html.Ksoup { *; }
--keep class com.mohamedrejeb.ksoup.html.KsoupConverter { *; }
+# Ksoup HTML parsing is pure Kotlin via KsoupHtmlParser/KsoupHtmlHandler (no reflection).
 -dontwarn com.mohamedrejeb.ksoup.**
 
 # ==================== VLCJ / JNA ====================
