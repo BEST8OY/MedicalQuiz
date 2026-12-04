@@ -1,12 +1,10 @@
 package com.medqb.app.shared.ui.screens.media
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextAlign
@@ -156,11 +155,18 @@ private fun ImageContent(
     val zoomState = rememberZoomState()
     val isZoomed by remember { derivedStateOf { zoomState.scale > MIN_SCALE + 0.01f } }
 
-    val isTransitionSettled by remember(animatedVisibilityScope) {
+    val isTransitionSettled by remember(animatedVisibilityScope, sharedTransitionScope) {
         derivedStateOf {
             val transition = animatedVisibilityScope?.transition ?: return@derivedStateOf true
-            transition.currentState == EnterExitState.Visible &&
-                transition.targetState == EnterExitState.Visible
+            // After a cancelled predictive-back gesture, Navigation 3's SeekableTransitionState
+            // can leave `currentState == PostExit` while `targetState == Visible` and
+            // `!isRunning`; gating on `currentState != PreEnter`, `targetState == Visible`,
+            // `!isRunning`, and `!isTransitionActive` keeps entrance overlays hidden until
+            // settled while reliably restoring them on cancelled predictive back.
+            transition.currentState != EnterExitState.PreEnter &&
+                transition.targetState == EnterExitState.Visible &&
+                !transition.isRunning &&
+                sharedTransitionScope?.isTransitionActive != true
         }
     }
 
@@ -261,6 +267,24 @@ private fun ImageContent(
             .placeholderMemoryCacheKey(MediaMemoryCacheKeys.get(mediaFilePath))
             .build()
     }
+    val overlayRequest = remember(overlayPath, platformContext) {
+        overlayPath?.let { path ->
+            ImageRequest.Builder(platformContext)
+                .data(path)
+                .crossfade(false)
+                .build()
+        }
+    }
+    val isOverlayVisible = overlayRequest != null && showOverlay && isTransitionSettled
+    val overlayAlpha by animateFloatAsState(
+        targetValue = if (isOverlayVisible) 1f else 0f,
+        animationSpec = if (isOverlayVisible) {
+            motionScheme.defaultEffectsSpec()
+        } else {
+            motionScheme.fastEffectsSpec()
+        },
+        label = "svgOverlayAlpha",
+    )
 
     Box(
         modifier = Modifier
@@ -305,19 +329,15 @@ private fun ImageContent(
                 },
             )
 
-            AnimatedVisibility(
-                visible = overlayPath != null && showOverlay && isTransitionSettled,
-                enter = fadeIn(
-                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                ),
-                exit = fadeOut(
-                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                ),
-            ) {
+            // Keep the overlay mounted while overlayPath is present so toggles and cancelled
+            // predictive-back gestures fade via alpha without tearing down or reloading the SVG.
+            if (overlayRequest != null) {
                 AsyncImage(
-                    model = overlayPath,
-                    contentDescription = "Overlay",
-                    modifier = Modifier.fillMaxSize(),
+                    model = overlayRequest,
+                    contentDescription = if (isOverlayVisible) "Overlay" else null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = overlayAlpha },
                     contentScale = ContentScale.Fit,
                 )
             }

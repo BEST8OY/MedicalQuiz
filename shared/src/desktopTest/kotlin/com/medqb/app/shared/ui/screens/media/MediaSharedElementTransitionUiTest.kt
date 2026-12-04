@@ -45,6 +45,11 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import coil3.ColorImage
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -708,5 +713,154 @@ class MediaSharedElementTransitionUiTest {
             mediaSharedElementKey("a.png"),
             mediaSharedElementKey("b.png"),
         )
+    }
+
+    @OptIn(DelicateCoilApi::class)
+    @Test
+    fun cancelledPredictiveBackRestoresSvgOverlayOnMediaViewer() = runComposeUiTest {
+        var overlayFetchCount = 0
+        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
+            .components {
+                add(
+                    Fetcher.Factory<Any> { data, _, _ ->
+                        Fetcher {
+                            if (data.toString() == "overlay.svg") {
+                                overlayFetchCount++
+                            }
+                            ImageFetchResult(
+                                image = ColorImage(color = 0xFF336699.toInt(), width = 400, height = 225),
+                                isSampled = false,
+                                dataSource = DataSource.MEMORY,
+                            )
+                        }
+                    },
+                )
+            }
+            .build()
+        SingletonImageLoader.setUnsafe(loader)
+        try {
+            val backStack = mutableStateListOf<NavKey>(TestRoute.Source)
+            val dispatcher = NavigationEventDispatcher()
+            val owner = object : NavigationEventDispatcherOwner {
+                override val navigationEventDispatcher: NavigationEventDispatcher = dispatcher
+            }
+            val input = DirectNavigationEventInput()
+            dispatcher.addInput(input)
+            var scopeRef: SharedTransitionScope? = null
+
+            setContent {
+                MaterialExpressiveTheme {
+                    ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 600.dp)) {
+                        CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+                            SharedTransitionLayout {
+                                scopeRef = this
+                                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                                    val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
+                                    NavDisplay(
+                                        backStack = backStack,
+                                        onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                        entryDecorators = listOf(saveableDecorator),
+                                        transitionSpec = { fadeIn() togetherWith ExitTransition.None },
+                                        popTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
+                                        predictivePopTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
+                                        entryProvider = entryProvider {
+                                            entry<TestRoute.Source> {
+                                                val activeKey = rememberSaveable { mutableStateOf<String?>(null) }
+                                                val handler = remember(activeKey) {
+                                                    MediaHandler(
+                                                        onOpenMedia = { files, _ ->
+                                                            backStack.add(TestRoute.Viewer(files.first()))
+                                                        },
+                                                        onOpenHtml = {},
+                                                        activeSharedElementKey = activeKey,
+                                                    ).apply {
+                                                        updateMedia(1L, listOf("test.png"))
+                                                    }
+                                                }
+                                                CompositionLocalProvider(
+                                                    LocalActiveSharedElementKey provides handler.activeSharedElementKey,
+                                                ) {
+                                                    RichMedia(
+                                                        block = RichTextBlock.Media(
+                                                            source = "media://test.png",
+                                                            mediaRef = "test.png",
+                                                            description = "thumb",
+                                                            width = 200,
+                                                            alignment = TextAlign.Start,
+                                                        ),
+                                                        onMediaClick = { ref, ownerKey ->
+                                                            handler.handleMediaLink(ref, ownerKey)
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                            entry<TestRoute.Viewer> { key ->
+                                                MediaViewerScreen(
+                                                    mediaFiles = listOf(key.file),
+                                                    resolveMediaFilePath = { it },
+                                                    mediaFileExists = { true },
+                                                    resolveOverlayPaths = { files -> files.associateWith { "overlay.svg" } },
+                                                    onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                                )
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            waitForIdle()
+            onNodeWithContentDescription("thumb").performClick()
+            waitForIdle()
+            mainClock.advanceTimeBy(1000)
+            waitForIdle()
+
+            // Initial overlay should be visible and accessible once settled.
+            onNodeWithContentDescription("Overlay").assertIsDisplayed()
+            assertEquals(1, overlayFetchCount)
+
+            // Start predictive back gesture and progress partially, then cancel.
+            runOnUiThread {
+                input.backStarted(NavigationEvent(NavigationEvent.EDGE_LEFT, 0f))
+                input.backProgressed(NavigationEvent(NavigationEvent.EDGE_LEFT, 0.35f))
+            }
+            waitForIdle()
+            mainClock.advanceTimeBy(300)
+            waitForIdle()
+
+            onNodeWithContentDescription("Overlay").assertDoesNotExist()
+
+            runOnUiThread {
+                input.backCancelled()
+            }
+            waitForIdle()
+            mainClock.advanceTimeBy(1000)
+            waitForIdle()
+
+            onNodeWithContentDescription("Overlay").assertIsDisplayed()
+            assertEquals(1, overlayFetchCount, "Expected SVG overlay not to reload after cancelled predictive back")
+
+            // A subsequent back navigation after cancelling predictive back still runs the
+            // shared-element shrink transition cleanly.
+            mainClock.autoAdvance = false
+            runOnUiThread { backStack.removeLast() }
+            var observedTransitionActive = false
+            repeat(15) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+                if (scopeRef?.isTransitionActive == true) {
+                    observedTransitionActive = true
+                }
+            }
+            assertTrue(
+                observedTransitionActive,
+                "Expected shared-element pop transition to still activate after cancelled predictive back",
+            )
+        } finally {
+            SingletonImageLoader.reset()
+        }
     }
 }
