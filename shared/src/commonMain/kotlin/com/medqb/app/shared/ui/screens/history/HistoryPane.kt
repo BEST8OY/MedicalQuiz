@@ -157,6 +157,8 @@ internal fun HistoryPane(
     val fabBottomPadding = 24.dp
     val horizontalMargin = if (adaptive.isExpandedWidth) 32.dp else 24.dp
 
+    val motionScheme = MaterialTheme.motionScheme
+
     ResponsiveContentContainer(
         maxWidth = ContentMaxWidth.Standard,
         modifier = modifier,
@@ -206,20 +208,17 @@ internal fun HistoryPane(
                             renameText = entry.displayName()
                         },
                         modifier = Modifier.animateItem(
-                            fadeInSpec = exitSpatialSpec(),
+                            fadeInSpec = motionScheme.defaultEffectsSpec(),
                             placementSpec = exitSpatialSpec(
                                 visibilityThreshold = IntOffset.VisibilityThreshold,
                             ),
-                            fadeOutSpec = exitSpatialSpec(
-                                stiffness = Spring.StiffnessMedium,
-                            ),
+                            fadeOutSpec = motionScheme.fastEffectsSpec(),
                         ),
                     )
                 }
             }
         }
 
-        val motionScheme = MaterialTheme.motionScheme
         AnimatedVisibility(
             visible = selectedHistoryEntryIds.isNotEmpty(),
             enter = scaleIn(animationSpec = motionScheme.defaultSpatialSpec(), initialScale = 0.8f) +
