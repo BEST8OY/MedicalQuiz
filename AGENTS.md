@@ -12,13 +12,13 @@ Kotlin Multiplatform (Android + Desktop) medical quiz app using Compose Multipla
 - **Entrypoints**:
   - Android: `androidApp/src/main/java/com/medqb/app/MainActivity.kt`
   - Desktop: `desktopApp/src/main/kotlin/com/medqb/app/desktop/Main.kt`
-- **Java 21** required for Gradle daemon; **JVM target 17** for Kotlin compilation
+- **Java 21** required for Gradle daemon (`jvmToolchain(21)` in `:shared`); **JVM target 17** for `:androidApp`, `:shared` Android, and `:desktopApp`
 - **Kotlin 2.5.0**, **AGP 9.5.3**, **Compose Multiplatform 1.13.0**
 
 ## Build & Test Commands
 
 ```bash
-# Desktop tests & compilation check (primary verification command, fast ~4s)
+# Desktop tests & compilation check (primary verification command)
 ./gradlew :shared:desktopTest --stacktrace
 
 # Generate code coverage report via Kover (XML + HTML + log)
@@ -42,22 +42,19 @@ Kotlin Multiplatform (Android + Desktop) medical quiz app using Compose Multipla
 
 No separate typecheck or formatter commands — compilation is the typecheck. No ktlint/detekt configured.
 
-See [`docs/testing.md`](docs/testing.md) for the complete testing strategy, test inventory, fakes architecture, and coverage report locations.
-
-**Important**: Android builds cannot be run locally — there is no Android SDK on this system. Android APKs are built exclusively via GitHub Actions CI. Only desktop targets can be run locally: use `desktopTest` for rapid (~4s) verification and test passes; `packageReleaseDistributionForCurrentOS` runs whole-program ProGuard optimization (~7m) and should only be used when validating final distribution packaging.
+**Important**: Android builds cannot be run locally — there is no Android SDK on this system. Android APKs are built exclusively via GitHub Actions CI. Only desktop targets can be run locally: use `:shared:desktopTest` for verification and test passes; `packageReleaseDistributionForCurrentOS` runs whole-program ProGuard optimization (~7m) and should only be used when validating final distribution packaging.
 
 ## Architecture
 
-- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/` (enforced as a strict 9-layer DAG with inline-FQN checks plus Compose/Resources, Metro DI, and Room/SQLite boundary rules across `commonMain`, `androidMain`, and `desktopMain` by pure-Kotlin [`ArchitectureRulesTest`](shared/src/desktopTest/kotlin/com/medqb/app/shared/ArchitectureRulesTest.kt))
-  - `ui/` — Compose screens, entries (`ui/entry`), components, dialogs, rich text subsystem, theme (`-> viewmodel, model, navigation, platform`)
+- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/` (enforced as a strict 8-layer DAG with inline-FQN checks plus Compose/Resources, Metro DI, and Room/SQLite boundary rules across `commonMain`, `androidMain`, and `desktopMain` by pure-Kotlin [`ArchitectureRulesTest`](shared/src/desktopTest/kotlin/com/medqb/app/shared/ArchitectureRulesTest.kt))
+  - `ui/` — Compose screens, Navigation 3 entries & app workflow (`ui/entry`), media helpers (`ui/media`), components, dialogs, rich text subsystem, theme (`-> viewmodel, model, navigation, platform`)
   - `viewmodel/` — ViewModels, state types (`viewmodel/state`), and feature controllers (`viewmodel/quiz`, `viewmodel/filter`) (`-> domain, model, platform`; zero Compose/Metro)
   - `domain/` — use cases, `SnackbarDispatcher`/`SnackbarSink`, and repository/gateway interfaces (`-> model, platform`; zero Compose/Metro)
   - `data/` — repository implementations, Room 3 database/DAOs, DataStore settings, active DB/filter state holders (`-> model, platform, domain.repository.*`)
-  - `model/` — pure Kotlin domain models, `Resource`, `SnackbarMessage`, and `HtmlSanitizer` (leaf layer: zero internal or Compose/Ksoup/Metro/Room deps)
-  - `platform/` — expect/actual platform boundaries (`Logger`, `StorageProvider`, `FileSystemHelper`, `MediaPathResolver`, `MediaTypeUtils`) (leaf layer: zero internal deps)
-  - `orchestration/` — workflow, startup, history, and media navigation coordinators (`-> domain, model, platform, navigation`; zero Metro/`data`)
+  - `model/` — pure Kotlin domain models, `SnackbarMessage`, and `HtmlSanitizer` (leaf layer: zero internal or Compose/Ksoup/Metro/Room deps)
+  - `platform/` — expect/actual platform boundaries and I/O helpers (`Logger`, `StorageProvider`, `StoragePaths`, `FileSystemHelper`, `FileSystemClient`, `MediaPathResolver`, `MediaTypeUtils`, `PlatformBackHandler`) (leaf layer: zero internal deps)
   - `navigation/` — pure `@Serializable` Navigation 3 routes (`MedQBRoutes`), transitions, and `AppNavigator` (`-> model`)
-  - `di/` — Metro DI layered graph interfaces (`DataGraph`, `DomainGraph`, `FeatureGraph`, `AppGraph` facade), `AppScope`, binding containers (`DataBindings`, `DomainBindings`, `OrchestrationBindings`), and platform `@DependencyGraph` implementations
+  - `di/` — Metro DI common graph interface (`AppGraph`), binding container (`AppBindings`), `IoDispatcher`, `LocalAppGraph`, and platform `@DependencyGraph(AppScope::class)` implementations (`AndroidAppGraph`, `DesktopAppGraph`)
 - **Launcher modules**:
   - `androidApp/` — Android application launcher shell with runtime storage permissions
   - `desktopApp/` — Desktop application launcher with Compose Desktop windowing and native distribution packaging
@@ -69,8 +66,7 @@ See [`docs/testing.md`](docs/testing.md) for the complete testing strategy, test
 ## Conventions
 
 - Version catalog at `gradle/libs.versions.toml` — all dependencies versioned there
-- Material 3 dynamic colors on Android 12+; fallback `expressiveLightColorScheme()` on older/desktop
-- UI color reference: `docs/ui-colors.md`
+- Material 3 dynamic colors on Android 12+; fallback `expressiveLightColorScheme()` on older/desktop, using `MotionScheme.expressive()`
 - Desktop release uses ProGuard (`desktopApp/proguard-desktop.pro`) with `com.guardsquare:proguard-gradle:7.10.0` in root `buildscript` and `version.set("7.10.0")` in `desktopApp/build.gradle.kts`; release builds enable obfuscation=false. (Version 7.10.0 is required to support Kotlin 2.4+ metadata).
 - ABI splits enabled for Android release — only `arm64-v8a` by default
 - KMP Android target uses `com.android.kotlin.multiplatform.library` with `withHostTest {}` enabled
@@ -82,7 +78,7 @@ See [`docs/testing.md`](docs/testing.md) for the complete testing strategy, test
   - **Context-swapping / Entity navigation** (switching questions in Quiz): Use `exit = ExitTransition.None` on revealed answer/explanation cards to prevent previous question data from lingering, causing layout height jitter or scroll jumping.
   - **Conditional unmounts** (Popups/Dialogs): Do not define exit transitions on inner visibility if the parent conditional unmounts instantly.
 - **Hero & Shared Elements**:
-  - Hero container transforms are bidirectional. On return/pop, ensure the bounds spec is critically damped (`defaultSpatialSpec`) with zero bounce or oscillation.
+  - Hero container transforms are bidirectional. With `MotionScheme.expressive()`, expanding transitions may use `MaterialTheme.motionScheme.defaultSpatialSpec()`, while return/pop shrinking must use a critically damped spec (`exitSpatialSpec` with `Spring.DampingRatioNoBouncy`) for zero bounce or oscillation.
 
 ## Gotchas
 
