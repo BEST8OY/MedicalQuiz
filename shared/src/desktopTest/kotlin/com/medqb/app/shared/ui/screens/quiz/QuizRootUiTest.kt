@@ -217,8 +217,8 @@ class QuizRootUiTest {
     }
 
     @Test
-    fun narrowViewportFloatingToolbarDisplaysSubmitJumpAndResetWithoutClipping() = runComposeUiTest {
-        var resetClicks = 0
+    fun narrowViewportFloatingToolbarDisplaysSubmitJumpAndFlagWithoutClipping() = runComposeUiTest {
+        var markClicks = 0
 
         setContent {
             ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(360.dp, 800.dp)) {
@@ -228,7 +228,7 @@ class QuizRootUiTest {
                         selectedAnswerId = 1,
                     ),
                     mediaHandler = testMediaHandler(),
-                    onResetLogClick = { resetClicks++ },
+                    onToggleMark = { markClicks++ },
                 )
             }
         }
@@ -236,9 +236,8 @@ class QuizRootUiTest {
         onNodeWithContentDescription("Previous question").assertIsDisplayed()
         onNodeWithText("Submit").assertIsDisplayed()
         onNodeWithText("2 / 3").assertIsDisplayed()
-        onNodeWithContentDescription("Reset current question log").assertIsDisplayed().performClick()
-        onNodeWithText("Reset").assertIsDisplayed().performClick()
-        assertEquals(1, resetClicks)
+        onNodeWithTag("quiz_mark_button").assertIsDisplayed().performClick()
+        assertEquals(1, markClicks)
         onNodeWithContentDescription("Next question").assertIsDisplayed()
     }
 }

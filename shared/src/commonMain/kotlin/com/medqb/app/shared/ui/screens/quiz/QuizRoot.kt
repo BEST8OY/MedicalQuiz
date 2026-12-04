@@ -172,10 +172,9 @@ fun QuizRoot(
         ) {
             val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val topAppBarState = rememberTopAppBarState()
-            val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
+            val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topAppBarState)
 
             LaunchedEffect(state.currentQuestionIndex) {
-                topAppBarState.heightOffset = 0f
                 topAppBarState.contentOffset = 0f
             }
 
@@ -187,9 +186,8 @@ fun QuizRoot(
                 topBar = {
                     TopBar(
                         title = title,
-                        isMarked = state.isCurrentQuestionMarked,
-                        canMark = state.currentQuestion != null,
-                        onToggleMark = onToggleMark,
+                        canResetLog = state.currentQuestion != null,
+                        onResetLogClick = onResetLogClick,
                         onNavigateBack = onNavigateBack,
                         onSettingsClick = onOpenSettingsScreen,
                         scrollBehavior = scrollBehavior,
@@ -233,12 +231,13 @@ fun QuizRoot(
                         showSubmitButton = !state.answerSubmitted && state.submissionMode == SubmissionMode.MANUAL,
                         canSubmit = !state.isLoading && state.selectedAnswerId != null,
                         isCurrentQuestionMarked = state.isCurrentQuestionMarked,
+                        canMark = state.currentQuestion != null,
                     ),
                     onPrevious = onPrevious,
                     onNext = onNext,
                     onJumpTo = { showJumpToDialog = true },
                     onSubmit = onSubmitAnswer,
-                    onResetLogClick = onResetLogClick,
+                    onToggleMark = onToggleMark,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = bottomPadding + 16.dp)

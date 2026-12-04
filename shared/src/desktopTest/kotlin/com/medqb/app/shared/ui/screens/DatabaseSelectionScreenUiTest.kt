@@ -3,6 +3,7 @@ package com.medqb.app.shared.ui.screens
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -75,5 +76,40 @@ class DatabaseSelectionScreenUiTest {
             .assertIsDisplayed()
             .performClick()
         assertTrue(settingsOpened)
+    }
+
+    @Test
+    fun displaysLoadingIndicatorDuringInitialEmptyLoad() = runComposeUiTest {
+        setContent {
+            DatabaseSelectionScreen(
+                databases = emptyList(),
+                isLoading = true,
+                errorMessage = null,
+                onRefreshDatabases = {},
+                onDatabaseSelected = {},
+                onOpenSettings = {},
+            )
+        }
+
+        onNodeWithTag("database_loading_indicator").assertIsDisplayed()
+        onNodeWithText("Loading QBanks...").assertIsDisplayed()
+        onNodeWithText("No QBanks found").assertDoesNotExist()
+    }
+
+    @Test
+    fun keepsDatabaseListVisibleWhileRefreshing() = runComposeUiTest {
+        setContent {
+            DatabaseSelectionScreen(
+                databases = listOf("USMLE Step 1"),
+                isLoading = true,
+                errorMessage = null,
+                onRefreshDatabases = {},
+                onDatabaseSelected = {},
+                onOpenSettings = {},
+            )
+        }
+
+        onNodeWithText("USMLE Step 1").assertIsDisplayed()
+        onNodeWithTag("database_loading_indicator").assertDoesNotExist()
     }
 }

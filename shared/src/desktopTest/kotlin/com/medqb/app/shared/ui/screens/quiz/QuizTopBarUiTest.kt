@@ -10,82 +10,64 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class QuizTopBarUiTest {
 
     @Test
-    fun displaysMarkButtonWhenEnabledAndHandlesClicks() = runComposeUiTest {
-        var toggled = false
+    fun displaysResetButtonWhenEnabledAndConfirmsReset() = runComposeUiTest {
+        var resetClicks = 0
 
         setContent {
             TopBar(
                 title = "Cardiology",
-                isMarked = false,
-                canMark = true,
-                onToggleMark = { toggled = true },
+                canResetLog = true,
+                onResetLogClick = { resetClicks++ },
                 onNavigateBack = {},
                 onSettingsClick = {},
             )
         }
 
-        onNodeWithTag("quiz_mark_button").assertIsDisplayed().assertIsEnabled()
-        onNodeWithContentDescription("Mark question").assertIsDisplayed()
+        onNodeWithTag("quiz_reset_button").assertIsDisplayed().assertIsEnabled()
+        onNodeWithContentDescription("Reset current question log").assertIsDisplayed().performClick()
 
-        onNodeWithTag("quiz_mark_button").performClick()
-        assertTrue(toggled, "Clicking mark button should invoke onToggleMark")
+        onNodeWithText("Reset Question Log?").assertIsDisplayed()
+        onNodeWithText("Reset").performClick()
+        assertEquals(1, resetClicks, "Confirming reset dialog should invoke onResetLogClick")
     }
 
     @Test
-    fun displaysMarkedStateWithUnmarkContentDescription() = runComposeUiTest {
+    fun resetButtonDisabledWhenCanResetLogIsFalse() = runComposeUiTest {
         setContent {
             TopBar(
                 title = "Cardiology",
-                isMarked = true,
-                canMark = true,
-                onToggleMark = {},
+                canResetLog = false,
+                onResetLogClick = {},
                 onNavigateBack = {},
                 onSettingsClick = {},
             )
         }
 
-        onNodeWithTag("quiz_mark_button").assertIsDisplayed().assertIsEnabled()
-        onNodeWithContentDescription("Unmark question").assertIsDisplayed()
+        onNodeWithTag("quiz_reset_button").assertIsDisplayed().assertIsNotEnabled()
     }
 
     @Test
-    fun markButtonDisabledWhenCanMarkIsFalse() = runComposeUiTest {
-        setContent {
-            TopBar(
-                title = "Cardiology",
-                isMarked = false,
-                canMark = false,
-                onToggleMark = {},
-                onNavigateBack = {},
-                onSettingsClick = {},
-            )
-        }
-
-        onNodeWithTag("quiz_mark_button").assertIsDisplayed().assertIsNotEnabled()
-    }
-
-    @Test
-    fun limitsAppBarActionsToTwoByMovingResetToToolbar() = runComposeUiTest {
+    fun limitsAppBarActionsToTwoByMovingMarkToToolbar() = runComposeUiTest {
         setContent {
             TopBar(
                 title = "Cardiology and Electrophysiology Comprehensive Review Session",
-                isMarked = false,
-                canMark = true,
-                onToggleMark = {},
+                canResetLog = true,
+                onResetLogClick = {},
                 onNavigateBack = {},
                 onSettingsClick = {},
             )
         }
 
         onNodeWithText("Cardiology and Electrophysiology Comprehensive Review Session").assertIsDisplayed()
-        onNodeWithTag("quiz_mark_button").assertIsDisplayed()
+        onNodeWithTag("quiz_reset_button").assertIsDisplayed()
         onNodeWithContentDescription("Settings").assertIsDisplayed()
-        onNodeWithContentDescription("Reset current question log").assertDoesNotExist()
+        onNodeWithTag("quiz_mark_button").assertDoesNotExist()
+        onNodeWithContentDescription("Mark question").assertDoesNotExist()
     }
 }

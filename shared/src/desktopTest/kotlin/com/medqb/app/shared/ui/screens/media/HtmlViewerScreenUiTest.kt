@@ -51,7 +51,7 @@ class HtmlViewerScreenUiTest {
     }
 
     @Test
-    fun longFileNameWrapsWithoutTruncationInMediumFlexibleTopBar() = runComposeUiTest {
+    fun longFileNameTruncatesToSingleLineInTopBar() = runComposeUiTest {
         val longFileName = "acute_coronary_syndrome_ecg_leads_v1_v6_guide.html"
 
         setContent {
@@ -70,6 +70,6 @@ class HtmlViewerScreenUiTest {
         val layouts = mutableListOf<TextLayoutResult>()
         assertTrue(titleNode.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         val layout = layouts.firstOrNull()
-        assertTrue(layout != null && !layout.hasVisualOverflow, "Expected long filename to wrap without truncation")
+        assertTrue(layout != null && layout.lineCount == 1 && layout.hasVisualOverflow, "Expected long filename to truncate on a single line")
     }
 }
