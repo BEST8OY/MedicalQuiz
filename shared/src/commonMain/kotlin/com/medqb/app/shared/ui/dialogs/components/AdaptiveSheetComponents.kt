@@ -5,14 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,16 +26,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
@@ -80,40 +74,13 @@ fun MedQBModalBottomSheet(
             }
         }
     } else {
-        // Material 3's default modalWindowInsets pairs Top safeDrawing with SheetWindowInsets(offset),
-        // which shrinks sheetHeight as the user drags down whenever content + bottom inset sits
-        // within [fullHeight - topInset, fullHeight]. That shifts the Expanded anchor mid-drag and
-        // causes nested-scroll snap-back jerking and stuck dragTarget (unselectable UI).
-        // Instead, keep contentWindowInsets bottom-only and apply top safeDrawing padding above the
-        // drag handle based solely on whether the Expanded sheet (fullHeight - sheetHeight) enters
-        // the top safe area — so tall sheets stretch edge-to-edge to y = 0 while sheetHeight stays
-        // invariant to drag offset.
-        val density = LocalDensity.current
-        val topInsetPx = WindowInsets.safeDrawing.getTop(density)
-        val topInsetDp = with(density) { topInsetPx.toDp() }
-        var applyTopInset by remember(sheetState) { mutableStateOf(false) }
-
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
-            modifier = modifier.onGloballyPositioned { coords ->
-                if (topInsetPx <= 0) {
-                    if (applyTopInset) applyTopInset = false
-                    return@onGloballyPositioned
-                }
-                val sheetHeight = coords.size.height
-                val rootHeight = coords.findRootCoordinates().size.height
-                if (sheetHeight > 0 && rootHeight > 0) {
-                    val expandedOffset = (rootHeight - sheetHeight).coerceAtLeast(0)
-                    val shouldApply = if (applyTopInset) {
-                        expandedOffset <= 1
-                    } else {
-                        expandedOffset < topInsetPx
-                    }
-                    if (shouldApply != applyTopInset) {
-                        applyTopInset = shouldApply
-                    }
-                }
-            },
+            // Apply top safe-drawing insets outside ModalBottomSheet's draggableAnchors instead of
+            // using modalWindowInsets inside the sheet Column. Otherwise Material 3's SheetWindowInsets
+            // shrinks top padding as offset increases, altering sheetHeight and the Expanded anchor
+            // mid-drag (causing nested-scroll snap-back jerks and stuck dragTarget/unselectable UI).
+            modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
             sheetState = sheetState,
             sheetMaxWidth = BottomSheetDefaults.SheetMaxWidth,
             containerColor = containerColor,
@@ -121,15 +88,10 @@ fun MedQBModalBottomSheet(
             scrimColor = scrimColor,
             contentWindowInsets = { BottomSheetDefaults.standardWindowInsets },
             dragHandle = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (applyTopInset && topInsetDp > 0.dp) {
-                        Spacer(modifier = Modifier.height(topInsetDp))
-                    }
-                    BottomSheetDefaults.DragHandle(
-                        modifier = Modifier.testTag("modal_sheet_drag_handle"),
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                    )
-                }
+                BottomSheetDefaults.DragHandle(
+                    modifier = Modifier.testTag("modal_sheet_drag_handle"),
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
             },
             content = content,
         )
