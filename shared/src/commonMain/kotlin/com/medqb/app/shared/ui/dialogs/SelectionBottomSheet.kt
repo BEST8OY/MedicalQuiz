@@ -57,11 +57,13 @@ fun SubjectFilterBottomSheet(
 ) {
     SelectionBottomSheet(
         title = "Select subjects",
+        searchPlaceholder = "Search subjects...",
         resource = resource,
         selectedIds = selectedIds,
         excludedIds = excludedIds,
         labelProvider = { it.name },
         idProvider = { it.id },
+        countProvider = { it.count },
         emptyMessage = "No subjects found",
         onApply = onApply,
         onRetry = onRetry,
@@ -83,11 +85,13 @@ fun SystemFilterBottomSheet(
 ) {
     SelectionBottomSheet(
         title = "Select systems",
+        searchPlaceholder = "Search systems...",
         resource = resource,
         selectedIds = selectedIds,
         excludedIds = excludedIds,
         labelProvider = { it.name },
         idProvider = { it.id },
+        countProvider = { it.count },
         emptyMessage = "No systems found",
         onApply = onApply,
         onRetry = onRetry,
@@ -99,11 +103,13 @@ fun SystemFilterBottomSheet(
 @Composable
 private fun <T> SelectionBottomSheet(
     title: String,
+    searchPlaceholder: String,
     resource: Resource<List<T>>,
     selectedIds: Set<Long>,
     excludedIds: Set<Long>,
     labelProvider: (T) -> String,
     idProvider: (T) -> Long,
+    countProvider: (T) -> Int?,
     emptyMessage: String,
     onApply: (included: Set<Long>, excluded: Set<Long>) -> Unit,
     onRetry: () -> Unit,
@@ -112,8 +118,6 @@ private fun <T> SelectionBottomSheet(
     FilterModalBottomSheet(
         onDismissRequest = onDismiss,
     ) {
-        BottomSheetHeader(title = title)
-
         Crossfade(
             targetState = resource,
             animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
@@ -123,26 +127,38 @@ private fun <T> SelectionBottomSheet(
             label = "selection_sheet_state"
         ) { res ->
             when (res) {
-                Resource.Loading -> SelectionLoadingBody()
-                is Resource.Error -> SelectionErrorBody(
-                    message = res.message,
-                    onRetry = onRetry,
-                    onDismiss = onDismiss
-                )
+                Resource.Loading -> Column(modifier = Modifier.fillMaxWidth()) {
+                    BottomSheetHeader(title = title)
+                    SelectionLoadingBody()
+                }
+                is Resource.Error -> Column(modifier = Modifier.fillMaxWidth()) {
+                    BottomSheetHeader(title = title)
+                    SelectionErrorBody(
+                        message = res.message,
+                        onRetry = onRetry,
+                        onDismiss = onDismiss
+                    )
+                }
                 is Resource.Success -> {
                     val data = res.data
                     if (data.isEmpty()) {
-                        SelectionEmptyBody(
-                            message = emptyMessage,
-                            onDismiss = onDismiss
-                        )
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            BottomSheetHeader(title = title)
+                            SelectionEmptyBody(
+                                message = emptyMessage,
+                                onDismiss = onDismiss
+                            )
+                        }
                     } else {
                         SelectionListContent(
+                            title = title,
+                            searchPlaceholder = searchPlaceholder,
                             items = data,
                             selectedIds = selectedIds,
                             excludedIds = excludedIds,
                             labelProvider = labelProvider,
                             idProvider = idProvider,
+                            countProvider = countProvider,
                             onApply = onApply,
                             onDismiss = onDismiss,
                             modifier = Modifier.fillMaxWidth()

@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,12 +76,17 @@ fun MedQBModalBottomSheet(
     } else {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
-            modifier = modifier,
+            // Apply top safe-drawing insets outside ModalBottomSheet's draggableAnchors instead of
+            // using modalWindowInsets inside the sheet Column. Otherwise Material 3's SheetWindowInsets
+            // shrinks top padding as offset increases, altering sheetHeight and the Expanded anchor
+            // mid-drag (causing nested-scroll snap-back jerks and stuck dragTarget/unselectable UI).
+            modifier = modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
             sheetState = sheetState,
             sheetMaxWidth = BottomSheetDefaults.SheetMaxWidth,
             containerColor = containerColor,
             contentColor = contentColor,
             scrimColor = scrimColor,
+            contentWindowInsets = { BottomSheetDefaults.standardWindowInsets },
             dragHandle = {
                 BottomSheetDefaults.DragHandle(
                     modifier = Modifier.testTag("modal_sheet_drag_handle"),
@@ -115,6 +124,7 @@ fun BottomSheetHeader(
     title: String,
     subtitle: String? = null,
     modifier: Modifier = Modifier,
+    subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Column(
         modifier = modifier
@@ -130,7 +140,7 @@ fun BottomSheetHeader(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = subtitleColor,
             )
         }
     }

@@ -1,22 +1,30 @@
 package com.medqb.app.shared.ui.dialogs
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.Resource
 import com.medqb.app.shared.model.Subject
 import com.medqb.app.shared.model.System
+import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -43,33 +51,37 @@ class SelectionBottomSheetUiTest {
             )
         }
 
-        // Header
+        // Header & summary subtitle
         val header = onNodeWithText("Select subjects").assertIsDisplayed()
-        // Search bar
-        val search = onNodeWithText("Search...").assertIsDisplayed()
-        // Help banner
-        val help = onNodeWithText("Tap to cycle: Include \u2192 Exclude \u2192 Reset").assertIsDisplayed()
-        // Subtitle & actions
         val subtitle = onNodeWithText("All items (none excluded)").assertIsDisplayed()
-        onNodeWithText("Select all").assertIsDisplayed()
-        // List items
+        // Search bar
+        val search = onNodeWithText("Search subjects...").assertIsDisplayed()
+        // Utility strip
+        val selectAll = onNodeWithText("Select all").assertIsDisplayed()
+        // Help legend
+        val help = onNodeWithText("Tap to cycle: Include \u2192 Exclude \u2192 Reset").assertIsDisplayed()
+        // List items + count metadata
         val aging = onNodeWithText("Aging").assertIsDisplayed()
-        // Dialog actions
+        onNodeWithText("12 questions").assertIsDisplayed()
+        // Sheet actions
+        onNodeWithText("Reset").assertIsDisplayed().assertIsNotEnabled()
         val apply = onNodeWithText("Apply").assertIsDisplayed()
         onNodeWithText("Cancel").assertIsDisplayed()
 
         // Verify vertical ordering to ensure NO overlapping
         val headerBounds = header.getUnclippedBoundsInRoot()
-        val searchBounds = search.getUnclippedBoundsInRoot()
-        val helpBounds = help.getUnclippedBoundsInRoot()
         val subtitleBounds = subtitle.getUnclippedBoundsInRoot()
+        val searchBounds = search.getUnclippedBoundsInRoot()
+        val selectAllBounds = selectAll.getUnclippedBoundsInRoot()
+        val helpBounds = help.getUnclippedBoundsInRoot()
         val agingBounds = aging.getUnclippedBoundsInRoot()
         val applyBounds = apply.getUnclippedBoundsInRoot()
 
-        assertTrue(searchBounds.top >= headerBounds.bottom, "Search should be below header")
-        assertTrue(helpBounds.top >= searchBounds.bottom, "Help banner should be below search")
-        assertTrue(subtitleBounds.top >= helpBounds.bottom, "Subtitle row should be below help banner")
-        assertTrue(agingBounds.top >= subtitleBounds.bottom, "List item should be below subtitle row")
+        assertTrue(subtitleBounds.top >= headerBounds.bottom, "Summary subtitle should be below title")
+        assertTrue(searchBounds.top >= subtitleBounds.bottom, "Search should be below header summary")
+        assertTrue(selectAllBounds.top >= searchBounds.bottom, "Utility strip should be below search")
+        assertTrue(helpBounds.top >= selectAllBounds.bottom, "Help legend should be below utility strip")
+        assertTrue(agingBounds.top >= helpBounds.bottom, "List item should be below help legend")
         assertTrue(applyBounds.top >= agingBounds.bottom, "Apply button should be below list items")
     }
 
@@ -178,6 +190,7 @@ class SelectionBottomSheetUiTest {
         // Filter to a single matching item
         onNode(hasSetTextAction()).performTextReplacement("Cardio")
         onNodeWithText("Cardiology").assertIsDisplayed()
+        onNodeWithText("1/3").assertIsDisplayed()
         onNodeWithText("Neurology").assertDoesNotExist()
         onNodeWithText("Select visible (1)").assertIsDisplayed()
         onNodeWithText("Clear visible").assertIsDisplayed()
@@ -186,9 +199,10 @@ class SelectionBottomSheetUiTest {
         onNodeWithText("Select visible (1)").performClick()
         onNode(hasText("Cardiology") and hasStateDescription("Included")).assertIsDisplayed()
 
-        // Query with no matches shows empty state
+        // Query with no matches shows empty state and Clear search button
         onNode(hasSetTextAction()).performTextReplacement("ZZZZ")
         onNodeWithText("No matches found").assertIsDisplayed()
+        onNodeWithText("0/3").assertIsDisplayed()
 
         // Clear search restores full list and Apply preserves Cardiology included + Neurology excluded
         onNodeWithContentDescription("Clear search").performClick()
@@ -197,6 +211,78 @@ class SelectionBottomSheetUiTest {
 
         assertEquals(setOf(1L), appliedIncluded)
         assertEquals(setOf(2L), appliedExcluded)
+    }
+
+    @Test
+    fun searchMaintainsStableSheetHeightWhenFilteringDownToOneOrZeroItems() = runComposeUiTest {
+        val testSubjects = (1..12).map { index ->
+            Subject(id = index.toLong(), name = "Subject $index", count = index * 5)
+        }
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(412.dp, 800.dp)) {
+                SubjectFilterBottomSheet(
+                    resource = Resource.Success(testSubjects),
+                    selectedIds = emptySet(),
+                    excludedIds = emptySet(),
+                    onApply = { _, _ -> },
+                    onRetry = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        val initialSearchTop = onNodeWithTag("selection_search_field").getUnclippedBoundsInRoot().top
+        val initialApplyBottom = onNodeWithText("Apply").getUnclippedBoundsInRoot().bottom
+
+        // Narrow to 1 match — search bar and bottom actions must stay vertically anchored
+        onNode(hasSetTextAction()).performTextReplacement("Subject 12")
+        onNode(hasText("Subject 12") and hasStateDescription("Not selected")).assertIsDisplayed()
+        val oneMatchSearchTop = onNodeWithTag("selection_search_field").getUnclippedBoundsInRoot().top
+        val oneMatchApplyBottom = onNodeWithText("Apply").getUnclippedBoundsInRoot().bottom
+        assertTrue(abs(oneMatchSearchTop.value - initialSearchTop.value) <= 1f, "Search bar should not jump on 1 match")
+        assertTrue(abs(oneMatchApplyBottom.value - initialApplyBottom.value) <= 1f, "Sheet bottom should stay stable on 1 match")
+
+        // Narrow to 0 matches and clear from empty state button
+        onNode(hasSetTextAction()).performTextReplacement("NoSuchSubject")
+        onNodeWithText("No matches found").assertIsDisplayed()
+        val emptySearchTop = onNodeWithTag("selection_search_field").getUnclippedBoundsInRoot().top
+        assertTrue(abs(emptySearchTop.value - initialSearchTop.value) <= 1f, "Search bar should not jump on empty matches")
+
+        onNodeWithText("Clear search").performClick()
+        onNodeWithText("Subject 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun selectedFilterChipIsolatesActiveItemsAndResetClearsAllSelections() = runComposeUiTest {
+        val testSubjects = listOf(
+            Subject(id = 1L, name = "Cardiology", count = 10),
+            Subject(id = 2L, name = "Neurology", count = 8),
+            Subject(id = 3L, name = "Psychiatry", count = 5),
+        )
+
+        setContent {
+            SubjectFilterBottomSheet(
+                resource = Resource.Success(testSubjects),
+                selectedIds = setOf(1L),
+                excludedIds = setOf(3L),
+                onApply = { _, _ -> },
+                onRetry = {},
+                onDismiss = {},
+            )
+        }
+
+        // Toggle "Selected (2)" chip -> hides neutral Neurology
+        onNodeWithTag("selection_selected_filter_chip").assertIsDisplayed().performClick()
+        onNodeWithText("Cardiology").assertIsDisplayed()
+        onNodeWithText("Psychiatry").assertIsDisplayed()
+        onNodeWithText("Neurology").assertDoesNotExist()
+
+        // Reset restores all items and disables Reset
+        onNodeWithTag("selection_reset_button").assertIsEnabled().performClick()
+        onNodeWithText("All items (none excluded)").assertIsDisplayed()
+        onNodeWithText("Neurology").assertIsDisplayed()
+        onNodeWithTag("selection_reset_button").assertIsNotEnabled()
     }
 
     @Test
@@ -254,6 +340,7 @@ class SelectionBottomSheetUiTest {
         }
 
         onNodeWithText("Select systems").assertIsDisplayed()
+        onNodeWithText("Search systems...").assertIsDisplayed()
         onNodeWithText("Cardiovascular").performClick()
         onNodeWithText("Respiratory").performClick()
         onNodeWithText("Respiratory").performClick()
