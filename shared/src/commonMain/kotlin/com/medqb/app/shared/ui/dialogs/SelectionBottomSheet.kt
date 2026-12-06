@@ -57,7 +57,7 @@ fun SubjectFilterBottomSheet(
 ) {
     SelectionBottomSheet(
         title = "Select subjects",
-        searchPlaceholder = "Search subjects...",
+        searchPlaceholder = "Search subjects",
         resource = resource,
         selectedIds = selectedIds,
         excludedIds = excludedIds,
@@ -85,7 +85,7 @@ fun SystemFilterBottomSheet(
 ) {
     SelectionBottomSheet(
         title = "Select systems",
-        searchPlaceholder = "Search systems...",
+        searchPlaceholder = "Search systems",
         resource = resource,
         selectedIds = selectedIds,
         excludedIds = excludedIds,

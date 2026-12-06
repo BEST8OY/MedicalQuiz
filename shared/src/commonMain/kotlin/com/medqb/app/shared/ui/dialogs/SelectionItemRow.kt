@@ -5,8 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -16,7 +16,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,13 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+private val CheckboxCornerShape = RoundedCornerShape(2.dp)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -67,8 +67,8 @@ internal fun SelectionItem(
 
     val supportingColor by animateColorAsState(
         targetValue = when (state) {
-            ItemFilterState.INCLUDED -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-            ItemFilterState.EXCLUDED -> MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
+            ItemFilterState.INCLUDED -> MaterialTheme.colorScheme.onPrimaryContainer
+            ItemFilterState.EXCLUDED -> MaterialTheme.colorScheme.onErrorContainer
             ItemFilterState.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
         },
         animationSpec = effectsSpec,
@@ -76,6 +76,7 @@ internal fun SelectionItem(
     )
 
     SegmentedListItem(
+        selected = state != ItemFilterState.NEUTRAL,
         onClick = onClick,
         shapes = shapes,
         modifier = modifier
@@ -90,44 +91,14 @@ internal fun SelectionItem(
             },
         colors = ListItemDefaults.segmentedColors(
             containerColor = containerColor,
+            selectedContainerColor = containerColor,
             contentColor = contentColor,
+            selectedContentColor = contentColor,
             supportingContentColor = supportingColor,
+            selectedSupportingContentColor = supportingColor,
         ),
         leadingContent = {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(
-                        when (state) {
-                            ItemFilterState.INCLUDED -> MaterialTheme.colorScheme.primary
-                            ItemFilterState.EXCLUDED -> MaterialTheme.colorScheme.error
-                            ItemFilterState.NEUTRAL -> Color.Transparent
-                        }
-                    )
-                    .border(
-                        width = if (state == ItemFilterState.NEUTRAL) 1.5.dp else 0.dp,
-                        color = if (state == ItemFilterState.NEUTRAL) MaterialTheme.colorScheme.outline else Color.Transparent,
-                        shape = MaterialTheme.shapes.extraSmall,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                when (state) {
-                    ItemFilterState.INCLUDED -> Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    ItemFilterState.EXCLUDED -> Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onError,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    ItemFilterState.NEUTRAL -> Unit
-                }
-            }
+            FilterStateIndicatorBox(state = state)
         },
         content = {
             Text(
@@ -151,47 +122,52 @@ internal fun SelectionItem(
         } else {
             null
         },
-        trailingContent = {
-            when (state) {
-                ItemFilterState.INCLUDED -> {
-                    SelectionStateBadge(
-                        text = "Included",
-                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        contentColor = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                ItemFilterState.EXCLUDED -> {
-                    SelectionStateBadge(
-                        text = "Excluded",
-                        containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                        contentColor = MaterialTheme.colorScheme.error,
-                    )
-                }
-                ItemFilterState.NEUTRAL -> Unit
-            }
-        },
     )
 }
 
+/**
+ * M3-proportioned (18dp, 2dp corner) tri-state indicator shared between list rows and the inline legend.
+ */
 @Composable
-private fun SelectionStateBadge(
-    text: String,
-    containerColor: Color,
-    contentColor: Color,
+internal fun FilterStateIndicatorBox(
+    state: ItemFilterState,
+    modifier: Modifier = Modifier,
+    boxSize: Dp = 18.dp,
+    iconSize: Dp = 14.dp,
+    borderWidth: Dp = 2.dp,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = containerColor,
-        modifier = Modifier
-            .padding(start = 4.dp)
-            .clearAndSetSemantics {},
+    Box(
+        modifier = modifier
+            .size(boxSize)
+            .clip(CheckboxCornerShape)
+            .background(
+                when (state) {
+                    ItemFilterState.INCLUDED -> MaterialTheme.colorScheme.primary
+                    ItemFilterState.EXCLUDED -> MaterialTheme.colorScheme.error
+                    ItemFilterState.NEUTRAL -> Color.Transparent
+                }
+            )
+            .border(
+                width = if (state == ItemFilterState.NEUTRAL) borderWidth else 0.dp,
+                color = if (state == ItemFilterState.NEUTRAL) MaterialTheme.colorScheme.outline else Color.Transparent,
+                shape = CheckboxCornerShape,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = contentColor,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
+        when (state) {
+            ItemFilterState.INCLUDED -> Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(iconSize),
+            )
+            ItemFilterState.EXCLUDED -> Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onError,
+                modifier = Modifier.size(iconSize),
+            )
+            ItemFilterState.NEUTRAL -> Unit
+        }
     }
 }

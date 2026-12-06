@@ -27,6 +27,7 @@ import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -56,9 +57,9 @@ class SelectionBottomSheetUiTest {
         val subtitle = onNodeWithText("All items (none excluded)").assertIsDisplayed()
         val includeAll = onNodeWithText("Include all").assertIsDisplayed().assertIsEnabled()
         // Search bar
-        val search = onNodeWithText("Search subjects...").assertIsDisplayed()
+        val search = onNodeWithText("Search subjects").assertIsDisplayed()
         // Help legend
-        val help = onNodeWithText("Tap to cycle: Include \u2192 Exclude \u2192 Reset").assertIsDisplayed()
+        val help = onNodeWithContentDescription("Tap to cycle: Include, Exclude, Reset").assertIsDisplayed()
         // List items + count metadata
         val aging = onNodeWithText("Aging").assertIsDisplayed()
         onNodeWithText("12 questions").assertIsDisplayed()
@@ -190,7 +191,7 @@ class SelectionBottomSheetUiTest {
         // Filter to a single matching item
         onNode(hasSetTextAction()).performTextReplacement("Cardio")
         onNodeWithText("Cardiology").assertIsDisplayed()
-        onNodeWithText("1/3").assertIsDisplayed()
+        onNodeWithText("1 of 3 matching").assertIsDisplayed()
         onNodeWithText("Neurology").assertDoesNotExist()
         onNodeWithText("Include visible (1)").assertIsDisplayed().assertIsEnabled()
 
@@ -202,7 +203,7 @@ class SelectionBottomSheetUiTest {
         // Query with no matches shows empty state and disables Include visible (0)
         onNode(hasSetTextAction()).performTextReplacement("ZZZZ")
         onNodeWithText("No matches found").assertIsDisplayed()
-        onNodeWithText("0/3").assertIsDisplayed()
+        onNodeWithTag("selection_match_count").assertDoesNotExist()
         onNodeWithText("Include visible (0)").assertIsNotEnabled()
 
         // Clear search restores full list and Apply preserves Cardiology included + Neurology excluded
@@ -365,7 +366,7 @@ class SelectionBottomSheetUiTest {
         }
 
         onNodeWithText("Select systems").assertIsDisplayed()
-        onNodeWithText("Search systems...").assertIsDisplayed()
+        onNodeWithText("Search systems").assertIsDisplayed()
         onNodeWithText("Cardiovascular").performClick()
         onNodeWithText("Respiratory").performClick()
         onNodeWithText("Respiratory").performClick()
@@ -373,5 +374,74 @@ class SelectionBottomSheetUiTest {
         onNodeWithText("Apply").performClick()
         assertEquals(setOf(10L), appliedIncluded)
         assertEquals(setOf(20L), appliedExcluded)
+    }
+
+    @Test
+    fun splitParentSubtopicParsesValidPairsAndRejectsNonGroupLabels() {
+        assertEquals(
+            "Endocrine, Diabetes & Metabolism" to "Adrenal disorders",
+            splitParentSubtopic("Endocrine, Diabetes & Metabolism (Adrenal disorders)"),
+        )
+        assertEquals(
+            "Cardiovascular" to "Heart Failure (HFrEF)",
+            splitParentSubtopic("Cardiovascular (Heart Failure (HFrEF))"),
+        )
+        assertNull(splitParentSubtopic("Cardiovascular"))
+        assertNull(splitParentSubtopic("Foo (a) and (b)"))
+        assertNull(splitParentSubtopic("Empty ()"))
+        assertNull(splitParentSubtopic("(Leading only)"))
+    }
+
+    @Test
+    fun groupsSystemsUnderParentSubheadersAndPreservesGroupingDuringSearch() = runComposeUiTest {
+        val testSystems = listOf(
+            System(id = 1L, name = "Endocrine, Diabetes & Metabolism (Adrenal disorders)", count = 19),
+            System(id = 2L, name = "Endocrine, Diabetes & Metabolism (Diabetes mellitus)", count = 42),
+            System(id = 3L, name = "Ear, Nose, and Throat (ENT)", count = 11),
+        )
+        var appliedIncluded: Set<Long>? = null
+        var appliedExcluded: Set<Long>? = null
+
+        setContent {
+            SystemFilterBottomSheet(
+                resource = Resource.Success(testSystems),
+                selectedIds = emptySet(),
+                excludedIds = emptySet(),
+                onApply = { inc, exc ->
+                    appliedIncluded = inc
+                    appliedExcluded = exc
+                },
+                onRetry = {},
+                onDismiss = {},
+            )
+        }
+
+        // Repeating prefix becomes section subheader; rows display concise subtopics
+        val header = onNodeWithText("Endocrine, Diabetes & Metabolism").assertIsDisplayed()
+        val adrenal = onNodeWithText("Adrenal disorders").assertIsDisplayed()
+        onNodeWithText("Diabetes mellitus").assertIsDisplayed()
+        // Singleton acronym is not split into a 1-item section header
+        onNodeWithText("Ear, Nose, and Throat (ENT)").assertIsDisplayed()
+
+        assertTrue(
+            adrenal.getUnclippedBoundsInRoot().top >= header.getUnclippedBoundsInRoot().bottom,
+            "Subtopic row should appear beneath its parent section subheader",
+        )
+
+        // Filtering down to 1 match still preserves the parent section header & concise subtopic
+        onNode(hasSetTextAction()).performTextReplacement("Adrenal")
+        onNodeWithText("Endocrine, Diabetes & Metabolism").assertIsDisplayed()
+        onNodeWithText("Adrenal disorders").assertIsDisplayed()
+        onNodeWithText("Diabetes mellitus").assertDoesNotExist()
+        onNodeWithText("1 of 3 matching").assertIsDisplayed()
+
+        // Selecting grouped subtopic updates stateDescription without rendering redundant trailing badge text
+        onNodeWithText("Adrenal disorders").performClick()
+        onNode(hasText("Adrenal disorders") and hasStateDescription("Included")).assertIsDisplayed()
+        onNodeWithText("Included").assertDoesNotExist()
+
+        onNodeWithText("Apply").performClick()
+        assertEquals(setOf(1L), appliedIncluded)
+        assertEquals(emptySet(), appliedExcluded)
     }
 }
