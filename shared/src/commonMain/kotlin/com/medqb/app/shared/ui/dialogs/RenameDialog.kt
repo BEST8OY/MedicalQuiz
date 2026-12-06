@@ -23,10 +23,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.ui.dialogs.components.DialogActions
@@ -45,23 +51,54 @@ fun RenameDialog(
     maxLength: Int = 50
 ) {
     val focusManager = LocalFocusManager.current
+    val latestCurrentName by rememberUpdatedState(currentName)
+    val latestOnNameChange by rememberUpdatedState(onNameChange)
+    val latestOnConfirm by rememberUpdatedState(onConfirm)
+
     val nameState = rememberTextFieldState(currentName.take(maxLength))
+    var lastDispatchedText by remember(nameState) { mutableStateOf(nameState.text.toString()) }
+    var lastSyncedExternalName by rememberSaveable { mutableStateOf(currentName) }
+    var lastSyncedMaxLength by rememberSaveable { mutableIntStateOf(maxLength) }
+
     LaunchedEffect(currentName, maxLength) {
-        val clamped = currentName.take(maxLength)
-        if (nameState.text.toString() != clamped) {
-            nameState.setTextAndPlaceCursorAtEnd(clamped)
+        val externalChanged = currentName != lastSyncedExternalName && currentName != lastDispatchedText
+        val maxLengthChanged = maxLength != lastSyncedMaxLength
+        lastSyncedExternalName = currentName
+        lastSyncedMaxLength = maxLength
+
+        if (externalChanged || maxLengthChanged) {
+            val target = if (externalChanged) currentName.take(maxLength) else nameState.text.toString().take(maxLength)
+            if (nameState.text.toString() != target) {
+                lastDispatchedText = target
+                nameState.setTextAndPlaceCursorAtEnd(target)
+            }
         }
     }
     LaunchedEffect(nameState) {
         snapshotFlow { nameState.text.toString() }.collect { text ->
-            if (text != currentName) {
-                onNameChange(text)
+            if (text != latestCurrentName) {
+                lastDispatchedText = text
+                latestOnNameChange(text)
             }
         }
     }
 
     val nameText by remember(nameState) { derivedStateOf { nameState.text.toString() } }
     val isValid = nameText.isNotBlank() && nameText.length <= maxLength
+    val maxLengthTransformation = remember(maxLength) {
+        InputTransformation.maxLengthReject(maxLength)
+    }
+    val submitRename = {
+        focusManager.clearFocus()
+        val text = nameState.text.toString()
+        if (text.isNotBlank() && text.length <= maxLength) {
+            if (text != latestCurrentName) {
+                lastDispatchedText = text
+                latestOnNameChange(text)
+            }
+            latestOnConfirm()
+        }
+    }
 
     DialogShell(onDismiss = onDismiss) {
         DialogHeader(
@@ -78,13 +115,14 @@ fun RenameDialog(
             OutlinedTextField(
                 state = nameState,
                 modifier = Modifier
+                    .testTag("rename_name_input")
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 12.dp),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 label = { Text("Entry name") },
                 labelPosition = TextFieldLabelPosition.Inside(),
                 isError = nameText.isBlank(),
-                inputTransformation = InputTransformation.maxLengthReject(maxLength),
+                inputTransformation = maxLengthTransformation,
                 supportingText = {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -107,12 +145,7 @@ fun RenameDialog(
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                onKeyboardAction = {
-                    focusManager.clearFocus()
-                    if (isValid) {
-                        onConfirm()
-                    }
-                },
+                onKeyboardAction = { submitRename() },
                 shape = OutlinedTextFieldDefaults.roundedShape,
                 colors = OutlinedTextFieldDefaults.tonalColors(),
             )
@@ -121,7 +154,7 @@ fun RenameDialog(
         DialogActions(
             primaryText = "Save",
             primaryEnabled = isValid,
-            onPrimary = onConfirm,
+            onPrimary = submitRename,
             secondaryText = "Cancel",
             onSecondary = onDismiss
         )

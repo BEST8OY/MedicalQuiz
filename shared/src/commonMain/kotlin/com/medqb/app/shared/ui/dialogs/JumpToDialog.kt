@@ -34,7 +34,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,11 +74,18 @@ fun JumpToDialog(
 
     val clampedCurrent = (currentIndex + 1).coerceIn(1, totalQuestions)
     val maxDigits = totalQuestions.toString().length
+    val latestOnJumpTo by rememberUpdatedState(onJumpTo)
     val inputState = rememberTextFieldState(clampedCurrent.toString())
+    var lastSyncedTotal by rememberSaveable { mutableIntStateOf(totalQuestions) }
+    var lastSyncedIndex by rememberSaveable { mutableIntStateOf(currentIndex) }
     LaunchedEffect(totalQuestions, currentIndex) {
-        val target = clampedCurrent.toString()
-        if (inputState.text.toString() != target) {
-            inputState.setTextAndPlaceCursorAtEnd(target)
+        if (lastSyncedTotal != totalQuestions || lastSyncedIndex != currentIndex) {
+            lastSyncedTotal = totalQuestions
+            lastSyncedIndex = currentIndex
+            val target = clampedCurrent.toString()
+            if (inputState.text.toString() != target) {
+                inputState.setTextAndPlaceCursorAtEnd(target)
+            }
         }
     }
 
@@ -92,8 +103,8 @@ fun JumpToDialog(
     LaunchedEffect(inputState, sliderState, totalQuestions) {
         snapshotFlow { inputState.text.toString() }.collect { text ->
             text.toIntOrNull()?.let { num ->
-                if (num in 1..totalQuestions) {
-                    sliderState?.value = num.toFloat()
+                if (num in 1..totalQuestions && sliderState != null && sliderState.value.roundToInt() != num) {
+                    sliderState.value = num.toFloat()
                 }
             }
         }
@@ -103,6 +114,33 @@ fun JumpToDialog(
 
     val typedNumber = inputValue.toIntOrNull()
     val isValid = typedNumber != null && typedNumber in 1..totalQuestions
+    val digitsInputTransformation = remember(maxDigits) {
+        InputTransformation.maxLengthTrim(maxDigits).then {
+            val chars = asCharSequence()
+            for (i in 0 until chars.length) {
+                if (!chars[i].isDigit()) {
+                    revertAllChanges()
+                    break
+                }
+            }
+        }
+    }
+    val stepBy: (Int) -> Unit = { delta ->
+        val current = inputState.text.toString().toIntOrNull() ?: clampedCurrent
+        val newValue = when {
+            delta < 0 && current > totalQuestions -> totalQuestions
+            delta > 0 && current < 1 -> 1
+            else -> (current + delta).coerceIn(1, totalQuestions)
+        }
+        inputState.setTextAndPlaceCursorAtEnd(newValue.toString())
+        sliderState?.value = newValue.toFloat()
+    }
+    val submitJump = {
+        val number = inputState.text.toString().toIntOrNull()
+        if (number != null && number in 1..totalQuestions) {
+            latestOnJumpTo(number - 1)
+        }
+    }
 
     DialogShell(onDismiss = onDismiss) {
         DialogHeader(
@@ -126,12 +164,7 @@ fun JumpToDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FilledTonalIconButton(
-                    onClick = {
-                        val current = inputValue.toIntOrNull() ?: clampedCurrent
-                        val newValue = if (current > totalQuestions) totalQuestions else (current - 1).coerceIn(1, totalQuestions)
-                        inputState.setTextAndPlaceCursorAtEnd(newValue.toString())
-                        sliderState?.value = newValue.toFloat()
-                    },
+                    onClick = { stepBy(-1) },
                     enabled = (inputValue.toIntOrNull() ?: clampedCurrent) > 1,
                     modifier = Modifier.size(48.dp)
                 ) {
@@ -149,24 +182,14 @@ fun JumpToDialog(
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    inputTransformation = InputTransformation.maxLengthTrim(maxDigits).then {
-                        val chars = asCharSequence()
-                        for (i in 0 until chars.length) {
-                            if (!chars[i].isDigit()) {
-                                revertAllChanges()
-                                break
-                            }
-                        }
-                    },
+                    inputTransformation = digitsInputTransformation,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Done
                     ),
                     onKeyboardAction = {
                         focusManager.clearFocus()
-                        if (isValid) {
-                            onJumpTo(typedNumber - 1)
-                        }
+                        submitJump()
                     },
                     isError = inputValue.isNotEmpty() && !isValid,
                     shape = OutlinedTextFieldDefaults.roundedShape,
@@ -174,12 +197,7 @@ fun JumpToDialog(
                 )
 
                 FilledTonalIconButton(
-                    onClick = {
-                        val current = inputValue.toIntOrNull() ?: clampedCurrent
-                        val newValue = if (current < 1) 1 else (current + 1).coerceIn(1, totalQuestions)
-                        inputState.setTextAndPlaceCursorAtEnd(newValue.toString())
-                        sliderState?.value = newValue.toFloat()
-                    },
+                    onClick = { stepBy(1) },
                     enabled = (inputValue.toIntOrNull() ?: clampedCurrent) < totalQuestions,
                     modifier = Modifier.size(48.dp)
                 ) {
@@ -195,8 +213,9 @@ fun JumpToDialog(
                         onValueChange = { newValue ->
                             sliderState.value = newValue
                             val snapped = newValue.roundToInt().coerceIn(1, totalQuestions)
-                            if (snapped.toString() != inputValue) {
-                                inputState.setTextAndPlaceCursorAtEnd(snapped.toString())
+                            val snappedText = snapped.toString()
+                            if (snappedText != inputState.text.toString()) {
+                                inputState.setTextAndPlaceCursorAtEnd(snappedText)
                             }
                         },
                         colors = SliderDefaults.colors(
@@ -227,11 +246,7 @@ fun JumpToDialog(
         DialogActions(
             primaryText = "Jump",
             primaryEnabled = isValid,
-            onPrimary = {
-                if (isValid) {
-                    onJumpTo(typedNumber - 1)
-                }
-            },
+            onPrimary = submitJump,
             secondaryText = "Cancel",
             onSecondary = onDismiss
         )

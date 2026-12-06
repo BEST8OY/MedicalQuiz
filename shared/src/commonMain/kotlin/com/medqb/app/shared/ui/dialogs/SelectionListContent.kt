@@ -120,6 +120,14 @@ internal fun <T> SelectionListContent(
         }
     }
 
+    val updateSelections: (Set<Long>, Set<Long>) -> Unit = { included, excluded ->
+        currentIncluded = included
+        currentExcluded = excluded
+        if (included.isEmpty() && excluded.isEmpty()) {
+            showSelectedOnly = false
+        }
+    }
+
     val isFiltering = searchQuery.isNotBlank() || showSelectedOnly
     val filteredItems = remember(items, searchQuery, showSelectedOnly, currentIncluded, currentExcluded) {
         items.filter { item ->
@@ -187,16 +195,13 @@ internal fun <T> SelectionListContent(
             onToggleSelectedOnly = { showSelectedOnly = !showSelectedOnly },
             onSelectTarget = {
                 if (!isFiltering) {
-                    currentIncluded = effectiveTargetIds
-                    currentExcluded = emptySet()
+                    updateSelections(effectiveTargetIds, emptySet())
                 } else {
-                    currentIncluded = currentIncluded + effectiveTargetIds
-                    currentExcluded = currentExcluded - effectiveTargetIds
+                    updateSelections(currentIncluded + effectiveTargetIds, currentExcluded - effectiveTargetIds)
                 }
             },
             onClearVisible = {
-                currentIncluded = currentIncluded - effectiveTargetIds
-                currentExcluded = currentExcluded - effectiveTargetIds
+                updateSelections(currentIncluded - effectiveTargetIds, currentExcluded - effectiveTargetIds)
             },
         )
 
@@ -268,18 +273,18 @@ internal fun <T> SelectionListContent(
                             shapes = ListItemDefaults.segmentedShapes(index = index, count = filteredItems.size),
                             onClick = {
                                 when (state.next()) {
-                                    ItemFilterState.NEUTRAL -> {
-                                        currentIncluded = currentIncluded - itemId
-                                        currentExcluded = currentExcluded - itemId
-                                    }
-                                    ItemFilterState.INCLUDED -> {
-                                        currentIncluded = currentIncluded + itemId
-                                        currentExcluded = currentExcluded - itemId
-                                    }
-                                    ItemFilterState.EXCLUDED -> {
-                                        currentIncluded = currentIncluded - itemId
-                                        currentExcluded = currentExcluded + itemId
-                                    }
+                                    ItemFilterState.NEUTRAL -> updateSelections(
+                                        currentIncluded - itemId,
+                                        currentExcluded - itemId,
+                                    )
+                                    ItemFilterState.INCLUDED -> updateSelections(
+                                        currentIncluded + itemId,
+                                        currentExcluded - itemId,
+                                    )
+                                    ItemFilterState.EXCLUDED -> updateSelections(
+                                        currentIncluded - itemId,
+                                        currentExcluded + itemId,
+                                    )
                                 }
                             },
                             modifier = Modifier.animateItem(),
@@ -294,11 +299,7 @@ internal fun <T> SelectionListContent(
             onApply = { onApply(currentIncluded, currentExcluded) },
             leadingContent = {
                 TextButton(
-                    onClick = {
-                        currentIncluded = emptySet()
-                        currentExcluded = emptySet()
-                        showSelectedOnly = false
-                    },
+                    onClick = { updateSelections(emptySet(), emptySet()) },
                     enabled = hasActiveSelections,
                     modifier = Modifier.testTag("selection_reset_button"),
                 ) {

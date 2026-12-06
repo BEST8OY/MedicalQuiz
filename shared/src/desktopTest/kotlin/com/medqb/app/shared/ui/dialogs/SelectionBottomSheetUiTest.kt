@@ -349,4 +349,74 @@ class SelectionBottomSheetUiTest {
         assertEquals(setOf(10L), appliedIncluded)
         assertEquals(setOf(20L), appliedExcluded)
     }
+
+    @Test
+    fun utilityChipsSelectAllClearVisibleAndToggleSelectedOnlyInsideModalSheet() = runComposeUiTest {
+        val testSubjects = listOf(
+            Subject(id = 1L, name = "Cardiology", count = 10),
+            Subject(id = 2L, name = "Neurology", count = 8),
+            Subject(id = 3L, name = "Psychiatry", count = 5),
+        )
+        var appliedIncluded: Set<Long>? = null
+        var appliedExcluded: Set<Long>? = null
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(412.dp, 800.dp)) {
+                SubjectFilterBottomSheet(
+                    resource = Resource.Success(testSubjects),
+                    selectedIds = setOf(1L),
+                    excludedIds = setOf(2L),
+                    onApply = { inc, exc ->
+                        appliedIncluded = inc
+                        appliedExcluded = exc
+                    },
+                    onRetry = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        // Toggle "Selected (2)" chip ON -> hides Neurology? Wait: Neurology is excluded, Psychiatry is neutral!
+        onNodeWithTag("selection_selected_filter_chip").assertIsDisplayed().performClick()
+        onNodeWithText("Cardiology").assertIsDisplayed()
+        onNodeWithText("Neurology").assertIsDisplayed()
+        onNodeWithText("Psychiatry").assertDoesNotExist()
+        onNodeWithTag("selection_clear_visible_chip").assertIsDisplayed().assertIsEnabled()
+
+        // Toggle "Selected (2)" chip OFF -> restores Psychiatry
+        onNodeWithTag("selection_selected_filter_chip").performClick()
+        onNodeWithText("Psychiatry").assertIsDisplayed()
+
+        // Tap "Select all" -> includes all 3 (clearing exclusion on Neurology) and disables Select all
+        onNodeWithTag("selection_select_all_chip").assertIsEnabled().performClick()
+        onNode(hasText("Cardiology") and hasStateDescription("Included")).assertIsDisplayed()
+        onNode(hasText("Neurology") and hasStateDescription("Included")).assertIsDisplayed()
+        onNode(hasText("Psychiatry") and hasStateDescription("Included")).assertIsDisplayed()
+        onNodeWithTag("selection_select_all_chip").assertIsNotEnabled()
+
+        // Search to filter to Cardiology + Neurology? No, "ology" matches Cardiology and Neurology (not Psychiatry)
+        onNode(hasSetTextAction()).performTextReplacement("ology")
+        onNodeWithText("Select visible (2)").assertIsNotEnabled()
+        onNodeWithTag("selection_clear_visible_chip").assertIsEnabled().performClick()
+        onNode(hasText("Cardiology") and hasStateDescription("Not selected")).assertIsDisplayed()
+        onNode(hasText("Neurology") and hasStateDescription("Not selected")).assertIsDisplayed()
+        onNodeWithTag("selection_clear_visible_chip").assertIsNotEnabled()
+        onNodeWithText("Select visible (2)").assertIsEnabled()
+
+        // Clear search and verify Psychiatry remained Included
+        onNodeWithContentDescription("Clear search").performClick()
+        onNodeWithText("Selected (1)").assertIsDisplayed()
+
+        // Activate "Selected (1)" then clear visible -> auto-disables Selected chip and shows all items
+        onNodeWithTag("selection_selected_filter_chip").performClick()
+        onNodeWithTag("selection_clear_visible_chip").performClick()
+        onNodeWithTag("selection_selected_filter_chip").assertDoesNotExist()
+        onNodeWithText("Cardiology").assertIsDisplayed()
+        onNodeWithText("Neurology").assertIsDisplayed()
+        onNodeWithText("Psychiatry").assertIsDisplayed()
+
+        onNodeWithText("Apply").performClick()
+        assertEquals(emptySet(), appliedIncluded)
+        assertEquals(emptySet(), appliedExcluded)
+    }
 }
