@@ -51,13 +51,12 @@ class SelectionBottomSheetUiTest {
             )
         }
 
-        // Header & summary subtitle
+        // Header, summary subtitle & trailing Include all button
         val header = onNodeWithText("Select subjects").assertIsDisplayed()
         val subtitle = onNodeWithText("All items (none excluded)").assertIsDisplayed()
+        val includeAll = onNodeWithText("Include all").assertIsDisplayed().assertIsEnabled()
         // Search bar
         val search = onNodeWithText("Search subjects...").assertIsDisplayed()
-        // Utility strip
-        val selectAll = onNodeWithText("Select all").assertIsDisplayed()
         // Help legend
         val help = onNodeWithText("Tap to cycle: Include \u2192 Exclude \u2192 Reset").assertIsDisplayed()
         // List items + count metadata
@@ -68,19 +67,20 @@ class SelectionBottomSheetUiTest {
         val apply = onNodeWithText("Apply").assertIsDisplayed()
         onNodeWithText("Cancel").assertIsDisplayed()
 
-        // Verify vertical ordering to ensure NO overlapping
+        // Verify vertical ordering and no horizontal/vertical overlap
         val headerBounds = header.getUnclippedBoundsInRoot()
         val subtitleBounds = subtitle.getUnclippedBoundsInRoot()
+        val includeAllBounds = includeAll.getUnclippedBoundsInRoot()
         val searchBounds = search.getUnclippedBoundsInRoot()
-        val selectAllBounds = selectAll.getUnclippedBoundsInRoot()
         val helpBounds = help.getUnclippedBoundsInRoot()
         val agingBounds = aging.getUnclippedBoundsInRoot()
         val applyBounds = apply.getUnclippedBoundsInRoot()
 
         assertTrue(subtitleBounds.top >= headerBounds.bottom, "Summary subtitle should be below title")
+        assertTrue(includeAllBounds.left >= headerBounds.right, "Include all should sit trailing to title")
         assertTrue(searchBounds.top >= subtitleBounds.bottom, "Search should be below header summary")
-        assertTrue(selectAllBounds.top >= searchBounds.bottom, "Utility strip should be below search")
-        assertTrue(helpBounds.top >= selectAllBounds.bottom, "Help legend should be below utility strip")
+        assertTrue(searchBounds.top >= includeAllBounds.bottom, "Search should be below Include all button")
+        assertTrue(helpBounds.top >= searchBounds.bottom, "Help legend should be below search")
         assertTrue(agingBounds.top >= helpBounds.bottom, "List item should be below help legend")
         assertTrue(applyBounds.top >= agingBounds.bottom, "Apply button should be below list items")
     }
@@ -192,17 +192,18 @@ class SelectionBottomSheetUiTest {
         onNodeWithText("Cardiology").assertIsDisplayed()
         onNodeWithText("1/3").assertIsDisplayed()
         onNodeWithText("Neurology").assertDoesNotExist()
-        onNodeWithText("Select visible (1)").assertIsDisplayed()
-        onNodeWithText("Clear visible").assertIsDisplayed()
+        onNodeWithText("Include visible (1)").assertIsDisplayed().assertIsEnabled()
 
-        // Selecting visible affects only filtered item; pre-existing exclusion on Neurology remains
-        onNodeWithText("Select visible (1)").performClick()
+        // Including visible affects only filtered item; pre-existing exclusion on Neurology remains
+        onNodeWithText("Include visible (1)").performClick()
         onNode(hasText("Cardiology") and hasStateDescription("Included")).assertIsDisplayed()
+        onNodeWithText("Include visible (1)").assertIsNotEnabled()
 
-        // Query with no matches shows empty state and Clear search button
+        // Query with no matches shows empty state and disables Include visible (0)
         onNode(hasSetTextAction()).performTextReplacement("ZZZZ")
         onNodeWithText("No matches found").assertIsDisplayed()
         onNodeWithText("0/3").assertIsDisplayed()
+        onNodeWithText("Include visible (0)").assertIsNotEnabled()
 
         // Clear search restores full list and Apply preserves Cardiology included + Neurology excluded
         onNodeWithContentDescription("Clear search").performClick()
@@ -254,35 +255,59 @@ class SelectionBottomSheetUiTest {
     }
 
     @Test
-    fun selectedFilterChipIsolatesActiveItemsAndResetClearsAllSelections() = runComposeUiTest {
+    fun includeAllAndResetWorkInsideModalSheet() = runComposeUiTest {
         val testSubjects = listOf(
             Subject(id = 1L, name = "Cardiology", count = 10),
             Subject(id = 2L, name = "Neurology", count = 8),
             Subject(id = 3L, name = "Psychiatry", count = 5),
         )
+        var appliedIncluded: Set<Long>? = null
+        var appliedExcluded: Set<Long>? = null
 
         setContent {
-            SubjectFilterBottomSheet(
-                resource = Resource.Success(testSubjects),
-                selectedIds = setOf(1L),
-                excludedIds = setOf(3L),
-                onApply = { _, _ -> },
-                onRetry = {},
-                onDismiss = {},
-            )
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(412.dp, 800.dp)) {
+                SubjectFilterBottomSheet(
+                    resource = Resource.Success(testSubjects),
+                    selectedIds = setOf(1L),
+                    excludedIds = setOf(3L),
+                    onApply = { inc, exc ->
+                        appliedIncluded = inc
+                        appliedExcluded = exc
+                    },
+                    onRetry = {},
+                    onDismiss = {},
+                )
+            }
         }
 
-        // Toggle "Selected (2)" chip -> hides neutral Neurology
-        onNodeWithTag("selection_selected_filter_chip").assertIsDisplayed().performClick()
-        onNodeWithText("Cardiology").assertIsDisplayed()
-        onNodeWithText("Psychiatry").assertIsDisplayed()
-        onNodeWithText("Neurology").assertDoesNotExist()
+        // Tap "Include all" -> includes all 3 (clearing exclusion on Psychiatry) and disables Include all
+        onNodeWithTag("selection_include_all_button").assertIsEnabled().performClick()
+        onNode(hasText("Cardiology") and hasStateDescription("Included")).assertIsDisplayed()
+        onNode(hasText("Neurology") and hasStateDescription("Included")).assertIsDisplayed()
+        onNode(hasText("Psychiatry") and hasStateDescription("Included")).assertIsDisplayed()
+        onNodeWithTag("selection_include_all_button").assertIsNotEnabled()
 
-        // Reset restores all items and disables Reset
+        // Search narrows visible set -> button updates to "Include visible (2)" and stays disabled while both are included
+        onNode(hasSetTextAction()).performTextReplacement("ology")
+        onNodeWithText("Include visible (2)").assertIsNotEnabled()
+
+        // Tap Cardiology twice (INCLUDED -> EXCLUDED) -> "Include visible (2)" re-enables and restores Cardiology to Included
+        onNodeWithText("Cardiology").performClick()
+        onNode(hasText("Cardiology") and hasStateDescription("Excluded")).assertIsDisplayed()
+        onNodeWithText("Include visible (2)").assertIsEnabled().performClick()
+        onNode(hasText("Cardiology") and hasStateDescription("Included")).assertIsDisplayed()
+        onNodeWithText("Include visible (2)").assertIsNotEnabled()
+
+        // Reset clears all selections and re-enables "Include all" after clearing search
+        onNodeWithContentDescription("Clear search").performClick()
         onNodeWithTag("selection_reset_button").assertIsEnabled().performClick()
         onNodeWithText("All items (none excluded)").assertIsDisplayed()
-        onNodeWithText("Neurology").assertIsDisplayed()
         onNodeWithTag("selection_reset_button").assertIsNotEnabled()
+        onNodeWithTag("selection_include_all_button").assertIsEnabled()
+
+        onNodeWithText("Apply").performClick()
+        assertEquals(emptySet(), appliedIncluded)
+        assertEquals(emptySet(), appliedExcluded)
     }
 
     @Test
@@ -348,75 +373,5 @@ class SelectionBottomSheetUiTest {
         onNodeWithText("Apply").performClick()
         assertEquals(setOf(10L), appliedIncluded)
         assertEquals(setOf(20L), appliedExcluded)
-    }
-
-    @Test
-    fun utilityChipsSelectAllClearVisibleAndToggleSelectedOnlyInsideModalSheet() = runComposeUiTest {
-        val testSubjects = listOf(
-            Subject(id = 1L, name = "Cardiology", count = 10),
-            Subject(id = 2L, name = "Neurology", count = 8),
-            Subject(id = 3L, name = "Psychiatry", count = 5),
-        )
-        var appliedIncluded: Set<Long>? = null
-        var appliedExcluded: Set<Long>? = null
-
-        setContent {
-            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(412.dp, 800.dp)) {
-                SubjectFilterBottomSheet(
-                    resource = Resource.Success(testSubjects),
-                    selectedIds = setOf(1L),
-                    excludedIds = setOf(2L),
-                    onApply = { inc, exc ->
-                        appliedIncluded = inc
-                        appliedExcluded = exc
-                    },
-                    onRetry = {},
-                    onDismiss = {},
-                )
-            }
-        }
-
-        // Toggle "Selected (2)" chip ON -> hides Neurology? Wait: Neurology is excluded, Psychiatry is neutral!
-        onNodeWithTag("selection_selected_filter_chip").assertIsDisplayed().performClick()
-        onNodeWithText("Cardiology").assertIsDisplayed()
-        onNodeWithText("Neurology").assertIsDisplayed()
-        onNodeWithText("Psychiatry").assertDoesNotExist()
-        onNodeWithTag("selection_clear_visible_chip").assertIsDisplayed().assertIsEnabled()
-
-        // Toggle "Selected (2)" chip OFF -> restores Psychiatry
-        onNodeWithTag("selection_selected_filter_chip").performClick()
-        onNodeWithText("Psychiatry").assertIsDisplayed()
-
-        // Tap "Select all" -> includes all 3 (clearing exclusion on Neurology) and disables Select all
-        onNodeWithTag("selection_select_all_chip").assertIsEnabled().performClick()
-        onNode(hasText("Cardiology") and hasStateDescription("Included")).assertIsDisplayed()
-        onNode(hasText("Neurology") and hasStateDescription("Included")).assertIsDisplayed()
-        onNode(hasText("Psychiatry") and hasStateDescription("Included")).assertIsDisplayed()
-        onNodeWithTag("selection_select_all_chip").assertIsNotEnabled()
-
-        // Search to filter to Cardiology + Neurology? No, "ology" matches Cardiology and Neurology (not Psychiatry)
-        onNode(hasSetTextAction()).performTextReplacement("ology")
-        onNodeWithText("Select visible (2)").assertIsNotEnabled()
-        onNodeWithTag("selection_clear_visible_chip").assertIsEnabled().performClick()
-        onNode(hasText("Cardiology") and hasStateDescription("Not selected")).assertIsDisplayed()
-        onNode(hasText("Neurology") and hasStateDescription("Not selected")).assertIsDisplayed()
-        onNodeWithTag("selection_clear_visible_chip").assertIsNotEnabled()
-        onNodeWithText("Select visible (2)").assertIsEnabled()
-
-        // Clear search and verify Psychiatry remained Included
-        onNodeWithContentDescription("Clear search").performClick()
-        onNodeWithText("Selected (1)").assertIsDisplayed()
-
-        // Activate "Selected (1)" then clear visible -> auto-disables Selected chip and shows all items
-        onNodeWithTag("selection_selected_filter_chip").performClick()
-        onNodeWithTag("selection_clear_visible_chip").performClick()
-        onNodeWithTag("selection_selected_filter_chip").assertDoesNotExist()
-        onNodeWithText("Cardiology").assertIsDisplayed()
-        onNodeWithText("Neurology").assertIsDisplayed()
-        onNodeWithText("Psychiatry").assertIsDisplayed()
-
-        onNodeWithText("Apply").performClick()
-        assertEquals(emptySet(), appliedIncluded)
-        assertEquals(emptySet(), appliedExcluded)
     }
 }

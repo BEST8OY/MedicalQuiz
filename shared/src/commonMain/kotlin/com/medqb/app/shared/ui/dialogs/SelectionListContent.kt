@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -27,16 +25,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -102,55 +96,34 @@ internal fun <T> SelectionListContent(
     }
     val searchState = rememberTextFieldState()
     val searchQuery by remember(searchState) { derivedStateOf { searchState.text.toString() } }
-    var showSelectedOnly by rememberSaveable { mutableStateOf(false) }
 
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
     val adaptive = LocalAdaptiveLayoutInfo.current
     val listState = rememberLazyListState()
 
-    val allIds = remember(items) { items.map { idProvider(it) }.toSet() }
-    val activeCount = currentIncluded.size + currentExcluded.size
-    val hasActiveSelections = activeCount > 0
+    val hasActiveSelections = currentIncluded.isNotEmpty() || currentExcluded.isNotEmpty()
 
-    // Keep "Selected only" chip automatically off if the user clears the last active item.
-    LaunchedEffect(hasActiveSelections) {
-        if (!hasActiveSelections && showSelectedOnly) {
-            showSelectedOnly = false
+    val isSearching = searchQuery.isNotBlank()
+    val filteredItems = remember(items, searchQuery) {
+        if (!isSearching) items
+        else items.filter { item ->
+            labelProvider(item).contains(searchQuery, ignoreCase = true)
         }
     }
 
-    val updateSelections: (Set<Long>, Set<Long>) -> Unit = { included, excluded ->
-        currentIncluded = included
-        currentExcluded = excluded
-        if (included.isEmpty() && excluded.isEmpty()) {
-            showSelectedOnly = false
-        }
+    val visibleIds = remember(filteredItems) {
+        filteredItems.map { idProvider(it) }.toSet()
     }
+    val areAllVisibleIncluded = visibleIds.isNotEmpty() &&
+        visibleIds.all { it in currentIncluded }
 
-    val isFiltering = searchQuery.isNotBlank() || showSelectedOnly
-    val filteredItems = remember(items, searchQuery, showSelectedOnly, currentIncluded, currentExcluded) {
-        items.filter { item ->
-            val id = idProvider(item)
-            val matchesQuery = searchQuery.isBlank() || labelProvider(item).contains(searchQuery, ignoreCase = true)
-            val matchesSelected = !showSelectedOnly || id in currentIncluded || id in currentExcluded
-            matchesQuery && matchesSelected
-        }
-    }
-
-    val effectiveTargetIds = remember(allIds, filteredItems, isFiltering) {
-        if (!isFiltering) allIds else filteredItems.map { idProvider(it) }.toSet()
-    }
-    val isAllTargetSelected = effectiveTargetIds.isNotEmpty() &&
-        effectiveTargetIds.all { it in currentIncluded }
-    val hasAnyTargetSelection = effectiveTargetIds.any { it in currentIncluded || it in currentExcluded }
-
-    // Scroll to the top whenever filter criteria change so newly matched rows are immediately visible.
-    LaunchedEffect(searchQuery, showSelectedOnly) {
+    // Scroll to the top whenever the search query changes so newly matched rows are immediately visible.
+    LaunchedEffect(searchQuery) {
         listState.scrollToItem(0)
     }
 
-    // Preserve the sheet's unfiltered list height while searching/filtering so the search bar and
+    // Preserve the sheet's unfiltered list height while searching so the search bar and
     // header do not collapse and jump down the screen as match counts shrink.
     var stableListHeightPx by remember(items, adaptive.windowHeight, adaptive.isCompactHeight) {
         mutableIntStateOf(0)
@@ -172,6 +145,21 @@ internal fun <T> SelectionListContent(
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
+            trailingContent = {
+                TextButton(
+                    onClick = {
+                        currentIncluded = currentIncluded + visibleIds
+                        currentExcluded = currentExcluded - visibleIds
+                    },
+                    enabled = visibleIds.isNotEmpty() && !areAllVisibleIncluded,
+                    modifier = Modifier.testTag("selection_include_all_button"),
+                ) {
+                    Text(
+                        text = if (isSearching) "Include visible (${visibleIds.size})" else "Include all",
+                        maxLines = 1,
+                    )
+                }
+            },
         )
 
         SelectionSearchBar(
@@ -185,30 +173,10 @@ internal fun <T> SelectionListContent(
                 .padding(horizontal = 24.dp, vertical = 4.dp),
         )
 
-        SelectionUtilityStrip(
-            isFiltering = isFiltering,
-            visibleCount = effectiveTargetIds.size,
-            isAllTargetSelected = isAllTargetSelected,
-            hasAnyTargetSelection = hasAnyTargetSelection,
-            activeCount = activeCount,
-            showSelectedOnly = showSelectedOnly,
-            onToggleSelectedOnly = { showSelectedOnly = !showSelectedOnly },
-            onSelectTarget = {
-                if (!isFiltering) {
-                    updateSelections(effectiveTargetIds, emptySet())
-                } else {
-                    updateSelections(currentIncluded + effectiveTargetIds, currentExcluded - effectiveTargetIds)
-                }
-            },
-            onClearVisible = {
-                updateSelections(currentIncluded - effectiveTargetIds, currentExcluded - effectiveTargetIds)
-            },
-        )
-
         SelectionCycleLegend(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 2.dp),
+                .padding(horizontal = 24.dp, vertical = 4.dp),
         )
 
         HorizontalDivider(
@@ -216,7 +184,7 @@ internal fun <T> SelectionListContent(
             color = MaterialTheme.colorScheme.outlineVariant,
         )
 
-        val stableMinHeightDp = if (isFiltering && stableListHeightPx > 0) {
+        val stableMinHeightDp = if (isSearching && stableListHeightPx > 0) {
             with(density) { stableListHeightPx.toDp() }
         } else {
             0.dp
@@ -228,7 +196,7 @@ internal fun <T> SelectionListContent(
                 .weight(1f, fill = false)
                 .heightIn(min = stableMinHeightDp)
                 .onSizeChanged { size ->
-                    if (!isFiltering && size.height > stableListHeightPx) {
+                    if (!isSearching && size.height > stableListHeightPx) {
                         stableListHeightPx = size.height
                     }
                 },
@@ -236,12 +204,7 @@ internal fun <T> SelectionListContent(
             if (filteredItems.isEmpty()) {
                 SelectionSearchEmptyState(
                     searchQuery = searchQuery,
-                    showSelectedOnly = showSelectedOnly,
                     onClearSearch = { searchState.clearText() },
-                    onShowAll = {
-                        searchState.clearText()
-                        showSelectedOnly = false
-                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.Center),
@@ -273,18 +236,18 @@ internal fun <T> SelectionListContent(
                             shapes = ListItemDefaults.segmentedShapes(index = index, count = filteredItems.size),
                             onClick = {
                                 when (state.next()) {
-                                    ItemFilterState.NEUTRAL -> updateSelections(
-                                        currentIncluded - itemId,
-                                        currentExcluded - itemId,
-                                    )
-                                    ItemFilterState.INCLUDED -> updateSelections(
-                                        currentIncluded + itemId,
-                                        currentExcluded - itemId,
-                                    )
-                                    ItemFilterState.EXCLUDED -> updateSelections(
-                                        currentIncluded - itemId,
-                                        currentExcluded + itemId,
-                                    )
+                                    ItemFilterState.NEUTRAL -> {
+                                        currentIncluded = currentIncluded - itemId
+                                        currentExcluded = currentExcluded - itemId
+                                    }
+                                    ItemFilterState.INCLUDED -> {
+                                        currentIncluded = currentIncluded + itemId
+                                        currentExcluded = currentExcluded - itemId
+                                    }
+                                    ItemFilterState.EXCLUDED -> {
+                                        currentIncluded = currentIncluded - itemId
+                                        currentExcluded = currentExcluded + itemId
+                                    }
                                 }
                             },
                             modifier = Modifier.animateItem(),
@@ -299,7 +262,10 @@ internal fun <T> SelectionListContent(
             onApply = { onApply(currentIncluded, currentExcluded) },
             leadingContent = {
                 TextButton(
-                    onClick = { updateSelections(emptySet(), emptySet()) },
+                    onClick = {
+                        currentIncluded = emptySet()
+                        currentExcluded = emptySet()
+                    },
                     enabled = hasActiveSelections,
                     modifier = Modifier.testTag("selection_reset_button"),
                 ) {
@@ -382,80 +348,6 @@ private fun SelectionSearchBar(
 }
 
 @Composable
-private fun SelectionUtilityStrip(
-    isFiltering: Boolean,
-    visibleCount: Int,
-    isAllTargetSelected: Boolean,
-    hasAnyTargetSelection: Boolean,
-    activeCount: Int,
-    showSelectedOnly: Boolean,
-    onToggleSelectedOnly: () -> Unit,
-    onSelectTarget: () -> Unit,
-    onClearVisible: () -> Unit,
-) {
-    val selectLabel = if (isFiltering) "Select visible ($visibleCount)" else "Select all"
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (activeCount > 0 || showSelectedOnly) {
-            FilterChip(
-                selected = showSelectedOnly,
-                onClick = onToggleSelectedOnly,
-                label = { Text("Selected ($activeCount)") },
-                leadingIcon = if (showSelectedOnly) {
-                    {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                } else {
-                    null
-                },
-                modifier = Modifier.testTag("selection_selected_filter_chip"),
-            )
-        }
-
-        AssistChip(
-            onClick = onSelectTarget,
-            enabled = !isAllTargetSelected && visibleCount > 0,
-            label = { Text(selectLabel) },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Rounded.DoneAll,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-            },
-            modifier = Modifier.testTag("selection_select_all_chip"),
-        )
-
-        if (isFiltering) {
-            AssistChip(
-                onClick = onClearVisible,
-                enabled = hasAnyTargetSelection,
-                label = { Text("Clear visible") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
-                modifier = Modifier.testTag("selection_clear_visible_chip"),
-            )
-        }
-    }
-}
-
-@Composable
 private fun SelectionCycleLegend(modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
@@ -485,9 +377,7 @@ private fun SelectionCycleLegend(modifier: Modifier = Modifier) {
 @Composable
 private fun SelectionSearchEmptyState(
     searchQuery: String,
-    showSelectedOnly: Boolean,
     onClearSearch: () -> Unit,
-    onShowAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -516,23 +406,18 @@ private fun SelectionSearchEmptyState(
             color = MaterialTheme.colorScheme.onSurface,
         )
 
-        val detail = when {
-            searchQuery.isNotBlank() && showSelectedOnly -> "No selected items match \"$searchQuery\""
-            searchQuery.isNotBlank() -> "No items match \"$searchQuery\""
-            else -> "No selected items to display"
-        }
         Text(
-            text = detail,
+            text = "No items match \"$searchQuery\"",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
 
         FilledTonalButton(
-            onClick = if (showSelectedOnly && searchQuery.isBlank()) onShowAll else onClearSearch,
+            onClick = onClearSearch,
             modifier = Modifier.padding(top = 4.dp),
         ) {
-            Text(if (showSelectedOnly && searchQuery.isBlank()) "Show all items" else "Clear search")
+            Text("Clear search")
         }
     }
 }

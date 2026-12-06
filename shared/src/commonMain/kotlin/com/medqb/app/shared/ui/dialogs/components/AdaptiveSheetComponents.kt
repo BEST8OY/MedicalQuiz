@@ -117,7 +117,7 @@ fun FilterModalBottomSheet(
 }
 
 /**
- * Standard title + subtitle header for filter bottom sheets.
+ * Standard title + subtitle header for filter bottom sheets, with an optional [trailingContent] slot.
  */
 @Composable
 fun BottomSheetHeader(
@@ -125,23 +125,31 @@ fun BottomSheetHeader(
     subtitle: String? = null,
     modifier: Modifier = Modifier,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    trailingContent: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp)
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        if (subtitle != null) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = subtitleColor,
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = subtitleColor,
+                )
+            }
+        }
+        if (trailingContent != null) {
+            trailingContent()
         }
     }
 }
