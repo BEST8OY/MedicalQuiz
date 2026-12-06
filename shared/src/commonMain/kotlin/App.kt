@@ -39,7 +39,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.scene.Scene
-import androidx.navigation3.ui.NavDisplay
+import com.medqb.app.shared.navigation.MedQBNavDisplay
 import androidx.navigationevent.NavigationEvent
 import coil3.compose.setSingletonImageLoaderFactory
 import com.medqb.app.shared.di.LocalAppGraph
@@ -307,7 +307,7 @@ fun App() {
                             }
                         }
 
-                        NavDisplay(
+                        MedQBNavDisplay(
                             backStack = backStack,
                             onBack = onBack,
                             entryProvider = entryProvider,

@@ -155,18 +155,23 @@ private fun ImageContent(
     val zoomState = rememberZoomState()
     val isZoomed by remember { derivedStateOf { zoomState.scale > MIN_SCALE + 0.01f } }
 
-    val isTransitionSettled by remember(animatedVisibilityScope, sharedTransitionScope) {
+    // The in-place overlay must only be hidden while SharedTransitionScope is actually drawing
+    // this element's content in the transition overlay, during the initial PreEnter frame before
+    // SharedBoundsNode starts its bounds animation, or while the scene is exiting (PostExit
+    // target). Relying on EnterExitState.Visible for settled state is unreliable because
+    // SeekableTransitionState can leave the child transition at `PostExit -> Visible` after a
+    // cancelled predictive-back gesture; checking `isTransitionActive` guarantees restoration once
+    // the hero settles, while PreEnter and non-Visible targetState prevent frame-0/handoff flashes.
+    val isSharedTransitionActive by remember(sharedTransitionScope) {
+        derivedStateOf { sharedTransitionScope?.isTransitionActive == true }
+    }
+    val isOverlayTransitionActive by remember(sharedTransitionScope, animatedVisibilityScope) {
         derivedStateOf {
-            val transition = animatedVisibilityScope?.transition ?: return@derivedStateOf true
-            // After a cancelled predictive-back gesture, Navigation 3's SeekableTransitionState
-            // can leave `currentState == PostExit` while `targetState == Visible` and
-            // `!isRunning`; gating on `currentState != PreEnter`, `targetState == Visible`,
-            // `!isRunning`, and `!isTransitionActive` keeps entrance overlays hidden until
-            // settled while reliably restoring them on cancelled predictive back.
-            transition.currentState != EnterExitState.PreEnter &&
-                transition.targetState == EnterExitState.Visible &&
-                !transition.isRunning &&
-                sharedTransitionScope?.isTransitionActive != true
+            val boundsActive = sharedTransitionScope?.isTransitionActive == true
+            val transition = animatedVisibilityScope?.transition
+            val isEntering = transition?.currentState == EnterExitState.PreEnter
+            val isExiting = transition != null && transition.targetState != EnterExitState.Visible
+            boundsActive || (sharedTransitionScope != null && (isEntering || isExiting))
         }
     }
 
@@ -235,7 +240,7 @@ private fun ImageContent(
     //   4. The two-stage approach is a standard UX pattern that keeps the media viewer as a
     //      navigation destination with full lifecycle, saved state, and backstack support.
     //
-    PlatformBackHandler(enabled = isActivePage && isZoomed && isTransitionSettled) {
+    PlatformBackHandler(enabled = isActivePage && isZoomed && !isSharedTransitionActive) {
         coroutineScope.launch {
             zoomState.changeScale(
                 targetScale = MIN_SCALE,
@@ -319,7 +324,7 @@ private fun ImageContent(
             // Keep the overlay mounted while overlayPath is present so toggles and cancelled
             // predictive-back gestures fade via alpha without tearing down or reloading the SVG.
             if (overlayRequest != null) {
-                val isOverlayVisible = showOverlay && isTransitionSettled
+                val isOverlayVisible = showOverlay && !isOverlayTransitionActive
                 val overlayAlpha = animateFloatAsState(
                     targetValue = if (isOverlayVisible) 1f else 0f,
                     animationSpec = if (isOverlayVisible) {

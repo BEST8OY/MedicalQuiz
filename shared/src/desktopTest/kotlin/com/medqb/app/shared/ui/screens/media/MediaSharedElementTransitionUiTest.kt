@@ -8,6 +8,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,15 +28,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -45,6 +51,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import com.medqb.app.shared.navigation.MedQBNavDisplay
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventDispatcher
@@ -143,8 +150,8 @@ class MediaSharedElementTransitionUiTest {
         val activeKey = rememberSaveable { mutableStateOf<String?>(null) }
         return remember(activeKey, backStack) {
             MediaHandler(
-                onOpenMedia = { files, _ ->
-                    backStack.add(TestRoute.Viewer(files.first()))
+                onOpenMedia = { files, index ->
+                    backStack.add(TestRoute.Viewer(files[index.coerceIn(files.indices)]))
                 },
                 onOpenHtml = {},
                 activeSharedElementKey = activeKey,
@@ -692,7 +699,7 @@ class MediaSharedElementTransitionUiTest {
                                 scopeRef = this
                                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                                     val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
-                                    NavDisplay(
+                                    MedQBNavDisplay(
                                         backStack = backStack,
                                         onBack = { if (backStack.size > 1) backStack.removeLast() },
                                         entryDecorators = listOf(saveableDecorator),
@@ -738,12 +745,22 @@ class MediaSharedElementTransitionUiTest {
             }
 
             waitForIdle()
+            // Coil decodes the fake thumbnail on a background dispatcher. Wait until the
+            // thumbnail is laid out so the click lands inside its clickable bounds.
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithContentDescription("thumb").fetchSemanticsNodes().any { it.size.height > 0 }
+            }
             onNodeWithContentDescription("thumb").performClick()
-            waitForIdle()
-            mainClock.advanceTimeBy(1000)
-            waitForIdle()
-
-            // Initial overlay should be visible and accessible once settled.
+            var initialOverlayVisible = false
+            for (frame in 0 until 240) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+                if (onAllNodesWithContentDescription("Overlay").fetchSemanticsNodes().isNotEmpty()) {
+                    initialOverlayVisible = true
+                    break
+                }
+            }
+            assertTrue(initialOverlayVisible, "Expected the SVG overlay to be displayed once the entrance settles")
             onNodeWithContentDescription("Overlay").assertIsDisplayed()
             assertEquals(1, overlayFetchCount)
 
@@ -762,8 +779,21 @@ class MediaSharedElementTransitionUiTest {
                 input.backCancelled()
             }
             waitForIdle()
-            mainClock.advanceTimeBy(1000)
-            waitForIdle()
+            // Wait for the reversed shared-element bounds animation to settle and for the
+            // in-place SVG overlay to be restored.
+            var overlayRestored = false
+            for (frame in 0 until 240) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+                if (
+                    scopeRef?.isTransitionActive != true &&
+                    onAllNodesWithContentDescription("Overlay").fetchSemanticsNodes().isNotEmpty()
+                ) {
+                    overlayRestored = true
+                    break
+                }
+            }
+            assertTrue(overlayRestored, "Expected the SVG overlay to be restored after cancelled predictive back")
 
             onNodeWithContentDescription("Overlay").assertIsDisplayed()
             assertEquals(1, overlayFetchCount, "Expected SVG overlay not to reload after cancelled predictive back")
@@ -784,6 +814,378 @@ class MediaSharedElementTransitionUiTest {
                 observedTransitionActive,
                 "Expected shared-element pop transition to still activate after cancelled predictive back",
             )
+        }
+    }
+
+    @Test
+    fun cancelledPredictiveBackMidEntranceRestoresSvgOverlayOnMediaViewer() = runComposeUiTest {
+        var overlayFetchCount = 0
+        withFakeColorImageLoader(
+            onFetch = { data ->
+                if (data.toString() == "overlay.svg") {
+                    overlayFetchCount++
+                }
+            },
+        ) {
+            val backStack = mutableStateListOf<NavKey>(TestRoute.Source)
+            val dispatcher = NavigationEventDispatcher()
+            val owner = object : NavigationEventDispatcherOwner {
+                override val navigationEventDispatcher: NavigationEventDispatcher = dispatcher
+            }
+            val input = DirectNavigationEventInput()
+            dispatcher.addInput(input)
+            var scopeRef: SharedTransitionScope? = null
+
+            setContent {
+                MaterialExpressiveTheme {
+                    ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 600.dp)) {
+                        CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+                            SharedTransitionLayout {
+                                scopeRef = this
+                                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                                    val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
+                                    MedQBNavDisplay(
+                                        backStack = backStack,
+                                        onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                        entryDecorators = listOf(saveableDecorator),
+                                        transitionSpec = { fadeIn() togetherWith ExitTransition.None },
+                                        popTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
+                                        predictivePopTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
+                                        entryProvider = entryProvider {
+                                            entry<TestRoute.Source> {
+                                                val handler = rememberTestMediaHandler(backStack, listOf("test.png"))
+                                                CompositionLocalProvider(
+                                                    LocalActiveSharedElementKey provides handler.activeSharedElementKey,
+                                                ) {
+                                                    RichMedia(
+                                                        block = RichTextBlock.Media(
+                                                            source = "media://test.png",
+                                                            mediaRef = "test.png",
+                                                            description = "thumb",
+                                                            width = 200,
+                                                            alignment = TextAlign.Start,
+                                                        ),
+                                                        onMediaClick = { ref, ownerKey ->
+                                                            handler.handleMediaLink(ref, ownerKey)
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                            entry<TestRoute.Viewer> { key ->
+                                                MediaViewerScreen(
+                                                    mediaFiles = listOf(key.file),
+                                                    resolveMediaFilePath = { it },
+                                                    mediaFileExists = { true },
+                                                    resolveOverlayPaths = { files -> files.associateWith { "overlay.svg" } },
+                                                    onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                                )
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithContentDescription("thumb").fetchSemanticsNodes().any { it.size.height > 0 }
+            }
+            mainClock.autoAdvance = false
+            onNodeWithContentDescription("thumb").performSemanticsAction(SemanticsActions.OnClick)
+            var entranceHeroActive = false
+            for (frame in 0 until 10) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+                if (scopeRef?.isTransitionActive == true) {
+                    entranceHeroActive = true
+                    break
+                }
+            }
+            assertTrue(entranceHeroActive, "Expected the entrance hero transition to be running")
+
+            // Cancel a predictive-back gesture while the entrance (and its hero) is still running.
+            // The in-place SVG overlay stays hidden while the shared element is drawn in the
+            // transition overlay, and must fade back in once the hero settles.
+            runOnUiThread {
+                input.backStarted(NavigationEvent(NavigationEvent.EDGE_LEFT, 0f))
+                input.backProgressed(NavigationEvent(NavigationEvent.EDGE_LEFT, 0.35f))
+            }
+            repeat(3) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+            }
+            onNodeWithContentDescription("Overlay").assertDoesNotExist()
+            runOnUiThread { input.backCancelled() }
+            var overlayRestored = false
+            for (frame in 0 until 240) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+                if (
+                    scopeRef?.isTransitionActive != true &&
+                    onAllNodesWithContentDescription("Overlay").fetchSemanticsNodes().isNotEmpty()
+                ) {
+                    overlayRestored = true
+                    break
+                }
+            }
+            assertTrue(overlayRestored, "Expected the SVG overlay to be restored after cancelled predictive back")
+
+            onNodeWithContentDescription("Overlay").assertIsDisplayed()
+            onNodeWithContentDescription("Back").assertIsDisplayed()
+            assertEquals(1, overlayFetchCount, "Expected SVG overlay not to reload after cancelled predictive back")
+
+            // A subsequent pop after the cancelled mid-entrance gesture must still run the
+            // shared-element shrink transition cleanly.
+            runOnUiThread { backStack.removeLast() }
+            var popTransitionActive = false
+            repeat(60) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+                if (scopeRef?.isTransitionActive == true) popTransitionActive = true
+            }
+            assertTrue(popTransitionActive, "Expected shared-element pop transition after mid-entrance cancel")
+            onNodeWithContentDescription("thumb").assertIsDisplayed()
+            onNodeWithContentDescription("Back").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun midEntranceCancelThenReopenAnotherImageRendersViewerAboveSourceAndRestoresOverlay() = runComposeUiTest {
+        var overlayFetchCount = 0
+        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
+            .components {
+                add(
+                    Fetcher.Factory<Any> { data, _, _ ->
+                        Fetcher {
+                            val isOverlay = data.toString().contains("overlay")
+                            if (isOverlay) overlayFetchCount++
+                            val color = if (isOverlay) {
+                                0xFF00FF00.toInt()
+                            } else {
+                                0xFF336699.toInt()
+                            }
+                            ImageFetchResult(
+                                image = ColorImage(color = color, width = 400, height = 225),
+                                isSampled = false,
+                                dataSource = DataSource.MEMORY,
+                            )
+                        }
+                    },
+                )
+            }
+            .build()
+        @OptIn(DelicateCoilApi::class)
+        SingletonImageLoader.setUnsafe(loader)
+        try {
+            val backStack = mutableStateListOf<NavKey>(TestRoute.Source)
+            val dispatcher = NavigationEventDispatcher()
+            val owner = object : NavigationEventDispatcherOwner {
+                override val navigationEventDispatcher: NavigationEventDispatcher = dispatcher
+            }
+            val input = DirectNavigationEventInput()
+            dispatcher.addInput(input)
+            var scopeRef: SharedTransitionScope? = null
+
+            val motionScheme = androidx.compose.material3.MotionScheme.expressive()
+            setContent {
+                MaterialExpressiveTheme {
+                    ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 600.dp)) {
+                        CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner) {
+                            SharedTransitionLayout {
+                                scopeRef = this
+                                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                                    val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
+                                    MedQBNavDisplay(
+                                        backStack = backStack,
+                                        onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                        entryDecorators = listOf(saveableDecorator),
+                                        transitionSpec = { fadeIn() togetherWith ExitTransition.None },
+                                        popTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
+                                        predictivePopTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
+                                        entryProvider = entryProvider {
+                                            entry<TestRoute.Source> {
+                                                val handler = rememberTestMediaHandler(backStack, listOf("test1.png", "test2.png"))
+                                                CompositionLocalProvider(
+                                                    LocalActiveSharedElementKey provides handler.activeSharedElementKey,
+                                                ) {
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .fillMaxSize()
+                                                            .padding(top = 100.dp)
+                                                            .background(androidx.compose.ui.graphics.Color.Red),
+                                                    ) {
+                                                        RichText(
+                                                            blocks = listOf(
+                                                                RichTextBlock.Media(
+                                                                    source = "media://test1.png",
+                                                                    mediaRef = "test1.png",
+                                                                    description = "thumb1",
+                                                                    width = 120,
+                                                                    alignment = TextAlign.Start,
+                                                                ),
+                                                                RichTextBlock.Media(
+                                                                    source = "media://test2.png",
+                                                                    mediaRef = "test2.png",
+                                                                    description = "thumb2",
+                                                                    width = 120,
+                                                                    alignment = TextAlign.Start,
+                                                                ),
+                                                            ),
+                                                            mediaOwnerPrefix = "stem",
+                                                            onMediaWithOwnerClick = { ref, ownerKey ->
+                                                                handler.handleMediaLink(ref, ownerKey)
+                                                            },
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            entry<TestRoute.Viewer>(
+                                                metadata = com.medqb.app.shared.navigation.modalNavMetadata(
+                                                    enterTransition = {
+                                                        fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) togetherWith
+                                                            ExitTransition.None
+                                                    },
+                                                    popTransition = {
+                                                        EnterTransition.None togetherWith
+                                                            fadeOut(animationSpec = motionScheme.defaultEffectsSpec())
+                                                    },
+                                                    predictivePopTransition = {
+                                                        EnterTransition.None togetherWith
+                                                            fadeOut(animationSpec = com.medqb.app.shared.navigation.PredictivePopFloatSpec)
+                                                    },
+                                                ),
+                                            ) { key ->
+                                                MediaViewerScreen(
+                                                    mediaFiles = listOf(key.file),
+                                                    resolveMediaFilePath = { it },
+                                                    mediaFileExists = { true },
+                                                    resolveOverlayPaths = { files -> files.associateWith { "overlay_${it}.svg" } },
+                                                    onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                                )
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithContentDescription("thumb1").fetchSemanticsNodes().any { it.size.height > 0 } &&
+                    onAllNodesWithContentDescription("thumb2").fetchSemanticsNodes().any { it.size.height > 0 }
+            }
+            mainClock.autoAdvance = false
+
+            // 1. Open thumb1, interrupt mid-entrance with predictive back, and complete back.
+            onNodeWithContentDescription("thumb1").performSemanticsAction(SemanticsActions.OnClick)
+            repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            runOnUiThread {
+                input.backStarted(NavigationEvent(NavigationEvent.EDGE_LEFT, 0f))
+                input.backProgressed(NavigationEvent(NavigationEvent.EDGE_LEFT, 0.35f))
+            }
+            repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            runOnUiThread { input.backCompleted() }
+            repeat(60) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            assertEquals(listOf<NavKey>(TestRoute.Source), backStack.toList())
+
+            // 2. Open thumb2: Viewer must animate IN ON TOP OF Source (not occluded by Source's red body).
+            onNodeWithContentDescription("thumb2").performSemanticsAction(SemanticsActions.OnClick)
+            var sawViewerBodyAboveSourceMidTransition = false
+            repeat(15) { frame ->
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+                if (frame >= 2 && scopeRef?.isTransitionActive == true) {
+                    val bodyPx = onRoot().captureToImage().toPixelMap()[10, 200]
+                    // Source body is pure red (1, 0, 0). When Viewer fades in on top, green/blue rise.
+                    if (bodyPx.green > 0.2f && bodyPx.blue > 0.2f) {
+                        sawViewerBodyAboveSourceMidTransition = true
+                    }
+                }
+            }
+            assertTrue(
+                sawViewerBodyAboveSourceMidTransition,
+                "Expected MediaViewer background to render above Source during entrance after mid-entrance cancel",
+            )
+
+            repeat(90) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            onNodeWithContentDescription("Back").assertIsDisplayed()
+            onNodeWithContentDescription("Overlay").assertIsDisplayed()
+            val settledCenter = onRoot().captureToImage().toPixelMap()[200, 300]
+            assertTrue(
+                settledCenter.green > 0.9f && settledCenter.red < 0.1f && settledCenter.blue < 0.1f,
+                "Expected SVG overlay pixels to be visible once settled, got $settledCenter",
+            )
+
+            // 3. Reopen mid-pop after another mid-entrance cancel must also keep Viewer above Source and exiting Viewer1.
+            runOnUiThread { backStack.removeLast() }
+            repeat(60) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            onNodeWithContentDescription("thumb1").performSemanticsAction(SemanticsActions.OnClick)
+            repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            runOnUiThread {
+                input.backStarted(NavigationEvent(NavigationEvent.EDGE_LEFT, 0f))
+                input.backProgressed(NavigationEvent(NavigationEvent.EDGE_LEFT, 0.35f))
+            }
+            repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            runOnUiThread { input.backCompleted() }
+            repeat(8) { mainClock.advanceTimeByFrame(); waitForIdle() }
+
+            onNodeWithContentDescription("thumb2").performSemanticsAction(SemanticsActions.OnClick)
+            repeat(90) { frame ->
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+                if (frame == 1) {
+                    assertTrue(
+                        onAllNodesWithContentDescription("Overlay").fetchSemanticsNodes().isEmpty(),
+                        "Expected no frame-1 SVG overlay flash while reopening mid-pop",
+                    )
+                }
+            }
+            onNodeWithContentDescription("Overlay").assertIsDisplayed()
+            val midPopSettledCenter = onRoot().captureToImage().toPixelMap()[200, 300]
+            assertTrue(
+                midPopSettledCenter.green > 0.9f && midPopSettledCenter.red < 0.1f && midPopSettledCenter.blue < 0.1f,
+                "Expected SVG overlay after mid-pop reopen, got $midPopSettledCenter",
+            )
+
+            // 4. Predictive back cancel challenge cases: zero-progress cancel and double rapid cancel.
+            val fetchCountBeforeChallenges = overlayFetchCount
+            runOnUiThread { input.backStarted(NavigationEvent(NavigationEvent.EDGE_LEFT, 0f)) }
+            repeat(2) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            runOnUiThread { input.backCancelled() }
+            repeat(90) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            onNodeWithContentDescription("Overlay").assertIsDisplayed()
+
+            runOnUiThread {
+                input.backStarted(NavigationEvent(NavigationEvent.EDGE_LEFT, 0f))
+                input.backProgressed(NavigationEvent(NavigationEvent.EDGE_LEFT, 0.35f))
+            }
+            repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            runOnUiThread { input.backCancelled() }
+            repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            runOnUiThread {
+                input.backStarted(NavigationEvent(NavigationEvent.EDGE_LEFT, 0f))
+                input.backProgressed(NavigationEvent(NavigationEvent.EDGE_LEFT, 0.50f))
+            }
+            repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
+            runOnUiThread { input.backCancelled() }
+            repeat(120) { mainClock.advanceTimeByFrame(); waitForIdle() }
+
+            onNodeWithContentDescription("Overlay").assertIsDisplayed()
+            val challengeSettledCenter = onRoot().captureToImage().toPixelMap()[200, 300]
+            assertTrue(
+                challengeSettledCenter.green > 0.9f && challengeSettledCenter.red < 0.1f && challengeSettledCenter.blue < 0.1f,
+                "Expected SVG overlay restored after rapid double cancel, got $challengeSettledCenter",
+            )
+            assertEquals(fetchCountBeforeChallenges, overlayFetchCount, "Expected SVG overlay not to reload across cancel challenges")
+        } finally {
+            @OptIn(DelicateCoilApi::class)
+            SingletonImageLoader.reset()
         }
     }
 }
