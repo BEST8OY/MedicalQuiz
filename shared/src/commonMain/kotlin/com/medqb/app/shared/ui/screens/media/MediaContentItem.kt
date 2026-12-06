@@ -324,7 +324,8 @@ private fun ImageContent(
             // Keep the overlay mounted while overlayPath is present so toggles and cancelled
             // predictive-back gestures fade via alpha without tearing down or reloading the SVG.
             if (overlayRequest != null) {
-                val isOverlayVisible = showOverlay && !isOverlayTransitionActive
+                var isOverlayLoaded by remember(overlayRequest) { mutableStateOf(false) }
+                val isOverlayVisible = showOverlay && !isOverlayTransitionActive && isOverlayLoaded
                 val overlayAlpha = animateFloatAsState(
                     targetValue = if (isOverlayVisible) 1f else 0f,
                     animationSpec = if (isOverlayVisible) {
@@ -341,6 +342,9 @@ private fun ImageContent(
                         .fillMaxSize()
                         .graphicsLayer { alpha = overlayAlpha.value },
                     contentScale = ContentScale.Fit,
+                    onState = { state ->
+                        isOverlayLoaded = state is AsyncImagePainter.State.Success
+                    },
                 )
             }
         }

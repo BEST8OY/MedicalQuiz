@@ -80,6 +80,7 @@ import com.medqb.app.shared.ui.richtext.RichTextBlock
 import com.medqb.app.shared.ui.screens.quiz.PreparedQuestionContentCache
 import com.medqb.app.shared.ui.screens.quiz.QuizRoot
 import com.medqb.app.shared.viewmodel.state.QuizUiState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.Serializable
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -1183,6 +1184,151 @@ class MediaSharedElementTransitionUiTest {
                 "Expected SVG overlay restored after rapid double cancel, got $challengeSettledCenter",
             )
             assertEquals(fetchCountBeforeChallenges, overlayFetchCount, "Expected SVG overlay not to reload across cancel challenges")
+        } finally {
+            @OptIn(DelicateCoilApi::class)
+            SingletonImageLoader.reset()
+        }
+    }
+
+    @Test
+    fun lateSvgOverlayDecodeFadesInSmoothlyAfterEntranceSettles() = runComposeUiTest {
+        val overlayFetchStarted = CompletableDeferred<Unit>()
+        val overlayGate = CompletableDeferred<Unit>()
+        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
+            .components {
+                add(
+                    Fetcher.Factory<Any> { data, _, _ ->
+                        Fetcher {
+                            if (data.toString().contains("overlay")) {
+                                overlayFetchStarted.complete(Unit)
+                                overlayGate.await()
+                                ImageFetchResult(
+                                    image = ColorImage(color = 0xFF00FF00.toInt(), width = 400, height = 225),
+                                    isSampled = false,
+                                    dataSource = DataSource.DISK,
+                                )
+                            } else {
+                                ImageFetchResult(
+                                    image = ColorImage(color = 0xFF0000FF.toInt(), width = 400, height = 225),
+                                    isSampled = false,
+                                    dataSource = DataSource.MEMORY,
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+            .build()
+        @OptIn(DelicateCoilApi::class)
+        SingletonImageLoader.setUnsafe(loader)
+        try {
+            val backStack = mutableStateListOf<NavKey>(TestRoute.Source)
+            var scopeRef: SharedTransitionScope? = null
+
+            setContent {
+                MaterialExpressiveTheme {
+                    ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 600.dp)) {
+                        SharedTransitionLayout {
+                            scopeRef = this
+                            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                                val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
+                                MedQBNavDisplay(
+                                    backStack = backStack,
+                                    onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                    entryDecorators = listOf(saveableDecorator),
+                                    transitionSpec = { fadeIn() togetherWith ExitTransition.None },
+                                    popTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
+                                    predictivePopTransitionSpec = { EnterTransition.None togetherWith fadeOut() },
+                                    entryProvider = entryProvider {
+                                        entry<TestRoute.Source> {
+                                            val handler = rememberTestMediaHandler(backStack, listOf("test.png"))
+                                            CompositionLocalProvider(
+                                                LocalActiveSharedElementKey provides handler.activeSharedElementKey,
+                                            ) {
+                                                RichMedia(
+                                                    block = RichTextBlock.Media(
+                                                        source = "media://test.png",
+                                                        mediaRef = "test.png",
+                                                        description = "thumb",
+                                                        width = 200,
+                                                        alignment = TextAlign.Start,
+                                                    ),
+                                                    onMediaClick = { ref, ownerKey ->
+                                                        handler.handleMediaLink(ref, ownerKey)
+                                                    },
+                                                )
+                                            }
+                                        }
+                                        entry<TestRoute.Viewer> { key ->
+                                            MediaViewerScreen(
+                                                mediaFiles = listOf(key.file),
+                                                resolveMediaFilePath = { it },
+                                                mediaFileExists = { true },
+                                                resolveOverlayPaths = { files -> files.associateWith { "overlay_${it}.svg" } },
+                                                onBack = { if (backStack.size > 1) backStack.removeLast() },
+                                            )
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithContentDescription("thumb").fetchSemanticsNodes().any { it.size.height > 0 }
+            }
+            mainClock.autoAdvance = false
+
+            onNodeWithContentDescription("thumb").performSemanticsAction(SemanticsActions.OnClick)
+            repeat(90) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+            }
+            assertTrue(scopeRef?.isTransitionActive != true, "Expected hero entrance to be settled")
+            waitUntil(timeoutMillis = 5_000) { overlayFetchStarted.isCompleted }
+
+            // Hero has settled, but SVG is still decoding: overlay must remain hidden (base blue visible).
+            assertTrue(
+                onAllNodesWithContentDescription("Overlay").fetchSemanticsNodes().isEmpty(),
+                "Expected overlay semantics to stay hidden before SVG decode completes",
+            )
+            val beforeDecodeCenter = onRoot().captureToImage().toPixelMap()[200, 300]
+            assertTrue(
+                beforeDecodeCenter.blue > 0.9f && beforeDecodeCenter.green < 0.1f,
+                "Expected base blue image while SVG is still decoding, got $beforeDecodeCenter",
+            )
+
+            // Finish SVG decoding after entrance settled: alpha must start low and fade in smoothly.
+            overlayGate.complete(Unit)
+            var appeared = false
+            for (frame in 0 until 240) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+                if (onAllNodesWithContentDescription("Overlay").fetchSemanticsNodes().isNotEmpty()) {
+                    val firstVisibleCenter = onRoot().captureToImage().toPixelMap()[200, 300]
+                    assertTrue(
+                        firstVisibleCenter.green < 0.5f,
+                        "Expected overlay to fade in from 0 rather than snapping to full opacity, got $firstVisibleCenter",
+                    )
+                    appeared = true
+                    break
+                }
+            }
+            assertTrue(appeared, "Expected SVG overlay to appear after decode completes")
+
+            repeat(90) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+            }
+            onNodeWithContentDescription("Overlay").assertIsDisplayed()
+            val settledCenter = onRoot().captureToImage().toPixelMap()[200, 300]
+            assertTrue(
+                settledCenter.green > 0.9f && settledCenter.blue < 0.1f,
+                "Expected SVG overlay to reach full opacity after fade-in settles, got $settledCenter",
+            )
         } finally {
             @OptIn(DelicateCoilApi::class)
             SingletonImageLoader.reset()
