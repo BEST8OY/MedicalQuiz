@@ -7,13 +7,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthReject
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -34,7 +45,23 @@ fun RenameDialog(
     maxLength: Int = 50
 ) {
     val focusManager = LocalFocusManager.current
-    val isValid = currentName.isNotBlank() && currentName.length <= maxLength
+    val nameState = rememberTextFieldState(currentName.take(maxLength))
+    LaunchedEffect(currentName, maxLength) {
+        val clamped = currentName.take(maxLength)
+        if (nameState.text.toString() != clamped) {
+            nameState.setTextAndPlaceCursorAtEnd(clamped)
+        }
+    }
+    LaunchedEffect(nameState) {
+        snapshotFlow { nameState.text.toString() }.collect { text ->
+            if (text != currentName) {
+                onNameChange(text)
+            }
+        }
+    }
+
+    val nameText by remember(nameState) { derivedStateOf { nameState.text.toString() } }
+    val isValid = nameText.isNotBlank() && nameText.length <= maxLength
 
     DialogShell(onDismiss = onDismiss) {
         DialogHeader(
@@ -49,20 +76,21 @@ fun RenameDialog(
                 .verticalScroll(rememberScrollState())
         ) {
             OutlinedTextField(
-                value = currentName,
-                onValueChange = { if (it.length <= maxLength) onNameChange(it) },
+                state = nameState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 12.dp),
+                lineLimits = TextFieldLineLimits.SingleLine,
                 label = { Text("Entry name") },
-                singleLine = true,
-                isError = currentName.isBlank(),
+                labelPosition = TextFieldLabelPosition.Inside(),
+                isError = nameText.isBlank(),
+                inputTransformation = InputTransformation.maxLengthReject(maxLength),
                 supportingText = {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        if (currentName.isBlank()) {
+                        if (nameText.isBlank()) {
                             Text(
                                 text = "Name cannot be empty",
                                 color = MaterialTheme.colorScheme.error,
@@ -72,22 +100,21 @@ fun RenameDialog(
                             Spacer(modifier = Modifier.weight(1f))
                         }
                         Text(
-                            text = "${currentName.length} / $maxLength",
+                            text = "${nameText.length} / $maxLength",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        focusManager.clearFocus()
-                        if (isValid) {
-                            onConfirm()
-                        }
+                onKeyboardAction = {
+                    focusManager.clearFocus()
+                    if (isValid) {
+                        onConfirm()
                     }
-                ),
-                shape = MaterialTheme.shapes.medium,
+                },
+                shape = OutlinedTextFieldDefaults.roundedShape,
+                colors = OutlinedTextFieldDefaults.tonalColors(),
             )
         }
 

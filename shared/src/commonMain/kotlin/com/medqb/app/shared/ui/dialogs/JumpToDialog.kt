@@ -8,8 +8,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -26,11 +31,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -64,9 +69,16 @@ fun JumpToDialog(
     }
 
     val clampedCurrent = (currentIndex + 1).coerceIn(1, totalQuestions)
-    var inputValue by rememberSaveable(totalQuestions, currentIndex) {
-        mutableStateOf(clampedCurrent.toString())
+    val maxDigits = totalQuestions.toString().length
+    val inputState = rememberTextFieldState(clampedCurrent.toString())
+    LaunchedEffect(totalQuestions, currentIndex) {
+        val target = clampedCurrent.toString()
+        if (inputState.text.toString() != target) {
+            inputState.setTextAndPlaceCursorAtEnd(target)
+        }
     }
+
+    val inputValue by remember(inputState) { derivedStateOf { inputState.text.toString() } }
     val sliderState = key(totalQuestions, currentIndex) {
         if (totalQuestions > 1) {
             rememberSliderState(
@@ -75,6 +87,16 @@ fun JumpToDialog(
                 trackRange = 1f..totalQuestions.toFloat()
             )
         } else null
+    }
+
+    LaunchedEffect(inputState, sliderState, totalQuestions) {
+        snapshotFlow { inputState.text.toString() }.collect { text ->
+            text.toIntOrNull()?.let { num ->
+                if (num in 1..totalQuestions) {
+                    sliderState?.value = num.toFloat()
+                }
+            }
+        }
     }
 
     val focusManager = LocalFocusManager.current
@@ -107,7 +129,7 @@ fun JumpToDialog(
                     onClick = {
                         val current = inputValue.toIntOrNull() ?: clampedCurrent
                         val newValue = if (current > totalQuestions) totalQuestions else (current - 1).coerceIn(1, totalQuestions)
-                        inputValue = newValue.toString()
+                        inputState.setTextAndPlaceCursorAtEnd(newValue.toString())
                         sliderState?.value = newValue.toFloat()
                     },
                     enabled = (inputValue.toIntOrNull() ?: clampedCurrent) > 1,
@@ -116,52 +138,46 @@ fun JumpToDialog(
                     Icon(Icons.Rounded.Remove, "Decrease")
                 }
 
-                val maxDigits = totalQuestions.toString().length
                 OutlinedTextField(
-                    value = inputValue,
-                    onValueChange = { value ->
-                        val digitsOnly = value.filter { it.isDigit() }.take(maxDigits)
-                        inputValue = digitsOnly
-                        digitsOnly.toIntOrNull()?.let { num ->
-                            if (num in 1..totalQuestions) {
-                                sliderState?.value = num.toFloat()
-                            }
-                        }
-                    },
+                    state = inputState,
                     modifier = Modifier
                         .testTag("jump_number_input")
                         .width(120.dp)
                         .padding(horizontal = 12.dp),
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = MaterialTheme.typography.titleLarge.copy(
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.SemiBold
                     ),
+                    inputTransformation = InputTransformation.maxLengthTrim(maxDigits).then {
+                        val chars = asCharSequence()
+                        for (i in 0 until chars.length) {
+                            if (!chars[i].isDigit()) {
+                                revertAllChanges()
+                                break
+                            }
+                        }
+                    },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            if (isValid) {
-                                onJumpTo(typedNumber - 1)
-                            }
+                    onKeyboardAction = {
+                        focusManager.clearFocus()
+                        if (isValid) {
+                            onJumpTo(typedNumber - 1)
                         }
-                    ),
-                    singleLine = true,
+                    },
                     isError = inputValue.isNotEmpty() && !isValid,
-                    shape = MaterialTheme.shapes.medium,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline
-                    )
+                    shape = OutlinedTextFieldDefaults.roundedShape,
+                    colors = OutlinedTextFieldDefaults.tonalColors(),
                 )
 
                 FilledTonalIconButton(
                     onClick = {
                         val current = inputValue.toIntOrNull() ?: clampedCurrent
                         val newValue = if (current < 1) 1 else (current + 1).coerceIn(1, totalQuestions)
-                        inputValue = newValue.toString()
+                        inputState.setTextAndPlaceCursorAtEnd(newValue.toString())
                         sliderState?.value = newValue.toFloat()
                     },
                     enabled = (inputValue.toIntOrNull() ?: clampedCurrent) < totalQuestions,
@@ -180,7 +196,7 @@ fun JumpToDialog(
                             sliderState.value = newValue
                             val snapped = newValue.roundToInt().coerceIn(1, totalQuestions)
                             if (snapped.toString() != inputValue) {
-                                inputValue = snapped.toString()
+                                inputState.setTextAndPlaceCursorAtEnd(snapped.toString())
                             }
                         },
                         colors = SliderDefaults.colors(
