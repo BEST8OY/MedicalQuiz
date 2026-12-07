@@ -267,7 +267,7 @@ internal fun QuizExplanationAndMetadata(
                 )
                 RichText(
                     html = explanationHtml,
-                    showSelectedHighlight = state.answerSubmitted,
+                    showSelectedHighlight = state.isResultRevealed,
                     onLinkClick = linkHandler,
                     onMediaWithOwnerClick = mediaClick,
                     mediaOwnerPrefix = "q${state.currentQuestion?.id ?: 0L}:explanation",
@@ -285,7 +285,7 @@ internal fun QuizExplanationAndMetadata(
     }
 
     AnimatedVisibility(
-        visible = state.showMetadata && state.answerSubmitted && metadataSections.isNotEmpty(),
+        visible = state.showMetadata && state.isResultRevealed && metadataSections.isNotEmpty(),
         enter = fadeIn(
             animationSpec = defaultEffectsSpec,
         ) + expandVertically(
@@ -300,7 +300,7 @@ internal fun QuizExplanationAndMetadata(
     }
 
     AnimatedVisibility(
-        visible = state.answerSubmitted && state.currentPerformance != null && state.isLoggingEnabled,
+        visible = state.isResultRevealed && state.currentPerformance != null && state.isLoggingEnabled,
         enter = fadeIn(
             animationSpec = defaultEffectsSpec,
         ) + expandVertically(

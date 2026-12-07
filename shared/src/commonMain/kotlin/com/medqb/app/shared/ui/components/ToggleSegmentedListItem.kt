@@ -9,6 +9,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -50,6 +51,7 @@ fun ToggleSegmentedListItem(
         onCheckedChange = onCheckedChange,
         enabled = enabled,
         shapes = shapes,
+        verticalAlignment = Alignment.CenterVertically,
         leadingContent = leadingContent,
         content = {
             Text(

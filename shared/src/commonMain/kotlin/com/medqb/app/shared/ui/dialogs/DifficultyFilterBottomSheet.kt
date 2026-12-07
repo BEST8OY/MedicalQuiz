@@ -138,6 +138,7 @@ private fun DifficultyFilterItem(
         checked = isSelected,
         onCheckedChange = { onToggle() },
         shapes = shapes,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,

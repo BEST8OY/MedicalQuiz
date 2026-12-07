@@ -149,7 +149,7 @@ class FilterScreenUiTest {
 
         onNodeWithText("Pre-answered with explanations shown; not logged").assertIsDisplayed()
         onNodeWithText("Track Session Progress").assertIsDisplayed().assertIsNotEnabled()
-        onNodeWithText("Disabled in Study mode (answers are not submitted)").assertIsDisplayed()
+        onNodeWithText("Disabled in Study mode").assertIsDisplayed()
         onNodeWithText("Track Session Progress").performClick()
         assertEquals(null, toggledLogging)
     }

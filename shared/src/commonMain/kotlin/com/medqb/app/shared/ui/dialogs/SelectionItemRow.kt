@@ -79,6 +79,7 @@ internal fun SelectionItem(
         selected = state != ItemFilterState.NEUTRAL,
         onClick = onClick,
         shapes = shapes,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .semantics {

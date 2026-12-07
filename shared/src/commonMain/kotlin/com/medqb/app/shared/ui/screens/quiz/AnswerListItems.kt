@@ -26,6 +26,7 @@ import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -393,24 +394,26 @@ fun AnswerOptions(
             val isCorrect = answer.answerId.toInt() == correctAnswerId
             val percentage = answerPercentages[answer.answerId]
 
-            AnswerListItem(
-                questionId = questionId,
-                answerId = answer.answerId,
-                label = label,
-                html = html,
-                isSelected = isSelected,
-                isCorrect = isCorrect,
-                showResult = answerSubmitted,
-                percentage = percentage,
-                enabled = true,
-                onClick = {
-                    if (!answerSubmitted) {
-                        onAnswerSelected(answer.answerId)
-                    }
-                },
-                onLinkClick = onLinkClick,
-                onMediaClick = onMediaClick
-            )
+            key(questionId, answer.answerId) {
+                AnswerListItem(
+                    questionId = questionId,
+                    answerId = answer.answerId,
+                    label = label,
+                    html = html,
+                    isSelected = isSelected,
+                    isCorrect = isCorrect,
+                    showResult = answerSubmitted,
+                    percentage = percentage,
+                    enabled = true,
+                    onClick = {
+                        if (!answerSubmitted) {
+                            onAnswerSelected(answer.answerId)
+                        }
+                    },
+                    onLinkClick = onLinkClick,
+                    onMediaClick = onMediaClick
+                )
+            }
         }
     }
 }

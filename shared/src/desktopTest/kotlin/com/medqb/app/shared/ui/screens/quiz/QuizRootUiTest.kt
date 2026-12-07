@@ -1,19 +1,25 @@
 package com.medqb.app.shared.ui.screens.quiz
 
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,14 +30,17 @@ import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.media.MediaHandler
+import com.medqb.app.shared.ui.theme.AppTheme
 import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -133,7 +142,12 @@ class QuizRootUiTest {
         onNodeWithText("Option Beta").performClick()
         assertEquals(listOf("select:2"), events)
 
-        onNodeWithText("Submit").assertIsDisplayed().performClick()
+        onNodeWithTag("quiz_submit_fab").assertIsDisplayed()
+        val nextBounds = onNodeWithText("Next").fetchSemanticsNode().boundsInRoot
+        val submitBounds = onNodeWithTag("quiz_submit_fab").fetchSemanticsNode().boundsInRoot
+        assertTrue(submitBounds.left >= nextBounds.right, "Expected detached Submit FAB to trail Next button")
+
+        onNodeWithContentDescription("Submit").assertIsDisplayed().performClick()
         assertEquals(listOf("select:2", "submit"), events)
     }
 
@@ -154,7 +168,9 @@ class QuizRootUiTest {
         onNodeWithText("75%").assertIsDisplayed()
         onNodeWithText("25%").assertIsDisplayed()
         onNodeWithText("Explanation details.").assertIsDisplayed()
-        onNodeWithText("Submit").assertDoesNotExist()
+        onNodeWithText("#102").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("quiz_submit_fab").assertDoesNotExist()
+        onNodeWithContentDescription("Submit").assertDoesNotExist()
         onNodeWithText("Option Alpha").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Correct answer"),
         )
@@ -281,11 +297,18 @@ class QuizRootUiTest {
         }
 
         onNodeWithContentDescription("Previous question").assertIsDisplayed()
-        onNodeWithText("Submit").assertIsDisplayed()
         onNodeWithText("2 / 3").assertIsDisplayed()
         onNodeWithTag("quiz_mark_button").assertIsDisplayed().performClick()
         assertEquals(1, markClicks)
         onNodeWithContentDescription("Next question").assertIsDisplayed()
+        onNodeWithTag("quiz_submit_fab").assertIsDisplayed()
+        onNodeWithContentDescription("Submit").assertIsDisplayed()
+
+        val rootBounds = onRoot().fetchSemanticsNode().boundsInRoot
+        val nextBounds = onNodeWithContentDescription("Next question").fetchSemanticsNode().boundsInRoot
+        val submitBounds = onNodeWithTag("quiz_submit_fab").fetchSemanticsNode().boundsInRoot
+        assertTrue(submitBounds.left >= nextBounds.right, "Expected Submit FAB to follow Next button")
+        assertTrue(submitBounds.right <= rootBounds.right, "Expected Submit FAB to fit within 360dp viewport")
     }
 
     @Test
@@ -370,5 +393,138 @@ class QuizRootUiTest {
 
         onNodeWithText("Second question stem.").assertIsDisplayed()
         onNodeWithTag("quiz_loading_indicator").assertDoesNotExist()
+    }
+
+    @Test
+    fun switchingQuestionsDoesNotAnimatePreviousAnswerColorsIntoNewQuestion() = runComposeUiTest {
+        val q1 = sampleQuestion(id = 301L)
+        val q2 = sampleQuestion(id = 302L).copy(question = "<p>Second question stem.</p>", corrAns = 2)
+        val q1Answers = listOf(
+            Answer(answerId = 1L, answerText = "<p>Q1 Option A</p>", correctPercentage = 75, qId = 301L),
+            Answer(answerId = 2L, answerText = "<p>Q1 Option B</p>", correctPercentage = 25, qId = 301L),
+        )
+        val q2Answers = listOf(
+            Answer(answerId = 1L, answerText = "<p>Q2 Option A</p>", correctPercentage = 30, qId = 302L),
+            Answer(answerId = 2L, answerText = "<p>Q2 Option B</p>", correctPercentage = 70, qId = 302L),
+        )
+        PreparedQuestionContentCache.put(q2, q2Answers, prepareQuestionContent(q2, q2Answers))
+
+        var correctColor = Color.Unspecified
+        var neutralColor = Color.Unspecified
+        var currentState by mutableStateOf(
+            QuizUiState(
+                databaseName = "USMLE Step 1",
+                questionIds = listOf(301L, 302L),
+                currentQuestionIndex = 0,
+                currentQuestion = q1,
+                currentAnswers = q1Answers,
+                correctAnswerId = 1,
+                selectedAnswerId = 1,
+                answerSubmitted = true,
+                sessionMode = SessionMode.INSTANT,
+            ),
+        )
+
+        setContent {
+            AppTheme(useDarkTheme = false) {
+                correctColor = MaterialTheme.colorScheme.secondaryContainer
+                neutralColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
+                    QuizRoot(
+                        state = currentState,
+                        mediaHandler = testMediaHandler(),
+                    )
+                }
+            }
+        }
+
+        waitForIdle()
+        assertNotEquals(correctColor, neutralColor)
+
+        val q1OptionABounds = onNodeWithText("Q1 Option A").fetchSemanticsNode().boundsInRoot
+        val sampleX = ((q1OptionABounds.left + q1OptionABounds.right) / 2f).toInt()
+        val sampleY = (q1OptionABounds.top + 8f).toInt()
+        assertColorClose(correctColor, onRoot().captureToImage().toPixelMap()[sampleX, sampleY])
+
+        // Freeze the animation clock and switch to Q2: Q2 Option A must start neutral immediately
+        // without animating out of Q1's green answered state.
+        mainClock.autoAdvance = false
+        runOnUiThread {
+            currentState = currentState.copy(
+                currentQuestionIndex = 1,
+                currentQuestion = q2,
+                currentAnswers = q2Answers,
+                correctAnswerId = 2,
+                selectedAnswerId = null,
+                answerSubmitted = false,
+            )
+        }
+        mainClock.advanceTimeByFrame()
+        mainClock.advanceTimeByFrame()
+        onNodeWithText("Q2 Option A").assertIsDisplayed()
+        assertColorClose(neutralColor, onRoot().captureToImage().toPixelMap()[sampleX, sampleY])
+    }
+
+    @Test
+    fun switchingQuestionsDoesNotAnimateClosingPreviousAttendingTip() = runComposeUiTest {
+        val q1 = sampleQuestion(id = 401L)
+        val q2 = sampleQuestion(id = 402L).copy(question = "<p>Second question stem.</p>")
+        val q1Answers = sampleAnswers(401L)
+        val q2Answers = sampleAnswers(402L)
+        PreparedQuestionContentCache.put(
+            q1,
+            q1Answers,
+            prepareQuestionContent(q1, q1Answers).copy(hintHtml = "<p>Q1 attending tip.</p>"),
+        )
+        PreparedQuestionContentCache.put(q2, q2Answers, prepareQuestionContent(q2, q2Answers))
+
+        var currentState by mutableStateOf(
+            QuizUiState(
+                databaseName = "USMLE Step 1",
+                questionIds = listOf(401L, 402L),
+                currentQuestionIndex = 0,
+                currentQuestion = q1,
+                currentAnswers = q1Answers,
+                correctAnswerId = 1,
+            ),
+        )
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
+                QuizRoot(
+                    state = currentState,
+                    mediaHandler = testMediaHandler(),
+                )
+            }
+        }
+
+        onNodeWithText("Attending tip").assertIsDisplayed().performClick()
+        onNodeWithTag("attending_tip_card").assertIsDisplayed()
+
+        // Freeze animation clock and switch to Q2: Q1's attending tip card must unmount immediately
+        // instead of playing a shrink exit animation under Q2.
+        mainClock.autoAdvance = false
+        runOnUiThread {
+            currentState = currentState.copy(
+                currentQuestionIndex = 1,
+                currentQuestion = q2,
+                currentAnswers = q2Answers,
+            )
+        }
+        mainClock.advanceTimeByFrame()
+        mainClock.advanceTimeByFrame()
+
+        onNodeWithText("Second question stem.").assertIsDisplayed()
+        onNodeWithTag("attending_tip_card").assertDoesNotExist()
+    }
+
+    private fun assertColorClose(expected: Color, actual: Color, tolerance: Float = 0.02f) {
+        assertTrue(
+            abs(expected.red - actual.red) <= tolerance &&
+                abs(expected.green - actual.green) <= tolerance &&
+                abs(expected.blue - actual.blue) <= tolerance &&
+                abs(expected.alpha - actual.alpha) <= tolerance,
+            "Expected color $expected within tolerance $tolerance, but was $actual",
+        )
     }
 }

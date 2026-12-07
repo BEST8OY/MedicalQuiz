@@ -346,6 +346,7 @@ internal fun FilterSelectionSegmentedItem(
         onClick = onClick,
         enabled = enabled,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        verticalAlignment = Alignment.CenterVertically,
         colors = ListItemDefaults.segmentedColors(
             containerColor = containerColor,
             disabledContainerColor = containerColor,

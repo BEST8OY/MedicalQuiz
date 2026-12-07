@@ -228,6 +228,7 @@ fun QuizRoot(
                         totalQuestions = state.totalQuestions,
                         hasPreviousQuestion = state.hasPreviousQuestion,
                         hasNextQuestion = state.hasNextQuestion,
+                        questionId = state.currentQuestion?.id ?: 0L,
                         showSubmitButton = !state.isResultRevealed && state.sessionMode == SessionMode.MANUAL,
                         canSubmit = !state.isLoading && state.selectedAnswerId != null,
                         isCurrentQuestionMarked = state.isCurrentQuestionMarked,

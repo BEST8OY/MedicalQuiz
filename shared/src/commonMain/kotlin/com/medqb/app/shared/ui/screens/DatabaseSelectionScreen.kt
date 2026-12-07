@@ -215,6 +215,7 @@ private fun DatabaseListItem(
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
+        verticalAlignment = Alignment.CenterVertically,
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,

@@ -264,6 +264,7 @@ internal fun HistoryListItem(
                 onClick = onClick,
                 onLongClick = onLongPress,
                 shapes = shapes,
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics { role = Role.Checkbox },
@@ -286,6 +287,7 @@ internal fun HistoryListItem(
                 onClick = onClick,
                 onLongClick = onLongPress,
                 shapes = shapes,
+                verticalAlignment = Alignment.CenterVertically,
                 colors = ListItemDefaults.segmentedColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     contentColor = MaterialTheme.colorScheme.onSurface,

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -192,6 +193,7 @@ private fun StatusCheckboxItem(
         checked = isSelected,
         onCheckedChange = { onToggle() },
         shapes = shapes,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .testTag("status_checkbox_${status.name.lowercase()}"),
@@ -248,6 +250,7 @@ private fun ScopeRadioItem(
         selected = isSelected,
         onClick = onSelect,
         shapes = shapes,
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .semantics {

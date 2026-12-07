@@ -162,7 +162,7 @@ internal fun FilterScreen(
                         icon = Icons.Filled.History,
                         title = "Track Session Progress",
                         description = if (isStudyMode) {
-                            "Disabled in Study mode (answers are not submitted)"
+                            "Disabled in Study mode"
                         } else {
                             "Record answer logs for historical tracking"
                         },

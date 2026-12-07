@@ -318,47 +318,51 @@ private fun QuizQuestionCard(
                 )
             }
 
-            QuizStudySection(
-                questionId = displayQuestion.id,
-                hasKeyInfo = activeContent.hasKeyInfo,
-                isKeyInfoActive = isKeyInfoActive,
-                onToggleKeyInfo = {
-                    highlightHostState.dismiss()
-                    keyInfoToggled = !isKeyInfoActive
-                },
-                hasAttendingTip = activeContent.hintHtml != null,
-                isAttendingTipActive = attendingTipVisible,
-                onToggleAttendingTip = {
-                    highlightHostState.dismiss()
-                    attendingTipVisible = !attendingTipVisible
-                },
-                isLabsActive = showLabsSheet,
-                onOpenLabs = {
-                    highlightHostState.dismiss()
-                    showLabsSheet = true
-                },
-                hintHtml = activeContent.hintHtml,
-                linkHandler = linkHandler,
-                mediaClick = mediaClick,
-            )
+            key(displayQuestion.id) {
+                QuizStudySection(
+                    questionId = displayQuestion.id,
+                    hasKeyInfo = activeContent.hasKeyInfo,
+                    isKeyInfoActive = isKeyInfoActive,
+                    onToggleKeyInfo = {
+                        highlightHostState.dismiss()
+                        keyInfoToggled = !isKeyInfoActive
+                    },
+                    hasAttendingTip = activeContent.hintHtml != null,
+                    isAttendingTipActive = attendingTipVisible,
+                    onToggleAttendingTip = {
+                        highlightHostState.dismiss()
+                        attendingTipVisible = !attendingTipVisible
+                    },
+                    isLabsActive = showLabsSheet,
+                    onOpenLabs = {
+                        highlightHostState.dismiss()
+                        showLabsSheet = true
+                    },
+                    hintHtml = activeContent.hintHtml,
+                    linkHandler = linkHandler,
+                    mediaClick = mediaClick,
+                )
+            }
         }
 
         val renderAnswersAndExplanation: @Composable () -> Unit = {
-            AnswerOptions(
-                questionId = displayQuestion.id,
-                answers = displayAnswers,
-                sanitizedAnswers = activeContent.sanitizedAnswers,
-                selectedAnswerId = displayState.selectedAnswerId,
-                correctAnswerId = correctAnswerId,
-                answerSubmitted = displayState.isResultRevealed,
-                answerPercentages = answerPercentages,
-                onAnswerSelected = { answerId ->
-                    highlightHostState.dismiss()
-                    onAnswerSelected(answerId)
-                },
-                onLinkClick = linkHandler,
-                onMediaClick = mediaClick,
-            )
+            key(displayQuestion.id) {
+                AnswerOptions(
+                    questionId = displayQuestion.id,
+                    answers = displayAnswers,
+                    sanitizedAnswers = activeContent.sanitizedAnswers,
+                    selectedAnswerId = displayState.selectedAnswerId,
+                    correctAnswerId = correctAnswerId,
+                    answerSubmitted = displayState.isResultRevealed,
+                    answerPercentages = answerPercentages,
+                    onAnswerSelected = { answerId ->
+                        highlightHostState.dismiss()
+                        onAnswerSelected(answerId)
+                    },
+                    onLinkClick = linkHandler,
+                    onMediaClick = mediaClick,
+                )
+            }
 
             key(displayQuestion.id) {
                 QuizExplanationAndMetadata(
@@ -376,8 +380,8 @@ private fun QuizQuestionCard(
         }
 
         if (adaptive.useTwoPaneLayout) {
-            val leftScrollState = key(displayState.currentQuestionIndex) { rememberScrollState() }
-            val rightScrollState = key(displayState.currentQuestionIndex) { rememberScrollState() }
+            val leftScrollState = key(displayQuestion.id) { rememberScrollState() }
+            val rightScrollState = key(displayQuestion.id) { rememberScrollState() }
 
             LaunchedEffect(leftScrollState.isScrollInProgress, rightScrollState.isScrollInProgress) {
                 if (leftScrollState.isScrollInProgress || rightScrollState.isScrollInProgress) {
@@ -414,7 +418,7 @@ private fun QuizQuestionCard(
                 }
             }
         } else {
-            val scrollState = key(displayState.currentQuestionIndex) { rememberScrollState() }
+            val scrollState = key(displayQuestion.id) { rememberScrollState() }
 
             LaunchedEffect(scrollState.isScrollInProgress) {
                 if (scrollState.isScrollInProgress) {
