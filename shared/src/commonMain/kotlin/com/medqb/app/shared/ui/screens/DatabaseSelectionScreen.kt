@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Settings
@@ -39,6 +40,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -62,10 +64,23 @@ fun DatabaseSelectionScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val listState = rememberLazyListState()
+    val topAppBarState = rememberTopAppBarState()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(
+        scrollableState = listState,
+        state = topAppBarState,
+    )
+    val isInitialLoading = isLoading && databases.isEmpty()
+    val isPullRefreshing = isLoading && databases.isNotEmpty()
+
+    LaunchedEffect(isInitialLoading, listState.canScrollBackward) {
+        if (isInitialLoading || !listState.canScrollBackward) {
+            topAppBarState.contentOffset = 0f
+        }
+    }
 
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             MedQBTopBar(
@@ -96,8 +111,6 @@ fun DatabaseSelectionScreen(
         ) {
             val motionScheme = MaterialTheme.motionScheme
             val pullToRefreshState = rememberPullToRefreshState()
-            val isInitialLoading = isLoading && databases.isEmpty()
-            val isPullRefreshing = isLoading && databases.isNotEmpty()
 
             PullToRefreshBox(
                 isRefreshing = isPullRefreshing,
@@ -147,8 +160,11 @@ fun DatabaseSelectionScreen(
                         }
                     } else {
                         LazyColumn(
+                            state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
+                                // Attach below PullToRefreshBox so pull-down overscroll isn't counted as scrolled content.
+                                .nestedScroll(scrollBehavior.nestedScrollConnection)
                                 .consumeWindowInsets(PaddingValues(bottom = bottomPadding)),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                             contentPadding = PaddingValues(
