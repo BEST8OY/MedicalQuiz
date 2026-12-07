@@ -81,6 +81,11 @@ fun QuizFloatingToolbar(
             expanded = true,
             colors = toolbarColors,
             contentPadding = FloatingToolbarDefaults.ContentPadding,
+            expandedShadowElevation = if (uiState.showSubmitButton) {
+                FloatingToolbarDefaults.ContainerExpandedElevationWithFab
+            } else {
+                FloatingToolbarDefaults.ContainerExpandedElevation
+            },
             leadingContent = {
                 QuizToolbarDirectionalButton(
                     isExpanded = isExpanded,

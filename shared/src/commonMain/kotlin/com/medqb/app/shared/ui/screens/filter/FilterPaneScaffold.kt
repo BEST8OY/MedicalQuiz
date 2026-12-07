@@ -117,6 +117,11 @@ private fun FilterPaneFloatingToolbar(
         HorizontalFloatingToolbar(
             expanded = true,
             colors = toolbarColors,
+            expandedShadowElevation = if (showStartAction) {
+                FloatingToolbarDefaults.ContainerExpandedElevationWithFab
+            } else {
+                FloatingToolbarDefaults.ContainerExpandedElevation
+            },
         ) {
             val panes = FilterPane.entries
             Row(
