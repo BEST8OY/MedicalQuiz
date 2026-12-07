@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
  * FAB shadow to 0.dp so no elevation shadow extends beyond 56.dp while `alpha < 1f`.
  */
 private val ShadowLayerPadding = 16.dp
-private const val FabTargetScale = 0.2f
+private const val FabTargetScale = 0.8f
 private val FabRestingElevation = 3.dp
 
 /**
@@ -87,7 +87,7 @@ internal fun ToolbarFloatingActionButton(
     AnimatedVisibility(
         visible = visible,
         enter = expandHorizontally(
-            animationSpec = motionScheme.fastSpatialSpec(),
+            animationSpec = motionScheme.defaultSpatialSpec(),
             expandFrom = Alignment.Start,
             clip = false,
         ),
@@ -98,7 +98,14 @@ internal fun ToolbarFloatingActionButton(
         ),
     ) {
         val fabAlpha by transition.animateFloat(
-            transitionSpec = { motionScheme.fastEffectsSpec() },
+            transitionSpec = {
+                when {
+                    EnterExitState.PreEnter isTransitioningTo EnterExitState.Visible ->
+                        motionScheme.defaultEffectsSpec()
+                    else ->
+                        motionScheme.fastEffectsSpec()
+                }
+            },
             label = "toolbarFabAlpha",
         ) { state ->
             if (state == EnterExitState.Visible) 1f else 0f
@@ -107,7 +114,7 @@ internal fun ToolbarFloatingActionButton(
             transitionSpec = {
                 when {
                     EnterExitState.PreEnter isTransitioningTo EnterExitState.Visible ->
-                        motionScheme.fastSpatialSpec()
+                        motionScheme.defaultSpatialSpec()
                     else ->
                         exitSpatialSpec()
                 }
