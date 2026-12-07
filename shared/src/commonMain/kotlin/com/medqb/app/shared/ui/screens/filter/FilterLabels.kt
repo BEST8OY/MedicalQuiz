@@ -1,9 +1,7 @@
 package com.medqb.app.shared.ui.screens.filter
 
 import com.medqb.app.shared.model.DifficultyTier
-import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.StatusFilter
-import com.medqb.app.shared.model.StatusScope
 
 internal fun formatSelectionSubtitle(
     selectedCount: Int,
@@ -33,39 +31,17 @@ internal fun formatDifficultyLabel(selectedTiers: Set<DifficultyTier>): String {
 internal fun formatStatusFilterLabel(filter: StatusFilter): String {
     if (filter.isAll) return "All Questions"
 
-    if (filter.statuses.size == 1) {
-        val single = filter.statuses.first()
-        return when (single) {
-            QuestionStatus.NOT_YET_ANSWERED -> "Not yet answered"
-            QuestionStatus.ANSWERED_INCORRECTLY -> if (filter.scope == StatusScope.LATEST_ATTEMPT) "Last incorrect" else "Ever incorrect"
-            QuestionStatus.ANSWERED_CORRECTLY -> if (filter.scope == StatusScope.LATEST_ATTEMPT) "Last correct" else "Ever correct"
-            QuestionStatus.MARKED -> "Marked"
-        }
-    }
-
-    if (filter.statuses == setOf(QuestionStatus.NOT_YET_ANSWERED, QuestionStatus.ANSWERED_INCORRECTLY)) {
-        return if (filter.scope == StatusScope.LATEST_ATTEMPT) {
-            "Unanswered & Incorrect"
-        } else {
-            "Unanswered & Ever incorrect"
-        }
-    }
-
-    if (filter.statuses == setOf(QuestionStatus.NOT_YET_ANSWERED, QuestionStatus.MARKED)) {
-        return "Unanswered & Marked"
-    }
-
-    if (filter.statuses == setOf(QuestionStatus.ANSWERED_INCORRECTLY, QuestionStatus.MARKED)) {
-        return if (filter.scope == StatusScope.LATEST_ATTEMPT) {
-            "Incorrect & Marked"
-        } else {
-            "Ever incorrect & Marked"
-        }
+    val base = if (filter.statuses.size <= 2) {
+        filter.statuses
+            .sortedBy { it.ordinal }
+            .joinToString(" & ") { it.displayName }
+    } else {
+        "${filter.statuses.size} statuses"
     }
 
     return if (filter.usesAttemptScope) {
-        "${filter.statuses.size} statuses (${filter.scope.shortLabel})"
+        "$base (${filter.scope.shortLabel})"
     } else {
-        "${filter.statuses.size} statuses"
+        base
     }
 }

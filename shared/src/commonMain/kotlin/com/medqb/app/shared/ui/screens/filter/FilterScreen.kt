@@ -50,6 +50,7 @@ internal fun FilterScreen(
     submissionMode: SubmissionMode = SubmissionMode.INSTANT,
     onSubmissionModeToggle: (SubmissionMode) -> Unit,
     bottomContentPadding: Dp = 0.dp,
+    showStartButton: Boolean = true,
     onSelectSubjects: () -> Unit,
     onSelectSystems: () -> Unit,
     onSelectStatus: () -> Unit,
@@ -90,7 +91,11 @@ internal fun FilterScreen(
             ) {
                 DatabaseHeaderCard(databaseName = databaseName)
 
-                FilterPreviewCard(previewCount = previewCount)
+                FilterPreviewCard(
+                    previewCount = previewCount,
+                    hasFilters = hasFilters,
+                    onClearFilters = onClearFilters,
+                )
 
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (isTwoColumnFilterGrid) {
@@ -176,12 +181,12 @@ internal fun FilterScreen(
                     }
                 }
 
-                PrimaryActionButtonGroup(
-                    hasPreview = hasPreview,
-                    hasFilters = hasFilters,
-                    onStart = onStart,
-                    onClearFilters = onClearFilters
-                )
+                if (showStartButton) {
+                    StartQuizButton(
+                        enabled = hasPreview,
+                        onStart = onStart,
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(bottomContentPadding + 16.dp))
             }

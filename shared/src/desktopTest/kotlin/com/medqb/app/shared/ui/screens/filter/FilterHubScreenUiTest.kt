@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -98,6 +100,67 @@ class FilterHubScreenUiTest {
 
         onNodeWithText("History").performClick()
         assertEquals(FilterPane.History, selectedPane)
+    }
+
+    @Test
+    fun compactWidthShowsStartQuizFabAndResetInPreviewCardWithoutScrolling() = runComposeUiTest {
+        var startClicks = 0
+        var dismissSnackbarClicks = 0
+        var clearClicks = 0
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 800.dp)) {
+                FilterHubScreen(
+                    state = sampleState(activePane = FilterPane.Filters, previewCount = 25),
+                    onStartQuiz = { startClicks++ },
+                    onClearFilters = { clearClicks++ },
+                    onDismissSnackbar = { dismissSnackbarClicks++ },
+                )
+            }
+        }
+
+        // Scrollable in-page Start Quiz button is omitted on compact width in favor of the floating FAB.
+        onNodeWithText("Start Quiz").assertDoesNotExist()
+
+        onNodeWithText("Reset").assertIsDisplayed().performClick()
+        assertEquals(1, clearClicks)
+
+        onNodeWithContentDescription("Start Quiz").assertIsDisplayed().performClick()
+        assertEquals(1, startClicks)
+        assertEquals(1, dismissSnackbarClicks)
+    }
+
+    @Test
+    fun compactWidthDisablesStartQuizFabWhenPreviewCountIsZero() = runComposeUiTest {
+        var startClicks = 0
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 800.dp)) {
+                FilterHubScreen(
+                    state = sampleState(activePane = FilterPane.Filters, previewCount = 0),
+                    onStartQuiz = { startClicks++ },
+                )
+            }
+        }
+
+        onNodeWithTag("filter_start_quiz_fab")
+            .assertIsDisplayed()
+            .assertIsNotEnabled()
+            .performClick()
+        assertEquals(0, startClicks)
+    }
+
+    @Test
+    fun compactWidthHidesStartQuizFabOnHistoryPane() = runComposeUiTest {
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 800.dp)) {
+                FilterHubScreen(
+                    state = sampleState(activePane = FilterPane.History, previewCount = 25),
+                )
+            }
+        }
+
+        onNodeWithTag("filter_start_quiz_fab").assertDoesNotExist()
     }
 
     @Test

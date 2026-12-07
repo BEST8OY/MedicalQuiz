@@ -71,11 +71,19 @@ internal fun FilterHubScreen(
     var historySelectionMode by rememberSaveable { mutableStateOf(false) }
     val adaptive = LocalAdaptiveLayoutInfo.current
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val hasPreview = state.previewQuestionCount > 0
+    val startQuiz: () -> Unit = {
+        onDismissSnackbar()
+        onStartQuiz()
+    }
 
     FilterPaneScaffold(
         selectedPane = state.activePane,
         onPaneSelected = onPaneSelected,
         showPaneToolbar = !adaptive.useTwoPaneLayout && (!historySelectionMode || state.activePane == FilterPane.Filters),
+        showStartAction = state.activePane == FilterPane.Filters,
+        canStartQuiz = hasPreview,
+        onStartQuiz = startQuiz,
         modifier = modifier,
     ) {
         val renderFiltersPane: @Composable (Dp) -> Unit = { bottomContentPadding ->
@@ -96,14 +104,12 @@ internal fun FilterHubScreen(
                 submissionMode = state.submissionMode,
                 onSubmissionModeToggle = onSubmissionModeToggle,
                 bottomContentPadding = bottomContentPadding,
+                showStartButton = adaptive.useTwoPaneLayout,
                 onSelectSubjects = { activeSheet = ActiveFilterSheet.Subjects },
                 onSelectSystems = { activeSheet = ActiveFilterSheet.Systems },
                 onSelectStatus = { activeSheet = ActiveFilterSheet.Status },
                 onSelectDifficulty = { activeSheet = ActiveFilterSheet.Difficulty },
-                onStart = {
-                    onDismissSnackbar()
-                    onStartQuiz()
-                },
+                onStart = startQuiz,
                 onClearFilters = onClearFilters,
             )
         }

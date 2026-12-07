@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -251,7 +252,6 @@ class FilterScreenUiTest {
         }
 
         onNodeWithText("Reset")
-            .performScrollTo()
             .assertIsDisplayed()
             .performClick()
         assertTrue(resetClicked, "Reset button should be clickable and trigger callback when only exclusions are active")
@@ -281,11 +281,15 @@ class FilterScreenUiTest {
             )
         }
 
-        onNodeWithText("No matches")
+        onNodeWithText("No matching questions").assertIsDisplayed()
+        onNodeWithText("Reset")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+        onNodeWithText("Start Quiz")
             .performScrollTo()
             .assertIsDisplayed()
             .assertIsNotEnabled()
-        onNodeWithText("No matches").performClick()
+        onNodeWithText("Start Quiz").performClick()
         assertFalse(startClicked, "onStart should not be invoked when previewCount is zero")
     }
 

@@ -1,12 +1,18 @@
 package com.medqb.app.shared.ui.screens.filter
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -15,12 +21,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FilterAltOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ButtonGroupScope
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.ui.components.ToggleSegmentedListItem
+import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -147,6 +154,8 @@ internal fun DatabaseHeaderCard(
 @Composable
 internal fun FilterPreviewCard(
     previewCount: Int,
+    hasFilters: Boolean = false,
+    onClearFilters: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val hasPreview = previewCount > 0
@@ -155,10 +164,10 @@ internal fun FilterPreviewCard(
         previewCount == 1 -> "1 question available"
         else -> "No matching questions"
     }
-    val supportingText = if (hasPreview) {
-        "Tap Start to begin your quiz session."
-    } else {
-        "Try adjusting your filters to find questions."
+    val supportingText = when {
+        hasPreview -> "Ready to start your quiz session."
+        hasFilters -> "Try adjusting or resetting your filters."
+        else -> "No questions available in this QBank."
     }
 
     val motionScheme = MaterialTheme.motionScheme
@@ -169,27 +178,80 @@ internal fun FilterPreviewCard(
             MaterialTheme.colorScheme.surfaceContainerLow,
         animationSpec = motionScheme.defaultEffectsSpec()
     )
+    val resetContainerColor by animateColorAsState(
+        targetValue = if (hasPreview)
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+        else
+            MaterialTheme.colorScheme.secondaryContainer,
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "resetContainerColor",
+    )
+    val resetContentColor by animateColorAsState(
+        targetValue = if (hasPreview)
+            MaterialTheme.colorScheme.onSurface
+        else
+            MaterialTheme.colorScheme.onSecondaryContainer,
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "resetContentColor",
+    )
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = statusText,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = if (hasPreview) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = supportingText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (hasPreview) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (hasPreview) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = supportingText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (hasPreview) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            AnimatedVisibility(
+                visible = hasFilters,
+                enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                    expandHorizontally(motionScheme.defaultSpatialSpec(), expandFrom = Alignment.End),
+                exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                    shrinkHorizontally(exitSpatialSpec(), shrinkTowards = Alignment.End),
+            ) {
+                FilledTonalButton(
+                    onClick = onClearFilters,
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = resetContainerColor,
+                        contentColor = resetContentColor,
+                    ),
+                    contentPadding = ButtonDefaults.SmallContentPadding,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.FilterAltOff,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+                    Text(
+                        text = "Reset",
+                        maxLines = 1,
+                    )
+                }
+            }
         }
     }
 }
@@ -332,11 +394,9 @@ internal fun FilterSelectionSegmentedItem(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun PrimaryActionButtonGroup(
-    hasPreview: Boolean,
-    hasFilters: Boolean,
+internal fun StartQuizButton(
+    enabled: Boolean,
     onStart: () -> Unit,
-    onClearFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -345,91 +405,27 @@ internal fun PrimaryActionButtonGroup(
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
+        Button(
+            onClick = onStart,
+            enabled = enabled,
+            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
+            contentPadding = ButtonDefaults.MediumContentPadding,
             modifier = Modifier
                 .widthIn(max = 320.dp)
                 .fillMaxWidth()
-                .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
-            contentAlignment = Alignment.Center,
+                .heightIn(min = ButtonDefaults.MediumContainerHeight),
         ) {
-            FilterActionControlButtonGroup(
-                hasPreview = hasPreview,
-                showReset = hasFilters,
-                onStart = onStart,
-                onClearFilters = onClearFilters,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun FilterActionControlButtonGroup(
-    hasPreview: Boolean,
-    showReset: Boolean,
-    onStart: () -> Unit,
-    onClearFilters: () -> Unit,
-) {
-    val groupModifier = Modifier.fillMaxWidth()
-    val groupArrangement = if (showReset) {
-        Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-    } else {
-        ButtonGroupDefaults.HorizontalArrangement
-    }
-
-    ButtonGroup(
-        overflowIndicator = {
-            ButtonGroupDefaults.OverflowIndicator(menuState = it)
-        },
-        modifier = groupModifier,
-        horizontalArrangement = groupArrangement,
-        expandedRatio = 0f,
-    ) {
-        StartQuizButtonGroupItem(
-            hasPreview = hasPreview,
-            onStart = onStart,
-        )
-
-        if (showReset) {
-            ResetFiltersButtonGroupItem(onClearFilters = onClearFilters)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun ButtonGroupScope.StartQuizButtonGroupItem(
-    hasPreview: Boolean,
-    onStart: () -> Unit,
-) {
-    clickableItem(
-        onClick = onStart,
-        label = if (hasPreview) "Start Quiz" else "No matches",
-        icon = {
             Icon(
                 imageVector = Icons.Filled.PlayArrow,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(ButtonDefaults.MediumIconSize),
             )
-        },
-        enabled = hasPreview,
-        weight = 1.5f,
-    )
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun ButtonGroupScope.ResetFiltersButtonGroupItem(
-    onClearFilters: () -> Unit,
-) {
-    clickableItem(
-        onClick = onClearFilters,
-        label = "Reset",
-        icon = {
-            Icon(
-                imageVector = Icons.Filled.FilterAltOff,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
+            Spacer(modifier = Modifier.size(ButtonDefaults.MediumIconSpacing))
+            Text(
+                text = "Start Quiz",
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
             )
-        },
-        weight = 1f,
-    )
+        }
+    }
 }

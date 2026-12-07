@@ -36,19 +36,19 @@ class FilterLabelsTest {
             formatStatusFilterLabel(StatusFilter(setOf(QuestionStatus.NOT_YET_ANSWERED), StatusScope.ALL_ATTEMPTS))
         )
         assertEquals(
-            "Last incorrect",
+            "Answered incorrectly (Most recent)",
             formatStatusFilterLabel(StatusFilter(setOf(QuestionStatus.ANSWERED_INCORRECTLY), StatusScope.LATEST_ATTEMPT))
         )
         assertEquals(
-            "Ever incorrect",
+            "Answered incorrectly (All attempts)",
             formatStatusFilterLabel(StatusFilter(setOf(QuestionStatus.ANSWERED_INCORRECTLY), StatusScope.ALL_ATTEMPTS))
         )
         assertEquals(
-            "Last correct",
+            "Answered correctly (Most recent)",
             formatStatusFilterLabel(StatusFilter(setOf(QuestionStatus.ANSWERED_CORRECTLY), StatusScope.LATEST_ATTEMPT))
         )
         assertEquals(
-            "Ever correct",
+            "Answered correctly (All attempts)",
             formatStatusFilterLabel(StatusFilter(setOf(QuestionStatus.ANSWERED_CORRECTLY), StatusScope.ALL_ATTEMPTS))
         )
         assertEquals(
@@ -56,11 +56,33 @@ class FilterLabelsTest {
             formatStatusFilterLabel(StatusFilter(setOf(QuestionStatus.MARKED), StatusScope.ALL_ATTEMPTS))
         )
         assertEquals(
-            "Unanswered & Incorrect",
+            "Not yet answered & Answered incorrectly (Most recent)",
             formatStatusFilterLabel(
                 StatusFilter(
                     setOf(QuestionStatus.NOT_YET_ANSWERED, QuestionStatus.ANSWERED_INCORRECTLY),
                     StatusScope.LATEST_ATTEMPT
+                )
+            )
+        )
+        assertEquals(
+            "Not yet answered & Marked",
+            formatStatusFilterLabel(
+                StatusFilter(
+                    setOf(QuestionStatus.NOT_YET_ANSWERED, QuestionStatus.MARKED),
+                    StatusScope.ALL_ATTEMPTS
+                )
+            )
+        )
+        assertEquals(
+            "3 statuses (All attempts)",
+            formatStatusFilterLabel(
+                StatusFilter(
+                    setOf(
+                        QuestionStatus.NOT_YET_ANSWERED,
+                        QuestionStatus.ANSWERED_INCORRECTLY,
+                        QuestionStatus.MARKED,
+                    ),
+                    StatusScope.ALL_ATTEMPTS
                 )
             )
         )
