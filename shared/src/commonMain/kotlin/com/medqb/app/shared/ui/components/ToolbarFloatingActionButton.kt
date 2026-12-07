@@ -39,16 +39,17 @@ import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import kotlin.math.roundToInt
 
 /**
- * Padding around the offscreen graphics layer so Android's downward-cast
- * 6dp spot shadow (strongest near the bottom of the screen) never clips while fading.
+ * Padding around the offscreen graphics layer matching Material 3's internal `FabVisibleNode`
+ * so the 3dp paired-toolbar FAB spot shadow never clips while fading.
  *
  * Simplification note: if you ever want to remove this custom `GraphicsLayer` / `drawWithContent`
  * block in favor of plain `AnimatedVisibility(fadeIn + scaleIn + expandHorizontally(clip = false))`,
- * gate `shadowElevation` on `visible && enabled` (ramping 0.dp -> 6.dp as it appears) or drop the
+ * gate `shadowElevation` on `visible && enabled` (ramping 0.dp -> 3.dp as it appears) or drop the
  * FAB shadow to 0.dp so no elevation shadow extends beyond 56.dp while `alpha < 1f`.
  */
-private val ShadowLayerPadding = 32.dp
-private const val FabTargetScale = 0.8f
+private val ShadowLayerPadding = 16.dp
+private const val FabTargetScale = 0.2f
+private val FabRestingElevation = 3.dp
 
 /**
  * Detached 56dp M3 Expressive FAB paired alongside a floating toolbar,
@@ -78,7 +79,7 @@ internal fun ToolbarFloatingActionButton(
         label = "toolbarFabContentColor",
     )
     val shadowElevation by animateDpAsState(
-        targetValue = if (enabled) 6.dp else 0.dp,
+        targetValue = if (enabled) FabRestingElevation else 0.dp,
         animationSpec = motionScheme.defaultEffectsSpec(),
         label = "toolbarFabShadowElevation",
     )
@@ -86,7 +87,7 @@ internal fun ToolbarFloatingActionButton(
     AnimatedVisibility(
         visible = visible,
         enter = expandHorizontally(
-            animationSpec = motionScheme.defaultSpatialSpec(),
+            animationSpec = motionScheme.fastSpatialSpec(),
             expandFrom = Alignment.Start,
             clip = false,
         ),
@@ -97,14 +98,7 @@ internal fun ToolbarFloatingActionButton(
         ),
     ) {
         val fabAlpha by transition.animateFloat(
-            transitionSpec = {
-                when {
-                    EnterExitState.PreEnter isTransitioningTo EnterExitState.Visible ->
-                        motionScheme.defaultEffectsSpec()
-                    else ->
-                        motionScheme.fastEffectsSpec()
-                }
-            },
+            transitionSpec = { motionScheme.fastEffectsSpec() },
             label = "toolbarFabAlpha",
         ) { state ->
             if (state == EnterExitState.Visible) 1f else 0f
@@ -113,7 +107,7 @@ internal fun ToolbarFloatingActionButton(
             transitionSpec = {
                 when {
                     EnterExitState.PreEnter isTransitioningTo EnterExitState.Visible ->
-                        motionScheme.defaultSpatialSpec()
+                        motionScheme.fastSpatialSpec()
                     else ->
                         exitSpatialSpec()
                 }
