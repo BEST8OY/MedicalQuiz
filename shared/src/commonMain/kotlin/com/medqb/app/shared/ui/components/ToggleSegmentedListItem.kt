@@ -25,12 +25,30 @@ fun ToggleSegmentedListItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     shapes: ListItemShapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
     leadingContent: (@Composable () -> Unit)? = null,
 ) {
+    val containerColor = if (enabled) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+    val contentColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+    val supportingColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+
     SegmentedListItem(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        enabled = enabled,
         shapes = shapes,
         leadingContent = leadingContent,
         content = {
@@ -49,15 +67,19 @@ fun ToggleSegmentedListItem(
             Switch(
                 checked = checked,
                 onCheckedChange = null,
+                enabled = enabled,
             )
         },
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            selectedContentColor = MaterialTheme.colorScheme.onSurface,
-            supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            selectedSupportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            containerColor = containerColor,
+            selectedContainerColor = containerColor,
+            disabledContainerColor = containerColor,
+            contentColor = contentColor,
+            selectedContentColor = contentColor,
+            disabledContentColor = contentColor,
+            supportingContentColor = supportingColor,
+            selectedSupportingContentColor = supportingColor,
+            disabledSupportingContentColor = supportingColor,
         ),
         modifier = modifier
             .fillMaxWidth()

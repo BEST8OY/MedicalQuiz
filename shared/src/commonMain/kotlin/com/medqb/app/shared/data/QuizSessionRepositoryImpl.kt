@@ -5,7 +5,7 @@ import com.medqb.app.shared.domain.repository.QuizSessionRepository
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.StatusFilter
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.Logger
 import kotlin.time.Clock
@@ -50,7 +50,7 @@ internal class QuizSessionRepositoryImpl(
             val currentQuestionIndex: Int,
             val currentQuestionId: Long?,
             val isLoggingEnabled: Boolean,
-            val submissionMode: SubmissionMode,
+            val sessionMode: SessionMode,
             val entryName: String,
             val selectedDifficultyTiers: Set<DifficultyTier>,
         ) : HistoryActorMessage
@@ -114,7 +114,7 @@ internal class QuizSessionRepositoryImpl(
                 currentQuestionIndex = write.currentQuestionIndex,
                 currentQuestionId = write.currentQuestionId,
                 isLoggingEnabled = write.isLoggingEnabled,
-                submissionMode = write.submissionMode,
+                sessionMode = write.sessionMode,
                 currentSessionId = write.sessionId,
                 entryName = write.entryName,
                 selectedDifficultyTiers = write.selectedDifficultyTiers,
@@ -156,7 +156,7 @@ internal class QuizSessionRepositoryImpl(
         currentQuestionIndex: Int,
         currentQuestionId: Long?,
         isLoggingEnabled: Boolean,
-        submissionMode: SubmissionMode,
+        sessionMode: SessionMode,
         currentSessionId: String,
         entryName: String,
         selectedDifficultyTiers: Set<DifficultyTier>,
@@ -175,7 +175,7 @@ internal class QuizSessionRepositoryImpl(
                 currentQuestionIndex = currentQuestionIndex,
                 currentQuestionId = currentQuestionId,
                 isLoggingEnabled = isLoggingEnabled,
-                submissionMode = submissionMode,
+                sessionMode = sessionMode,
                 entryName = entryName,
                 selectedDifficultyTiers = selectedDifficultyTiers,
             )
@@ -204,7 +204,7 @@ internal class QuizSessionRepositoryImpl(
         currentQuestionIndex: Int,
         currentQuestionId: Long?,
         isLoggingEnabled: Boolean,
-        submissionMode: SubmissionMode,
+        sessionMode: SessionMode,
         currentSessionId: String,
         entryName: String,
         selectedDifficultyTiers: Set<DifficultyTier>,
@@ -234,7 +234,7 @@ internal class QuizSessionRepositoryImpl(
             currentQuestionId = currentQuestionId,
             updatedAt = now,
             isLoggingEnabled = isLoggingEnabled,
-            submissionMode = submissionMode.name,
+            sessionMode = sessionMode.name,
             selectedDifficultyTiers = selectedDifficultyTiers.map { it.name }.sorted().joinToString(","),
         )
 
@@ -296,7 +296,7 @@ private fun QuizSession.toEntity() = QuizHistoryEntity(
     currentQuestionId = currentQuestionId,
     updatedAt = updatedAtEpochMillis,
     isLoggingEnabled = isLoggingEnabled,
-    submissionMode = submissionMode.name,
+    sessionMode = sessionMode.name,
     selectedDifficultyTiers = selectedDifficultyTiers.map { it.name }.sorted().joinToString(","),
 )
 
@@ -317,7 +317,7 @@ private fun QuizHistoryEntity.toQuizSession() = QuizSession(
     currentQuestionId = currentQuestionId,
     updatedAtEpochMillis = updatedAt,
     isLoggingEnabled = isLoggingEnabled,
-    submissionMode = runCatching { SubmissionMode.valueOf(submissionMode) }.getOrDefault(SubmissionMode.INSTANT),
+    sessionMode = runCatching { SessionMode.valueOf(sessionMode) }.getOrDefault(SessionMode.INSTANT),
     selectedDifficultyTiers = if (selectedDifficultyTiers.isBlank()) {
         emptySet()
     } else {

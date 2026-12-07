@@ -1,6 +1,6 @@
 package com.medqb.app.shared.domain.repository
 
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -11,10 +11,10 @@ interface SettingsRepository {
     val showMetadata: StateFlow<Boolean>
     val fontScalePreference: StateFlow<Float?>
     val isLoggingEnabled: StateFlow<Boolean>
-    val submissionMode: StateFlow<SubmissionMode>
+    val sessionMode: StateFlow<SessionMode>
 
     fun setShowMetadata(enabled: Boolean)
     fun setFontScalePreference(scale: Float?)
     fun setLoggingEnabled(enabled: Boolean)
-    fun setSubmissionMode(mode: SubmissionMode)
+    fun setSessionMode(mode: SessionMode)
 }

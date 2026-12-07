@@ -18,11 +18,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterAltOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -33,14 +35,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.ui.components.ToggleSegmentedListItem
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
@@ -54,24 +60,27 @@ internal fun FilterToggleSegmentedItem(
     onCheckedChange: (Boolean) -> Unit,
     index: Int,
     count: Int,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val motionScheme = MaterialTheme.motionScheme
 
     val iconContainerColor by animateColorAsState(
-        targetValue = if (checked)
-            MaterialTheme.colorScheme.secondary
-        else
-            MaterialTheme.colorScheme.surfaceContainerHighest,
+        targetValue = when {
+            !enabled -> MaterialTheme.colorScheme.surfaceContainerLow
+            checked -> MaterialTheme.colorScheme.secondary
+            else -> MaterialTheme.colorScheme.surfaceContainerHighest
+        },
         animationSpec = motionScheme.defaultEffectsSpec(),
         label = "toggleItemIconContainerColor"
     )
 
     val iconColor by animateColorAsState(
-        targetValue = if (checked)
-            MaterialTheme.colorScheme.onSecondary
-        else
-            MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = when {
+            !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            checked -> MaterialTheme.colorScheme.onSecondary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
         animationSpec = motionScheme.defaultEffectsSpec(),
         label = "toggleItemIconColor"
     )
@@ -81,6 +90,7 @@ internal fun FilterToggleSegmentedItem(
         description = description,
         checked = checked,
         onCheckedChange = onCheckedChange,
+        enabled = enabled,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         modifier = modifier,
         leadingContent = {
@@ -390,6 +400,99 @@ internal fun FilterSelectionSegmentedItem(
         },
         modifier = modifier.fillMaxWidth(),
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SessionModeCard(
+    selectedMode: SessionMode,
+    onSelectMode: (SessionMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Session Mode",
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = selectedMode.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val modes = SessionMode.entries
+                modes.forEachIndexed { index, mode ->
+                    val shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    }
+                    ToggleButton(
+                        checked = mode == selectedMode,
+                        onCheckedChange = { onSelectMode(mode) },
+                        shapes = shapes,
+                        colors = ToggleButtonDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("session_mode_${mode.name.lowercase()}"),
+                    ) {
+                        Text(
+                            text = mode.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

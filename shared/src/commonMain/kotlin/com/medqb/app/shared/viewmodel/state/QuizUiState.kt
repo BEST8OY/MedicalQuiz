@@ -3,7 +3,7 @@ package com.medqb.app.shared.viewmodel.state
 import com.medqb.app.shared.model.Answer
 import com.medqb.app.shared.model.Question
 import com.medqb.app.shared.model.QuestionPerformance
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.TextHighlight
 
 /**
@@ -30,7 +30,7 @@ data class QuizUiState(
 
     val currentPerformance: QuestionPerformance? = null,
     val isLoggingEnabled: Boolean = false,
-    val submissionMode: SubmissionMode = SubmissionMode.INSTANT,
+    val sessionMode: SessionMode = SessionMode.INSTANT,
     val showMetadata: Boolean = true,
     val fontScalePreference: Float? = null,
     val isCurrentQuestionMarked: Boolean = false,
@@ -47,6 +47,9 @@ data class QuizUiState(
 
     val toolbarTitle: String
         get() = entryName.ifBlank { databaseName }
+
+    val isResultRevealed: Boolean
+        get() = answerSubmitted || sessionMode == SessionMode.STUDY
 
     companion object {
         val EMPTY = QuizUiState()

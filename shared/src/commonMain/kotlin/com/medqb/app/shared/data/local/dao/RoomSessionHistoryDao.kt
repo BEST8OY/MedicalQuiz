@@ -23,11 +23,11 @@ interface RoomSessionHistoryDao {
         INSERT INTO quiz_history
         (session_id, database_name, entry_name, selected_subject_ids, excluded_subject_ids,
          selected_system_ids, excluded_system_ids, status_filter, current_question_index,
-         current_question_id, updated_at, is_logging_enabled, submission_mode, selected_difficulty_tiers)
+         current_question_id, updated_at, is_logging_enabled, session_mode, selected_difficulty_tiers)
         VALUES
         (:sessionId, :databaseName, TRIM(:entryName), :selectedSubjectIds, :excludedSubjectIds,
          :selectedSystemIds, :excludedSystemIds, :statusFilter, :currentQuestionIndex,
-         :currentQuestionId, :updatedAt, :isLoggingEnabled, :submissionMode, :selectedDifficultyTiers)
+         :currentQuestionId, :updatedAt, :isLoggingEnabled, :sessionMode, :selectedDifficultyTiers)
         ON CONFLICT(session_id) DO UPDATE SET
             database_name = excluded.database_name,
             entry_name = CASE
@@ -43,7 +43,7 @@ interface RoomSessionHistoryDao {
             current_question_id = excluded.current_question_id,
             updated_at = excluded.updated_at,
             is_logging_enabled = excluded.is_logging_enabled,
-            submission_mode = excluded.submission_mode,
+            session_mode = excluded.session_mode,
             selected_difficulty_tiers = excluded.selected_difficulty_tiers
         """
     )
@@ -60,7 +60,7 @@ interface RoomSessionHistoryDao {
         currentQuestionId: Long?,
         updatedAt: Long,
         isLoggingEnabled: Boolean,
-        submissionMode: String,
+        sessionMode: String,
         selectedDifficultyTiers: String,
     )
 
@@ -114,7 +114,7 @@ interface RoomSessionHistoryDao {
         currentQuestionId = entity.currentQuestionId,
         updatedAt = entity.updatedAt,
         isLoggingEnabled = entity.isLoggingEnabled,
-        submissionMode = entity.submissionMode,
+        sessionMode = entity.sessionMode,
         selectedDifficultyTiers = entity.selectedDifficultyTiers,
     )
 }

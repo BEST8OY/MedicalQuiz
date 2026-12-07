@@ -291,7 +291,7 @@ private fun QuizQuestionCard(
     val correctAnswerId = displayState.correctAnswerId
     val answerPercentages = remember(displayAnswers) { computeAnswerPercentages(displayAnswers) }
     var keyInfoToggled by rememberSaveable(displayQuestion.id) { mutableStateOf<Boolean?>(null) }
-    val isKeyInfoActive = keyInfoToggled ?: displayState.answerSubmitted
+    val isKeyInfoActive = keyInfoToggled ?: displayState.isResultRevealed
     var attendingTipVisible by rememberSaveable(displayQuestion.id) { mutableStateOf(false) }
     var showLabsSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -350,7 +350,7 @@ private fun QuizQuestionCard(
                 sanitizedAnswers = activeContent.sanitizedAnswers,
                 selectedAnswerId = displayState.selectedAnswerId,
                 correctAnswerId = correctAnswerId,
-                answerSubmitted = displayState.answerSubmitted,
+                answerSubmitted = displayState.isResultRevealed,
                 answerPercentages = answerPercentages,
                 onAnswerSelected = { answerId ->
                     highlightHostState.dismiss()

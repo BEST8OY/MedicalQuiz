@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,10 +16,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.Answer
 import com.medqb.app.shared.model.Question
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.media.MediaHandler
@@ -64,7 +67,7 @@ class QuizRootUiTest {
     )
 
     private fun sampleState(
-        submissionMode: SubmissionMode = SubmissionMode.MANUAL,
+        sessionMode: SessionMode = SessionMode.MANUAL,
         selectedAnswerId: Int? = null,
         answerSubmitted: Boolean = false,
         currentQuestionIndex: Int = 1,
@@ -82,7 +85,7 @@ class QuizRootUiTest {
             correctAnswerId = 1,
             selectedAnswerId = selectedAnswerId,
             answerSubmitted = answerSubmitted,
-            submissionMode = submissionMode,
+            sessionMode = sessionMode,
         )
     }
 
@@ -97,7 +100,7 @@ class QuizRootUiTest {
         setContent {
             ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
                 QuizRoot(
-                    state = sampleState(submissionMode = SubmissionMode.INSTANT),
+                    state = sampleState(sessionMode = SessionMode.INSTANT),
                     mediaHandler = testMediaHandler(),
                     onAnswerSelected = { events += "select:$it" },
                     onSubmitAnswer = { events += "submit" },
@@ -117,7 +120,7 @@ class QuizRootUiTest {
             ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
                 QuizRoot(
                     state = sampleState(
-                        submissionMode = SubmissionMode.MANUAL,
+                        sessionMode = SessionMode.MANUAL,
                         selectedAnswerId = 1,
                     ),
                     mediaHandler = testMediaHandler(),
@@ -132,6 +135,35 @@ class QuizRootUiTest {
 
         onNodeWithText("Submit").assertIsDisplayed().performClick()
         assertEquals(listOf("select:2", "submit"), events)
+    }
+
+    @Test
+    fun studyModeRevealsAnswerAndExplanationImmediatelyAndIgnoresClicks() = runComposeUiTest {
+        val events = mutableListOf<String>()
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
+                QuizRoot(
+                    state = sampleState(sessionMode = SessionMode.STUDY),
+                    mediaHandler = testMediaHandler(),
+                    onAnswerSelected = { events += "select:$it" },
+                    onSubmitAnswer = { events += "submit" },
+                )
+            }
+        }
+
+        onNodeWithText("75%").assertIsDisplayed()
+        onNodeWithText("25%").assertIsDisplayed()
+        onNodeWithText("Explanation details.").assertIsDisplayed()
+        onNodeWithText("Submit").assertDoesNotExist()
+        onNodeWithText("Option Alpha").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Correct answer"),
+        )
+        onNodeWithText("Option Beta").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Not selected"),
+        )
+
+        onNodeWithText("Option Beta").performClick()
+        assertTrue(events.isEmpty())
     }
 
     @Test
@@ -239,7 +271,7 @@ class QuizRootUiTest {
             ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(360.dp, 800.dp)) {
                 QuizRoot(
                     state = sampleState(
-                        submissionMode = SubmissionMode.MANUAL,
+                        sessionMode = SessionMode.MANUAL,
                         selectedAnswerId = 1,
                     ),
                     mediaHandler = testMediaHandler(),

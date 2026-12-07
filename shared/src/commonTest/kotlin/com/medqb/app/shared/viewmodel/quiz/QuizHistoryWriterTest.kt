@@ -6,9 +6,9 @@ import com.medqb.app.shared.model.AppSettings
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionFilter
 import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.StatusScope
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.viewmodel.FakeQuizSessionRepository
 import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
 import com.medqb.app.shared.viewmodel.state.QuizUiState
@@ -38,7 +38,7 @@ class QuizHistoryWriterTest {
                 initialQuestionIndex = 4,
                 initialQuestionId = 99L,
                 isLoggingEnabled = true,
-                submissionMode = SubmissionMode.MANUAL,
+                sessionMode = SessionMode.MANUAL,
             ),
             savedStateHandle = handle,
             filterStateRepository = filterRepo,
@@ -50,16 +50,16 @@ class QuizHistoryWriterTest {
                 showMetadata = true,
                 fontScalePreference = null,
                 isLoggingEnabled = false,
-                submissionMode = SubmissionMode.INSTANT,
+                sessionMode = SessionMode.INSTANT,
             ),
         )
         assertEquals("My Quiz", initialState.entryName)
         assertEquals(4, initialState.currentQuestionIndex)
         assertTrue(initialState.isLoggingEnabled)
-        assertEquals(SubmissionMode.MANUAL, initialState.submissionMode)
+        assertEquals(SessionMode.MANUAL, initialState.sessionMode)
         assertTrue(initialState.isLoading)
         assertTrue(writer.isLoggingSettingLocked)
-        assertTrue(writer.isSubmissionModeLocked)
+        assertTrue(writer.isSessionModeLocked)
         assertEquals("cardio", writer.expectedDatabaseName)
         assertEquals(99L, writer.currentQuestionId)
         assertTrue(handle.get<Any>(QuizHistoryWriter.KEY_FILTER_SELECTED_SUBJECTS) is LongArray)
@@ -77,7 +77,7 @@ class QuizHistoryWriterTest {
                 entryName = "Old Quiz",
                 initialQuestionId = 5L,
                 isLoggingEnabled = false,
-                submissionMode = SubmissionMode.MANUAL,
+                sessionMode = SessionMode.MANUAL,
             ),
             savedStateHandle = handle,
             filterStateRepository = filterRepo,
@@ -90,18 +90,18 @@ class QuizHistoryWriterTest {
                 showMetadata = true,
                 fontScalePreference = null,
                 isLoggingEnabled = true,
-                submissionMode = SubmissionMode.INSTANT,
+                sessionMode = SessionMode.INSTANT,
             ),
         )
 
         assertEquals("", writer.sessionId)
         assertNull(writer.currentQuestionId)
         assertFalse(writer.isLoggingSettingLocked)
-        assertFalse(writer.isSubmissionModeLocked)
+        assertFalse(writer.isSessionModeLocked)
         assertEquals(setOf(20L), writer.sessionFilter.selectedSubjectIds)
         assertEquals("", handle.get<String>(QuizHistoryWriter.KEY_ENTRY_NAME))
         assertEquals(true, handle.get<Boolean>(QuizHistoryWriter.KEY_IS_LOGGING_ENABLED))
-        assertEquals(SubmissionMode.INSTANT.name, handle.get<String>(QuizHistoryWriter.KEY_SUBMISSION_MODE))
+        assertEquals(SessionMode.INSTANT.name, handle.get<String>(QuizHistoryWriter.KEY_SESSION_MODE))
     }
 
     @Test
@@ -138,7 +138,7 @@ class QuizHistoryWriterTest {
             entryName = "Session",
             currentQuestionIndex = 2,
             isLoggingEnabled = true,
-            submissionMode = SubmissionMode.INSTANT,
+            sessionMode = SessionMode.INSTANT,
         )
         writer.saveFilter(QuestionFilter.create(selectedSubjectIds = setOf(7L)))
         writer.enqueueHistoryWrite(snapshot, questionId = 42L)

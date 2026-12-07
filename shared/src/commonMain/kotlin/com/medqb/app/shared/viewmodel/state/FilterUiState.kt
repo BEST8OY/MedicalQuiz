@@ -3,9 +3,9 @@ package com.medqb.app.shared.viewmodel.state
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.Subject
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.model.System
 
 /**
@@ -25,7 +25,7 @@ data class FilterUiState(
     val systemsResource: Resource<List<System>> = Resource.Success(emptyList()),
     val previewQuestionCount: Int = 0,
     val isLoggingEnabled: Boolean = false,
-    val submissionMode: SubmissionMode = SubmissionMode.INSTANT,
+    val sessionMode: SessionMode = SessionMode.INSTANT,
     val activePane: FilterPane = FilterPane.Filters,
     val historyEntries: List<QuizSession> = emptyList(),
     val markedQuestionCount: Int = 0,

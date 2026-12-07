@@ -28,9 +28,9 @@ import com.medqb.app.shared.model.QuestionFilter
 import com.medqb.app.shared.model.QuestionPerformance
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.SnackbarMessage
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.Subject
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.model.System
 import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.model.canonicalizeDbName
@@ -48,12 +48,12 @@ class FakeSettingsRepository(
     showMetadata: Boolean = true,
     fontScalePreference: Float? = null,
     isLoggingEnabled: Boolean = false,
-    submissionMode: SubmissionMode = SubmissionMode.INSTANT,
+    sessionMode: SessionMode = SessionMode.INSTANT,
 ) : SettingsRepository {
     override val showMetadata = MutableStateFlow(showMetadata)
     override val fontScalePreference = MutableStateFlow(fontScalePreference)
     override val isLoggingEnabled = MutableStateFlow(isLoggingEnabled)
-    override val submissionMode = MutableStateFlow(submissionMode)
+    override val sessionMode = MutableStateFlow(sessionMode)
 
     var loggingToggles = 0
 
@@ -70,8 +70,8 @@ class FakeSettingsRepository(
         isLoggingEnabled.value = enabled
     }
 
-    override fun setSubmissionMode(mode: SubmissionMode) {
-        submissionMode.value = mode
+    override fun setSessionMode(mode: SessionMode) {
+        sessionMode.value = mode
     }
 }
 
@@ -238,7 +238,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
     var lastAppendedQuestionId: Long? = null
     var lastAppendedQuestionIndex: Int = -1
     var lastAppendedIsLoggingEnabled: Boolean = false
-    var lastAppendedSubmissionMode: SubmissionMode = SubmissionMode.INSTANT
+    var lastAppendedSessionMode: SessionMode = SessionMode.INSTANT
     val restorableEntries = mutableMapOf<String, QuizSession>()
 
     override fun generateSessionId(databaseName: String): String {
@@ -259,7 +259,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
         currentQuestionIndex: Int,
         currentQuestionId: Long?,
         isLoggingEnabled: Boolean,
-        submissionMode: SubmissionMode,
+        sessionMode: SessionMode,
         currentSessionId: String,
         entryName: String,
         selectedDifficultyTiers: Set<DifficultyTier>,
@@ -277,7 +277,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
                     currentQuestionIndex = currentQuestionIndex,
                     currentQuestionId = currentQuestionId,
                     isLoggingEnabled = isLoggingEnabled,
-                    submissionMode = submissionMode,
+                    sessionMode = sessionMode,
                     currentSessionId = currentSessionId,
                     entryName = entryName,
                     selectedDifficultyTiers = selectedDifficultyTiers,
@@ -296,7 +296,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
                 currentQuestionIndex = currentQuestionIndex,
                 currentQuestionId = currentQuestionId,
                 isLoggingEnabled = isLoggingEnabled,
-                submissionMode = submissionMode,
+                sessionMode = sessionMode,
                 resolvedId = currentSessionId,
                 entryName = entryName,
                 selectedDifficultyTiers = selectedDifficultyTiers,
@@ -314,7 +314,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
         currentQuestionIndex: Int,
         currentQuestionId: Long?,
         isLoggingEnabled: Boolean,
-        submissionMode: SubmissionMode,
+        sessionMode: SessionMode,
         currentSessionId: String,
         entryName: String,
         selectedDifficultyTiers: Set<DifficultyTier>,
@@ -331,7 +331,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
             currentQuestionIndex = currentQuestionIndex,
             currentQuestionId = currentQuestionId,
             isLoggingEnabled = isLoggingEnabled,
-            submissionMode = submissionMode,
+            sessionMode = sessionMode,
             resolvedId = resolvedId,
             entryName = entryName,
             selectedDifficultyTiers = selectedDifficultyTiers,
@@ -349,7 +349,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
         currentQuestionIndex: Int,
         currentQuestionId: Long?,
         isLoggingEnabled: Boolean,
-        submissionMode: SubmissionMode,
+        sessionMode: SessionMode,
         resolvedId: String,
         entryName: String,
         selectedDifficultyTiers: Set<DifficultyTier>,
@@ -365,7 +365,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
         lastAppendedQuestionId = currentQuestionId
         lastAppendedQuestionIndex = currentQuestionIndex
         lastAppendedIsLoggingEnabled = isLoggingEnabled
-        lastAppendedSubmissionMode = submissionMode
+        lastAppendedSessionMode = sessionMode
         appendedCalls += QuizSession(
             id = resolvedId,
             databaseName = databaseName,
@@ -378,7 +378,7 @@ class FakeQuizSessionRepository : QuizSessionRepository {
             currentQuestionIndex = currentQuestionIndex,
             currentQuestionId = currentQuestionId,
             isLoggingEnabled = isLoggingEnabled,
-            submissionMode = submissionMode,
+            sessionMode = sessionMode,
             selectedDifficultyTiers = selectedDifficultyTiers,
         )
     }

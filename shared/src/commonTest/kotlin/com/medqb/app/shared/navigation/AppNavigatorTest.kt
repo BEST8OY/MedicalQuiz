@@ -3,7 +3,7 @@ package com.medqb.app.shared.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -176,21 +176,28 @@ class AppNavigatorTest {
                 initialQuestionIndex = 5,
                 initialQuestionId = 42L,
                 isLoggingEnabled = true,
-                submissionMode = SubmissionMode.MANUAL,
+                sessionMode = SessionMode.MANUAL,
             ),
             MedQBRoutes.Quiz(
                 sessionId = "456",
                 entryName = "Instant Quiz",
                 initialQuestionIndex = 0,
                 isLoggingEnabled = false,
-                submissionMode = SubmissionMode.INSTANT,
+                sessionMode = SessionMode.INSTANT,
             ),
             MedQBRoutes.Quiz(
                 sessionId = "789",
+                entryName = "Study Quiz",
+                initialQuestionIndex = 0,
+                isLoggingEnabled = false,
+                sessionMode = SessionMode.STUDY,
+            ),
+            MedQBRoutes.Quiz(
+                sessionId = "790",
                 entryName = "Default Mode Quiz",
                 initialQuestionIndex = 0,
                 isLoggingEnabled = null,
-                submissionMode = null,
+                sessionMode = null,
             ),
             MedQBRoutes.Settings,
             MedQBRoutes.MediaViewer(files = listOf("img1.png", "img2.png"), startIndex = 1),

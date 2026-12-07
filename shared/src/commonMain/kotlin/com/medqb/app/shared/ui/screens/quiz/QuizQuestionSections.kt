@@ -238,7 +238,7 @@ internal fun QuizExplanationAndMetadata(
     val defaultSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
 
     AnimatedVisibility(
-        visible = state.answerSubmitted && explanationHtml.isNotBlank(),
+        visible = state.isResultRevealed && explanationHtml.isNotBlank(),
         enter = fadeIn(
             animationSpec = defaultEffectsSpec,
         ) + expandVertically(

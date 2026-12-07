@@ -19,7 +19,7 @@ data class QuizSession(
     val currentQuestionId: Long? = null,
     val updatedAtEpochMillis: Long = 0,
     val isLoggingEnabled: Boolean = false,
-    val submissionMode: SubmissionMode = SubmissionMode.INSTANT,
+    val sessionMode: SessionMode = SessionMode.INSTANT,
     val selectedDifficultyTiers: Set<DifficultyTier> = emptySet(),
 ) {
     val filter: QuestionFilter

@@ -15,9 +15,8 @@ import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.model.QuestionPerformance
 import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
-import com.medqb.app.shared.model.StatusScope
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.model.TextHighlight
 import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
 import kotlin.test.AfterTest
@@ -396,11 +395,11 @@ class QuizViewModelTest {
     }
 
     @Test
-    fun submissionModeRestoredFromSettingsWhenNotSaved() = runQuizTest {
+    fun sessionModeRestoredFromSettingsWhenNotSaved() = runQuizTest {
         val provider = FakeDatabaseProvider()
         val holder = ActiveDatabaseHolder()
         val viewModel = buildQuizViewModel(
-            settingsRepository = FakeSettingsRepository(submissionMode = SubmissionMode.MANUAL),
+            settingsRepository = FakeSettingsRepository(sessionMode = SessionMode.MANUAL),
             textHighlightsRepository = FakeTextHighlightsRepository(),
             sessionRepository = FakeQuizSessionRepository(),
             savedStateHandle = SavedStateHandle(),
@@ -412,7 +411,7 @@ class QuizViewModelTest {
         provider.installInto(holder)
         advanceUntilIdle()
 
-        assertEquals(SubmissionMode.MANUAL, viewModel.state.value.submissionMode)
+        assertEquals(SessionMode.MANUAL, viewModel.state.value.sessionMode)
     }
 
     @Test
@@ -420,21 +419,21 @@ class QuizViewModelTest {
         val provider = FakeDatabaseProvider()
         val holder = ActiveDatabaseHolder()
         val settings = FakeSettingsRepository(
-            submissionMode = SubmissionMode.INSTANT,
+            sessionMode = SessionMode.INSTANT,
             isLoggingEnabled = true,
         )
         val viewModel = createViewModel(provider, holder, settings = settings)
         provider.installInto(holder)
         advanceUntilIdle()
 
-        assertEquals(SubmissionMode.INSTANT, viewModel.state.value.submissionMode)
+        assertEquals(SessionMode.INSTANT, viewModel.state.value.sessionMode)
         assertTrue(viewModel.state.value.isLoggingEnabled)
 
-        settings.setSubmissionMode(SubmissionMode.MANUAL)
+        settings.setSessionMode(SessionMode.MANUAL)
         settings.setLoggingEnabled(false)
         advanceUntilIdle()
 
-        assertEquals(SubmissionMode.MANUAL, viewModel.state.value.submissionMode)
+        assertEquals(SessionMode.MANUAL, viewModel.state.value.sessionMode)
         assertFalse(viewModel.state.value.isLoggingEnabled)
     }
 
@@ -477,14 +476,14 @@ class QuizViewModelTest {
         val provider = FakeDatabaseProvider()
         val holder = ActiveDatabaseHolder()
         val settings = FakeSettingsRepository(
-            submissionMode = SubmissionMode.INSTANT,
+            sessionMode = SessionMode.INSTANT,
             isLoggingEnabled = true,
         )
         val savedStateHandle = SavedStateHandle(
             mapOf(
                 "sessionId" to "history_session_123",
                 "isLoggingEnabled" to false,
-                "submissionMode" to SubmissionMode.MANUAL.name,
+                "sessionMode" to SessionMode.MANUAL.name,
             )
         )
         val viewModel = buildQuizViewModel(
@@ -501,15 +500,15 @@ class QuizViewModelTest {
         advanceUntilIdle()
 
         // Restored history session rules are preserved despite global settings being INSTANT / true
-        assertEquals(SubmissionMode.MANUAL, viewModel.state.value.submissionMode)
+        assertEquals(SessionMode.MANUAL, viewModel.state.value.sessionMode)
         assertFalse(viewModel.state.value.isLoggingEnabled)
 
         // Global settings changing should not overwrite the restored history session rules
-        settings.setSubmissionMode(SubmissionMode.INSTANT)
+        settings.setSessionMode(SessionMode.INSTANT)
         settings.setLoggingEnabled(true)
         advanceUntilIdle()
 
-        assertEquals(SubmissionMode.MANUAL, viewModel.state.value.submissionMode)
+        assertEquals(SessionMode.MANUAL, viewModel.state.value.sessionMode)
         assertFalse(viewModel.state.value.isLoggingEnabled)
     }
 
@@ -885,12 +884,12 @@ class QuizViewModelTest {
         val holder = ActiveDatabaseHolder()
         val settings = FakeSettingsRepository(
             isLoggingEnabled = true,
-            submissionMode = SubmissionMode.INSTANT
+            sessionMode = SessionMode.INSTANT
         )
         val handle = SavedStateHandle(
             mapOf(
                 "isLoggingEnabled" to false,
-                "submissionMode" to SubmissionMode.MANUAL.name
+                "sessionMode" to SessionMode.MANUAL.name
             )
         )
         val viewModel = buildQuizViewModel(
@@ -907,7 +906,7 @@ class QuizViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.state.value.isLoggingEnabled)
-        assertEquals(SubmissionMode.MANUAL, viewModel.state.value.submissionMode)
+        assertEquals(SessionMode.MANUAL, viewModel.state.value.sessionMode)
     }
 
     @Test
@@ -1171,7 +1170,7 @@ class QuizViewModelTest {
         val holder = ActiveDatabaseHolder()
         val settings = FakeSettingsRepository(
             isLoggingEnabled = true,
-            submissionMode = SubmissionMode.INSTANT,
+            sessionMode = SessionMode.INSTANT,
         )
         val sessionRepo = FakeQuizSessionRepository()
         val handle = SavedStateHandle()
@@ -1188,10 +1187,10 @@ class QuizViewModelTest {
         provider.installInto(holder)
         advanceUntilIdle()
 
-        settings.setSubmissionMode(SubmissionMode.MANUAL)
+        settings.setSessionMode(SessionMode.MANUAL)
         advanceUntilIdle()
-        assertEquals(SubmissionMode.MANUAL, vm1.state.value.submissionMode)
-        assertEquals(SubmissionMode.MANUAL, sessionRepo.lastAppendedSubmissionMode)
+        assertEquals(SessionMode.MANUAL, vm1.state.value.sessionMode)
+        assertEquals(SessionMode.MANUAL, sessionRepo.lastAppendedSessionMode)
 
         // Simulate process death with the same SavedStateHandle on a fresh quiz
         val vm2 = buildQuizViewModel(
@@ -1411,7 +1410,7 @@ class QuizViewModelTest {
         val holder = ActiveDatabaseHolder()
         val settings = FakeSettingsRepository(
             isLoggingEnabled = true,
-            submissionMode = SubmissionMode.INSTANT,
+            sessionMode = SessionMode.INSTANT,
         )
         val sessionRepo = FakeQuizSessionRepository()
         val handle = SavedStateHandle()
@@ -1421,7 +1420,7 @@ class QuizViewModelTest {
                 databaseName = "bankA",
                 entryName = "Restored A",
                 isLoggingEnabled = false,
-                submissionMode = SubmissionMode.MANUAL,
+                sessionMode = SessionMode.MANUAL,
             ),
             settingsRepository = settings,
             textHighlightsRepository = FakeTextHighlightsRepository(),
@@ -1436,7 +1435,7 @@ class QuizViewModelTest {
         advanceUntilIdle()
         assertEquals("sess-A", sessionRepo.lastAppendedSessionId)
         assertFalse(viewModel.state.value.isLoggingEnabled)
-        assertEquals(SubmissionMode.MANUAL, viewModel.state.value.submissionMode)
+        assertEquals(SessionMode.MANUAL, viewModel.state.value.sessionMode)
 
         // Transition through null (closing DB) before installing bankB
         holder.closeDatabase()
@@ -1453,10 +1452,10 @@ class QuizViewModelTest {
         assertTrue(sessionRepo.lastAppendedSessionId.isNotBlank())
         // bankB must adopt global settings and remain unlocked to runtime changes
         assertTrue(viewModel.state.value.isLoggingEnabled)
-        assertEquals(SubmissionMode.INSTANT, viewModel.state.value.submissionMode)
-        settings.setSubmissionMode(SubmissionMode.MANUAL)
+        assertEquals(SessionMode.INSTANT, viewModel.state.value.sessionMode)
+        settings.setSessionMode(SessionMode.MANUAL)
         advanceUntilIdle()
-        assertEquals(SubmissionMode.MANUAL, viewModel.state.value.submissionMode)
+        assertEquals(SessionMode.MANUAL, viewModel.state.value.sessionMode)
     }
 
     @Test
@@ -1554,6 +1553,33 @@ class QuizViewModelTest {
         assertEquals(1, viewModel.state.value.currentQuestionIndex)
         assertEquals(2L, viewModel.state.value.currentQuestion?.id)
         assertEquals(setOf(55L), sessionRepo.lastAppendedSubjectIds)
+    }
+
+    @Test
+    fun studyModeRevealsResultWithoutRecordingSelectionOrLogs() = runQuizTest {
+        val provider = FakeDatabaseProvider()
+        val holder = ActiveDatabaseHolder()
+        val settings = FakeSettingsRepository(
+            isLoggingEnabled = true,
+            sessionMode = SessionMode.STUDY,
+        )
+        val viewModel = createViewModel(provider, holder, settings = settings)
+        provider.installInto(holder)
+        advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertEquals(SessionMode.STUDY, state.sessionMode)
+        assertTrue(state.isResultRevealed)
+        assertFalse(state.answerSubmitted)
+        assertNull(state.selectedAnswerId)
+
+        viewModel.onAnswerSelected(2L)
+        viewModel.submitAnswer(timeTaken = 5L)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.selectedAnswerId)
+        assertFalse(viewModel.state.value.answerSubmitted)
+        assertTrue(provider.loggedAnswers.isEmpty())
     }
 }
 

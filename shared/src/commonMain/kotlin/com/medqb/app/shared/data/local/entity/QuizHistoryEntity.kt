@@ -36,8 +36,8 @@ data class QuizHistoryEntity(
     val updatedAt: Long = 0,
     @ColumnInfo(name = "is_logging_enabled")
     val isLoggingEnabled: Boolean = false,
-    @ColumnInfo(name = "submission_mode")
-    val submissionMode: String = "INSTANT",
+    @ColumnInfo(name = "session_mode")
+    val sessionMode: String = "INSTANT",
     @ColumnInfo(name = "selected_difficulty_tiers", defaultValue = "")
     val selectedDifficultyTiers: String = "",
 )

@@ -2,7 +2,7 @@ package com.medqb.app.shared.navigation
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -36,7 +36,7 @@ sealed interface MedQBRoutes : NavKey {
         val initialQuestionIndex: Int = 0,
         val initialQuestionId: Long? = null,
         val isLoggingEnabled: Boolean? = null,
-        val submissionMode: SubmissionMode? = null,
+        val sessionMode: SessionMode? = null,
     ) : MedQBRoutes
 
     @Serializable

@@ -13,9 +13,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.StatusScope
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import com.medqb.app.shared.viewmodel.state.FilterPane
 import com.medqb.app.shared.viewmodel.state.FilterUiState
@@ -45,7 +45,7 @@ class FilterHubScreenUiTest {
         selectedSubjectIds = selectedSubjectIds,
         previewQuestionCount = previewCount,
         isLoggingEnabled = true,
-        submissionMode = SubmissionMode.MANUAL,
+        sessionMode = SessionMode.MANUAL,
         activePane = activePane,
         historyEntries = listOf(sampleSession),
     )
@@ -56,7 +56,7 @@ class FilterHubScreenUiTest {
         var dismissSnackbarClicks = 0
         var clearClicks = 0
         var loggingToggled: Boolean? = null
-        var submissionToggled: SubmissionMode? = null
+        var sessionModeSelected: SessionMode? = null
 
         setContent {
             ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
@@ -65,7 +65,7 @@ class FilterHubScreenUiTest {
                     onStartQuiz = { startClicks++ },
                     onClearFilters = { clearClicks++ },
                     onLoggingToggle = { loggingToggled = it },
-                    onSubmissionModeToggle = { submissionToggled = it },
+                    onSessionModeChange = { sessionModeSelected = it },
                     onDismissSnackbar = { dismissSnackbarClicks++ },
                 )
             }
@@ -74,8 +74,8 @@ class FilterHubScreenUiTest {
         onNodeWithText("Track Session Progress").performScrollTo().performClick()
         assertEquals(false, loggingToggled)
 
-        onNodeWithText("Manual Submission").performScrollTo().performClick()
-        assertEquals(SubmissionMode.INSTANT, submissionToggled)
+        onNodeWithText("Instant").performScrollTo().performClick()
+        assertEquals(SessionMode.INSTANT, sessionModeSelected)
 
         onNodeWithText("Reset").performScrollTo().performClick()
         assertEquals(1, clearClicks)

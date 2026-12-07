@@ -11,7 +11,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.medqb.app.shared.domain.repository.SettingsRepository
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.platform.StoragePaths
 import kotlinx.coroutines.CancellationException
@@ -67,13 +67,13 @@ internal class SettingsRepositoryImpl(
         .map { it[PreferenceKeys.LOGGING_ENABLED] ?: false }
         .stateIn(ioScope, SharingStarted.Eagerly, false)
 
-    override val submissionMode: StateFlow<SubmissionMode> = preferencesFlow
+    override val sessionMode: StateFlow<SessionMode> = preferencesFlow
         .map { prefs ->
-            prefs[PreferenceKeys.SUBMISSION_MODE]
-                ?.let { name -> runCatching { SubmissionMode.valueOf(name) }.getOrNull() }
-                ?: SubmissionMode.INSTANT
+            prefs[PreferenceKeys.SESSION_MODE]
+                ?.let { name -> runCatching { SessionMode.valueOf(name) }.getOrNull() }
+                ?: SessionMode.INSTANT
         }
-        .stateIn(ioScope, SharingStarted.Eagerly, SubmissionMode.INSTANT)
+        .stateIn(ioScope, SharingStarted.Eagerly, SessionMode.INSTANT)
 
     /**
      * Fire-and-forget persistence, guarded: a failed write (e.g. disk full) must log
@@ -102,13 +102,13 @@ internal class SettingsRepositoryImpl(
     override fun setLoggingEnabled(enabled: Boolean) =
         editPreferences { it[PreferenceKeys.LOGGING_ENABLED] = enabled }
 
-    override fun setSubmissionMode(mode: SubmissionMode) =
-        editPreferences { it[PreferenceKeys.SUBMISSION_MODE] = mode.name }
+    override fun setSessionMode(mode: SessionMode) =
+        editPreferences { it[PreferenceKeys.SESSION_MODE] = mode.name }
 
     private object PreferenceKeys {
         val SHOW_METADATA = booleanPreferencesKey("show_metadata")
         val FONT_SCALE = floatPreferencesKey("font_scale")
         val LOGGING_ENABLED = booleanPreferencesKey("logging_enabled")
-        val SUBMISSION_MODE = stringPreferencesKey("submission_mode")
+        val SESSION_MODE = stringPreferencesKey("session_mode")
     }
 }

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "08ba871d071e57060fd73c37237d6f41",
+    "identityHash": "fa7be53d9dfee38727f3a2e70f53fda1",
     "entities": [
       {
         "tableName": "text_highlights",
@@ -242,7 +242,7 @@
       },
       {
         "tableName": "quiz_history",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`session_id` TEXT NOT NULL, `database_name` TEXT NOT NULL, `entry_name` TEXT NOT NULL, `selected_subject_ids` TEXT NOT NULL, `excluded_subject_ids` TEXT NOT NULL DEFAULT '', `selected_system_ids` TEXT NOT NULL, `excluded_system_ids` TEXT NOT NULL DEFAULT '', `status_filter` TEXT NOT NULL, `current_question_index` INTEGER NOT NULL, `current_question_id` INTEGER, `updated_at` INTEGER NOT NULL, `is_logging_enabled` INTEGER NOT NULL, `submission_mode` TEXT NOT NULL, `selected_difficulty_tiers` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`session_id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`session_id` TEXT NOT NULL, `database_name` TEXT NOT NULL, `entry_name` TEXT NOT NULL, `selected_subject_ids` TEXT NOT NULL, `excluded_subject_ids` TEXT NOT NULL DEFAULT '', `selected_system_ids` TEXT NOT NULL, `excluded_system_ids` TEXT NOT NULL DEFAULT '', `status_filter` TEXT NOT NULL, `current_question_index` INTEGER NOT NULL, `current_question_id` INTEGER, `updated_at` INTEGER NOT NULL, `is_logging_enabled` INTEGER NOT NULL, `session_mode` TEXT NOT NULL, `selected_difficulty_tiers` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`session_id`))",
         "fields": [
           {
             "fieldPath": "sessionId",
@@ -318,8 +318,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "submissionMode",
-            "columnName": "submission_mode",
+            "fieldPath": "sessionMode",
+            "columnName": "session_mode",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -383,7 +383,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '08ba871d071e57060fd73c37237d6f41')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fa7be53d9dfee38727f3a2e70f53fda1')"
     ]
   }
 }

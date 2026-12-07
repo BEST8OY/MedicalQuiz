@@ -3,7 +3,7 @@ package com.medqb.app.shared.domain.repository
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.StatusFilter
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.canonicalizeDbName
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -34,7 +34,7 @@ interface QuizSessionRepository {
         currentQuestionIndex: Int,
         currentQuestionId: Long? = null,
         isLoggingEnabled: Boolean = false,
-        submissionMode: SubmissionMode = SubmissionMode.INSTANT,
+        sessionMode: SessionMode = SessionMode.INSTANT,
         currentSessionId: String = "",
         entryName: String = "",
         selectedDifficultyTiers: Set<DifficultyTier> = emptySet(),
@@ -55,7 +55,7 @@ interface QuizSessionRepository {
         currentQuestionIndex: Int,
         currentQuestionId: Long? = null,
         isLoggingEnabled: Boolean = false,
-        submissionMode: SubmissionMode = SubmissionMode.INSTANT,
+        sessionMode: SessionMode = SessionMode.INSTANT,
         currentSessionId: String = "",
         entryName: String = "",
         selectedDifficultyTiers: Set<DifficultyTier> = emptySet(),

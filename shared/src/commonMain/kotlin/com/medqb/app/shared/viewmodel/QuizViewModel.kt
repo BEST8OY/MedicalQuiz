@@ -70,7 +70,7 @@ class QuizViewModel(
                 showMetadata = settingsRepository.showMetadata.value,
                 fontScalePreference = settingsRepository.fontScalePreference.value,
                 isLoggingEnabled = settingsRepository.isLoggingEnabled.value,
-                submissionMode = settingsRepository.submissionMode.value,
+                sessionMode = settingsRepository.sessionMode.value,
             ),
         ),
     )
@@ -180,7 +180,7 @@ class QuizViewModel(
             settingsRepository.showMetadata,
             settingsRepository.fontScalePreference,
             settingsRepository.isLoggingEnabled,
-            settingsRepository.submissionMode,
+            settingsRepository.sessionMode,
             ::AppSettings,
         )
             .distinctUntilChanged()
@@ -192,19 +192,19 @@ class QuizViewModel(
                     } else {
                         settings.isLoggingEnabled
                     }
-                    val nextMode = if (historyWriter.isSubmissionModeLocked) {
-                        current.submissionMode
+                    val nextMode = if (historyWriter.isSessionModeLocked) {
+                        current.sessionMode
                     } else {
-                        settings.submissionMode
+                        settings.sessionMode
                     }
-                    if (nextLogging != current.isLoggingEnabled || nextMode != current.submissionMode) {
+                    if (nextLogging != current.isLoggingEnabled || nextMode != current.sessionMode) {
                         sessionSettingsChanged = true
                     }
                     current.copy(
                         showMetadata = settings.showMetadata,
                         fontScalePreference = settings.fontScalePreference,
                         isLoggingEnabled = nextLogging,
-                        submissionMode = nextMode,
+                        sessionMode = nextMode,
                     )
                 }
                 if (sessionSettingsChanged) {

@@ -43,7 +43,7 @@ class RoomSessionHistoryDaoTest {
                     currentQuestionIndex = 0,
                     updatedAt = 1000L,
                     isLoggingEnabled = true,
-                    submissionMode = "INSTANT",
+                    sessionMode = "INSTANT",
                     selectedDifficultyTiers = "EASY,DIFFICULT",
                 )
             )
@@ -71,7 +71,7 @@ class RoomSessionHistoryDaoTest {
                     currentQuestionId = 42L,
                     updatedAt = 2000L,
                     isLoggingEnabled = true,
-                    submissionMode = "INSTANT",
+                    sessionMode = "INSTANT",
                     selectedDifficultyTiers = "EASY,DIFFICULT",
                 )
             )

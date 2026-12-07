@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Layers
@@ -25,8 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.DifficultyTier
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.adaptive.WidthSizeClass
 import com.medqb.app.shared.ui.components.ContentMaxWidth
@@ -47,8 +46,8 @@ internal fun FilterScreen(
     previewCount: Int,
     isLoggingEnabled: Boolean,
     onLoggingToggle: (Boolean) -> Unit,
-    submissionMode: SubmissionMode = SubmissionMode.INSTANT,
-    onSubmissionModeToggle: (SubmissionMode) -> Unit,
+    sessionMode: SessionMode = SessionMode.INSTANT,
+    onSessionModeChange: (SessionMode) -> Unit,
     bottomContentPadding: Dp = 0.dp,
     showStartButton: Boolean = true,
     onSelectSubjects: () -> Unit,
@@ -153,32 +152,26 @@ internal fun FilterScreen(
                         )
                     }
 
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        FilterToggleSegmentedItem(
-                            icon = Icons.Filled.History,
-                            title = "Track Session Progress",
-                            description = "Record answer logs for historical tracking",
-                            checked = isLoggingEnabled,
-                            onCheckedChange = onLoggingToggle,
-                            index = 0,
-                            count = 2,
-                        )
+                    SessionModeCard(
+                        selectedMode = sessionMode,
+                        onSelectMode = onSessionModeChange,
+                    )
 
-                        FilterToggleSegmentedItem(
-                            icon = Icons.Filled.Edit,
-                            title = "Manual Submission",
-                            description = "Review your answer before submitting",
-                            checked = submissionMode == SubmissionMode.MANUAL,
-                            onCheckedChange = { checked ->
-                                onSubmissionModeToggle(if (checked) SubmissionMode.MANUAL else SubmissionMode.INSTANT)
-                            },
-                            index = 1,
-                            count = 2,
-                        )
-                    }
+                    val isStudyMode = sessionMode == SessionMode.STUDY
+                    FilterToggleSegmentedItem(
+                        icon = Icons.Filled.History,
+                        title = "Track Session Progress",
+                        description = if (isStudyMode) {
+                            "Disabled in Study mode (answers are not submitted)"
+                        } else {
+                            "Record answer logs for historical tracking"
+                        },
+                        checked = isLoggingEnabled,
+                        onCheckedChange = onLoggingToggle,
+                        enabled = !isStudyMode,
+                        index = 0,
+                        count = 1,
+                    )
                 }
 
                 if (showStartButton) {

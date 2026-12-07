@@ -4,7 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
 import com.medqb.app.shared.model.MediaDescription
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.TextHighlight
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
@@ -45,11 +45,12 @@ class NavigationRoutesSerializationTest {
         )
 
         assertEquals(
-            "com.medqb.app.shared.model.SubmissionMode",
-            SubmissionMode.serializer().descriptor.serialName,
+            "com.medqb.app.shared.model.SessionMode",
+            SessionMode.serializer().descriptor.serialName,
         )
-        assertEquals("INSTANT", SubmissionMode.serializer().descriptor.getElementName(0))
-        assertEquals("MANUAL", SubmissionMode.serializer().descriptor.getElementName(1))
+        assertEquals("INSTANT", SessionMode.serializer().descriptor.getElementName(0))
+        assertEquals("MANUAL", SessionMode.serializer().descriptor.getElementName(1))
+        assertEquals("STUDY", SessionMode.serializer().descriptor.getElementName(2))
 
         assertEquals(
             "com.medqb.app.shared.model.MediaDescription",
@@ -90,7 +91,7 @@ class NavigationRoutesSerializationTest {
                 initialQuestionIndex = 3,
                 initialQuestionId = 9001L,
                 isLoggingEnabled = true,
-                submissionMode = SubmissionMode.MANUAL,
+                sessionMode = SessionMode.MANUAL,
             ),
             MedQBRoutes.Settings,
             MedQBRoutes.MediaViewer(

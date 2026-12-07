@@ -1,6 +1,6 @@
 package com.medqb.app.shared.viewmodel
 
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,14 +67,18 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun submissionModeReflectsStoredValueAndUpdates() {
-        val fakeRepo = FakeSettingsRepository(submissionMode = SubmissionMode.INSTANT)
+    fun sessionModeReflectsStoredValueAndUpdates() {
+        val fakeRepo = FakeSettingsRepository(sessionMode = SessionMode.INSTANT)
         val viewModel = createViewModel(fakeRepo)
 
-        assertEquals(SubmissionMode.INSTANT, viewModel.submissionMode.value)
+        assertEquals(SessionMode.INSTANT, viewModel.sessionMode.value)
 
-        viewModel.setSubmissionMode(SubmissionMode.MANUAL)
-        assertEquals(SubmissionMode.MANUAL, viewModel.submissionMode.value)
-        assertEquals(SubmissionMode.MANUAL, fakeRepo.submissionMode.value)
+        viewModel.setSessionMode(SessionMode.MANUAL)
+        assertEquals(SessionMode.MANUAL, viewModel.sessionMode.value)
+        assertEquals(SessionMode.MANUAL, fakeRepo.sessionMode.value)
+
+        viewModel.setSessionMode(SessionMode.STUDY)
+        assertEquals(SessionMode.STUDY, viewModel.sessionMode.value)
+        assertEquals(SessionMode.STUDY, fakeRepo.sessionMode.value)
     }
 }

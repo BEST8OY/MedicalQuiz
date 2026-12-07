@@ -15,7 +15,7 @@ import com.medqb.app.shared.domain.repository.SettingsRepository
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.StatusFilter
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.viewmodel.filter.FilterResultsController
 import com.medqb.app.shared.viewmodel.filter.FilterSelectionController
 import com.medqb.app.shared.viewmodel.state.FilterPane
@@ -85,14 +85,14 @@ class FilterHubViewModel(
     private fun setupSettingsCollectors() {
         combine(
             settingsRepository.isLoggingEnabled,
-            settingsRepository.submissionMode,
-        ) { isLoggingEnabled, submissionMode ->
-            isLoggingEnabled to submissionMode
+            settingsRepository.sessionMode,
+        ) { isLoggingEnabled, sessionMode ->
+            isLoggingEnabled to sessionMode
         }
             .distinctUntilChanged()
-            .onEach { (isLoggingEnabled, submissionMode) ->
+            .onEach { (isLoggingEnabled, sessionMode) ->
                 _state.update {
-                    it.copy(isLoggingEnabled = isLoggingEnabled, submissionMode = submissionMode)
+                    it.copy(isLoggingEnabled = isLoggingEnabled, sessionMode = sessionMode)
                 }
             }
             .launchIn(viewModelScope)
@@ -120,8 +120,8 @@ class FilterHubViewModel(
         settingsRepository.setLoggingEnabled(enabled)
     }
 
-    fun setSubmissionMode(mode: SubmissionMode) {
-        settingsRepository.setSubmissionMode(mode)
+    fun setSessionMode(mode: SessionMode) {
+        settingsRepository.setSessionMode(mode)
     }
 
     fun deleteHistoryEntries(entryIds: Set<String>) = resultsController.deleteHistoryEntries(entryIds)

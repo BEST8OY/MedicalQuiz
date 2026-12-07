@@ -5,6 +5,7 @@ import com.medqb.app.shared.domain.quiz.SubmitAnswerUseCase
 import com.medqb.app.shared.domain.repository.ActiveDatabaseState
 import com.medqb.app.shared.domain.repository.QuestionBankRepository
 import com.medqb.app.shared.model.ActiveDatabaseInfo
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.platform.Logger
 import com.medqb.app.shared.viewmodel.state.QuizUiState
@@ -32,12 +33,15 @@ internal class QuizAnswerController(
     private val emitSnackbar: (String) -> Unit,
 ) {
     fun onAnswerSelected(answerId: Long) {
-        state.update { it.copy(selectedAnswerId = answerId.toInt()) }
+        state.update { current ->
+            if (current.isResultRevealed) current else current.copy(selectedAnswerId = answerId.toInt())
+        }
     }
 
     fun submitAnswer(timeTaken: Long? = null) {
         val currentState = state.value
         val question = currentState.currentQuestion ?: return
+        if (currentState.sessionMode == SessionMode.STUDY) return
         val selectedAnswerId = currentState.selectedAnswerId
 
         if (selectedAnswerId == null) {

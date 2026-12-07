@@ -76,5 +76,5 @@ private fun MedQBRoutes.Quiz.toLaunchArgs(): QuizLaunchArgs = QuizLaunchArgs(
     initialQuestionIndex = initialQuestionIndex,
     initialQuestionId = initialQuestionId,
     isLoggingEnabled = isLoggingEnabled,
-    submissionMode = submissionMode,
+    sessionMode = sessionMode,
 )

@@ -7,7 +7,7 @@ import com.medqb.app.shared.model.AppSettings
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionFilter
 import com.medqb.app.shared.model.StatusFilter
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.canonicalizeDbName
 import com.medqb.app.shared.viewmodel.state.QuizLaunchArgs
 import com.medqb.app.shared.viewmodel.state.QuizUiState
@@ -25,10 +25,10 @@ internal class QuizHistoryWriter(
         const val KEY_CURRENT_QUESTION_INDEX = "currentQuestionIndex"
         const val KEY_CURRENT_QUESTION_ID = "currentQuestionId"
         const val KEY_IS_LOGGING_ENABLED = "isLoggingEnabled"
-        const val KEY_SUBMISSION_MODE = "submissionMode"
+        const val KEY_SESSION_MODE = "sessionMode"
         const val KEY_SESSION_ID = "sessionId"
         const val KEY_LOCK_LOGGING_SETTING = "lockLoggingSetting"
-        const val KEY_LOCK_SUBMISSION_MODE = "lockSubmissionMode"
+        const val KEY_LOCK_SESSION_MODE = "lockSessionMode"
         const val KEY_FILTER_INITIALIZED = "filterInitialized"
         const val KEY_FILTER_SELECTED_SUBJECTS = "filterSelectedSubjects"
         const val KEY_FILTER_EXCLUDED_SUBJECTS = "filterExcludedSubjects"
@@ -45,10 +45,10 @@ internal class QuizHistoryWriter(
     )
         private set
 
-    var isSubmissionModeLocked: Boolean = resolveInitialSettingLock(
-        lockKey = KEY_LOCK_SUBMISSION_MODE,
-        explicitArgValue = launchArgs.submissionMode != null,
-        savedValuePresent = savedStateHandle.contains(KEY_SUBMISSION_MODE),
+    var isSessionModeLocked: Boolean = resolveInitialSettingLock(
+        lockKey = KEY_LOCK_SESSION_MODE,
+        explicitArgValue = launchArgs.sessionMode != null,
+        savedValuePresent = savedStateHandle.contains(KEY_SESSION_MODE),
     )
         private set
 
@@ -143,18 +143,18 @@ internal class QuizHistoryWriter(
         val savedIsLoggingEnabled = savedStateHandle.get<Boolean>(KEY_IS_LOGGING_ENABLED)
             ?: launchArgs.isLoggingEnabled
             ?: settingsSnapshot.isLoggingEnabled
-        val savedSubmissionModeStr = savedStateHandle.get<String>(KEY_SUBMISSION_MODE)
-        val savedSubmissionMode = savedSubmissionModeStr
-            ?.let { runCatching { SubmissionMode.valueOf(it) }.getOrNull() }
-            ?: launchArgs.submissionMode
-            ?: settingsSnapshot.submissionMode
+        val savedSessionModeStr = savedStateHandle.get<String>(KEY_SESSION_MODE)
+        val savedSessionMode = savedSessionModeStr
+            ?.let { runCatching { SessionMode.valueOf(it) }.getOrNull() }
+            ?: launchArgs.sessionMode
+            ?: settingsSnapshot.sessionMode
 
         return QuizUiState.EMPTY.copy(
             databaseName = savedDatabaseName,
             entryName = savedEntryName,
             currentQuestionIndex = savedQuestionIndex.coerceAtLeast(0),
             isLoggingEnabled = savedIsLoggingEnabled,
-            submissionMode = savedSubmissionMode,
+            sessionMode = savedSessionMode,
             isLoading = expectedDatabaseName != null,
         )
     }
@@ -164,7 +164,7 @@ internal class QuizHistoryWriter(
         savedStateHandle[KEY_ENTRY_NAME] = snapshot.entryName
         savedStateHandle[KEY_CURRENT_QUESTION_INDEX] = snapshot.currentQuestionIndex
         savedStateHandle[KEY_IS_LOGGING_ENABLED] = snapshot.isLoggingEnabled
-        savedStateHandle[KEY_SUBMISSION_MODE] = snapshot.submissionMode.name
+        savedStateHandle[KEY_SESSION_MODE] = snapshot.sessionMode.name
     }
 
     fun saveDatabaseName(canonicalDbName: String) {
@@ -205,7 +205,7 @@ internal class QuizHistoryWriter(
             currentQuestionIndex = snapshot.currentQuestionIndex,
             currentQuestionId = questionId,
             isLoggingEnabled = snapshot.isLoggingEnabled,
-            submissionMode = snapshot.submissionMode,
+            sessionMode = snapshot.sessionMode,
             currentSessionId = sessionId,
             entryName = snapshot.entryName,
             selectedDifficultyTiers = sessionFilter.selectedDifficultyTiers,
@@ -218,11 +218,11 @@ internal class QuizHistoryWriter(
         savedStateHandle.remove<Long>(KEY_CURRENT_QUESTION_ID)
         saveFilter(filterStateRepository.filter.value)
         isLoggingSettingLocked = false
-        isSubmissionModeLocked = false
+        isSessionModeLocked = false
         savedStateHandle[KEY_LOCK_LOGGING_SETTING] = false
-        savedStateHandle[KEY_LOCK_SUBMISSION_MODE] = false
+        savedStateHandle[KEY_LOCK_SESSION_MODE] = false
         savedStateHandle[KEY_ENTRY_NAME] = ""
         savedStateHandle[KEY_IS_LOGGING_ENABLED] = settingsSnapshot.isLoggingEnabled
-        savedStateHandle[KEY_SUBMISSION_MODE] = settingsSnapshot.submissionMode.name
+        savedStateHandle[KEY_SESSION_MODE] = settingsSnapshot.sessionMode.name
     }
 }

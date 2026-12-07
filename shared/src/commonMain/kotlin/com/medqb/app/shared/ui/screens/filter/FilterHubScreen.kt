@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.SnackbarMessage
 import com.medqb.app.shared.model.StatusFilter
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.dialogs.DifficultyFilterBottomSheet
 import com.medqb.app.shared.ui.dialogs.StatusFilterBottomSheet
@@ -47,7 +47,7 @@ internal fun FilterHubScreen(
     onStartQuiz: () -> Unit = {},
     onHistorySelected: (QuizSession) -> Unit = {},
     onLoggingToggle: (Boolean) -> Unit = {},
-    onSubmissionModeToggle: (SubmissionMode) -> Unit = {},
+    onSessionModeChange: (SessionMode) -> Unit = {},
     onPaneSelected: (FilterPane) -> Unit = {},
     onClearFilters: () -> Unit = {},
     onDeleteHistoryEntries: (Set<String>) -> Unit = {},
@@ -101,8 +101,8 @@ internal fun FilterHubScreen(
                 previewCount = state.previewQuestionCount,
                 isLoggingEnabled = state.isLoggingEnabled,
                 onLoggingToggle = onLoggingToggle,
-                submissionMode = state.submissionMode,
-                onSubmissionModeToggle = onSubmissionModeToggle,
+                sessionMode = state.sessionMode,
+                onSessionModeChange = onSessionModeChange,
                 bottomContentPadding = bottomContentPadding,
                 showStartButton = adaptive.useTwoPaneLayout,
                 onSelectSubjects = { activeSheet = ActiveFilterSheet.Subjects },

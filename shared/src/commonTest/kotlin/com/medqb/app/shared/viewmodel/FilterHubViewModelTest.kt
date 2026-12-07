@@ -9,10 +9,10 @@ import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionStatus
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.Resource
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.StatusScope
 import com.medqb.app.shared.model.Subject
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.model.System
 import com.medqb.app.shared.ui.dialogs.ItemFilterState
 import com.medqb.app.shared.viewmodel.state.FilterPane
@@ -748,7 +748,7 @@ class FilterHubViewModelTest {
         val holder = ActiveDatabaseHolder()
         val settingsRepo = FakeSettingsRepository(
             isLoggingEnabled = true,
-            submissionMode = SubmissionMode.INSTANT,
+            sessionMode = SessionMode.INSTANT,
         )
         val deletedCalls = mutableListOf<Set<String>>()
         val renamedCalls = mutableListOf<Pair<String, String>>()
@@ -779,15 +779,15 @@ class FilterHubViewModelTest {
 
         vm.setActivePane(FilterPane.History)
         vm.setLoggingEnabled(false)
-        vm.setSubmissionMode(SubmissionMode.MANUAL)
+        vm.setSessionMode(SessionMode.STUDY)
         advanceUntilIdle()
 
         assertEquals(FilterPane.History, vm.state.value.activePane)
         assertEquals(FilterPane.History.name, savedHandle.get<String>("activePane"))
         assertFalse(vm.state.value.isLoggingEnabled)
-        assertEquals(SubmissionMode.MANUAL, vm.state.value.submissionMode)
+        assertEquals(SessionMode.STUDY, vm.state.value.sessionMode)
         assertFalse(settingsRepo.isLoggingEnabled.value)
-        assertEquals(SubmissionMode.MANUAL, settingsRepo.submissionMode.value)
+        assertEquals(SessionMode.STUDY, settingsRepo.sessionMode.value)
 
         val session = QuizSession(
             id = "s1",

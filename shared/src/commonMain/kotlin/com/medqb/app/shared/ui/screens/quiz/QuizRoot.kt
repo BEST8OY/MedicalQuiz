@@ -41,8 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.HighlightSection
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.SnackbarMessage
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.LocalActiveSharedElementKey
 import com.medqb.app.shared.ui.components.SnackbarBottomClearanceEffect
 import com.medqb.app.shared.ui.dialogs.JumpToDialog
@@ -116,9 +116,9 @@ fun QuizRoot(
                         }
                         Key.Enter, Key.NumPadEnter -> if (
                             !state.isLoading &&
-                            !state.answerSubmitted &&
+                            !state.isResultRevealed &&
                             state.currentQuestion != null &&
-                            state.submissionMode == SubmissionMode.MANUAL &&
+                            state.sessionMode == SessionMode.MANUAL &&
                             state.selectedAnswerId != null
                         ) {
                             onSubmitAnswer()
@@ -153,13 +153,13 @@ fun QuizRoot(
                             }
                             if (
                                 !state.isLoading &&
-                                !state.answerSubmitted &&
+                                !state.isResultRevealed &&
                                 state.currentQuestion != null &&
                                 answerIndex in state.currentAnswers.indices
                             ) {
                                 val answerId = state.currentAnswers[answerIndex].answerId
                                 onAnswerSelected(answerId)
-                                if (state.submissionMode == SubmissionMode.INSTANT) {
+                                if (state.sessionMode == SessionMode.INSTANT) {
                                     onSubmitAnswer()
                                 }
                                 true
@@ -201,9 +201,9 @@ fun QuizRoot(
                     state = state,
                     mediaHandler = mediaHandler,
                     onAnswerSelected = { answerId ->
-                        if (!state.isLoading && !state.answerSubmitted && state.currentQuestion != null) {
+                        if (!state.isLoading && !state.isResultRevealed && state.currentQuestion != null) {
                             onAnswerSelected(answerId)
-                            if (state.submissionMode == SubmissionMode.INSTANT) {
+                            if (state.sessionMode == SessionMode.INSTANT) {
                                 onSubmitAnswer()
                             }
                         }
@@ -228,7 +228,7 @@ fun QuizRoot(
                         totalQuestions = state.totalQuestions,
                         hasPreviousQuestion = state.hasPreviousQuestion,
                         hasNextQuestion = state.hasNextQuestion,
-                        showSubmitButton = !state.answerSubmitted && state.submissionMode == SubmissionMode.MANUAL,
+                        showSubmitButton = !state.isResultRevealed && state.sessionMode == SessionMode.MANUAL,
                         canSubmit = !state.isLoading && state.selectedAnswerId != null,
                         isCurrentQuestionMarked = state.isCurrentQuestionMarked,
                         canMark = state.currentQuestion != null,

@@ -129,7 +129,7 @@ internal class QuizSessionController(
                 databaseName = canonicalDbName,
                 entryName = if (isDifferentDatabase) "" else it.entryName,
                 isLoggingEnabled = if (isDifferentDatabase) settingsSnapshot.isLoggingEnabled else it.isLoggingEnabled,
-                submissionMode = if (isDifferentDatabase) settingsSnapshot.submissionMode else it.submissionMode,
+                sessionMode = if (isDifferentDatabase) settingsSnapshot.sessionMode else it.sessionMode,
                 questionIds = emptyList(),
                 isCurrentQuestionMarked = false,
                 markedQuestionIds = emptySet(),
@@ -360,6 +360,6 @@ internal class QuizSessionController(
         showMetadata = settingsRepository.showMetadata.value,
         fontScalePreference = settingsRepository.fontScalePreference.value,
         isLoggingEnabled = settingsRepository.isLoggingEnabled.value,
-        submissionMode = settingsRepository.submissionMode.value,
+        sessionMode = settingsRepository.sessionMode.value,
     )
 }

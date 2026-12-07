@@ -13,9 +13,9 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuestionStatus
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
 import com.medqb.app.shared.model.StatusScope
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.ui.adaptive.ProvideAdaptiveLayoutInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,8 +47,8 @@ class FilterScreenUiTest {
                 previewCount = 150,
                 isLoggingEnabled = true,
                 onLoggingToggle = {},
-                submissionMode = SubmissionMode.INSTANT,
-                onSubmissionModeToggle = {},
+                sessionMode = SessionMode.INSTANT,
+                onSessionModeChange = {},
                 onSelectSubjects = { subjectsClicked = true },
                 onSelectSystems = { systemsClicked = true },
                 onSelectStatus = { statusClicked = true },
@@ -84,9 +84,9 @@ class FilterScreenUiTest {
     }
 
     @Test
-    fun togglesSessionProgressAndSubmissionMode() = runComposeUiTest {
+    fun togglesSessionProgressAndSessionMode() = runComposeUiTest {
         var toggledLogging: Boolean? = null
-        var toggledMode: SubmissionMode? = null
+        var selectedMode: SessionMode? = null
 
         setContent {
             FilterScreen(
@@ -98,8 +98,8 @@ class FilterScreenUiTest {
                 previewCount = 50,
                 isLoggingEnabled = true,
                 onLoggingToggle = { toggledLogging = it },
-                submissionMode = SubmissionMode.INSTANT,
-                onSubmissionModeToggle = { toggledMode = it },
+                sessionMode = SessionMode.INSTANT,
+                onSessionModeChange = { selectedMode = it },
                 onSelectSubjects = {},
                 onSelectSystems = {},
                 onSelectStatus = {},
@@ -108,16 +108,50 @@ class FilterScreenUiTest {
             )
         }
 
-        onNodeWithText("Track Session Progress").assertIsDisplayed()
+        onNodeWithText("Track Session Progress").assertIsDisplayed().assertIsEnabled()
         onNodeWithText("Record answer logs for historical tracking").assertIsDisplayed()
-        onNodeWithText("Manual Submission").assertIsDisplayed()
-        onNodeWithText("Review your answer before submitting").assertIsDisplayed()
+        onNodeWithText("Session Mode").assertIsDisplayed()
+        onNodeWithText("Reveal answer immediately on selection").assertIsDisplayed()
 
         onNodeWithText("Track Session Progress").performClick()
         assertEquals(false, toggledLogging, "Clicking logging toggle should pass negated boolean")
 
-        onNodeWithText("Manual Submission").performClick()
-        assertEquals(SubmissionMode.MANUAL, toggledMode, "Clicking manual submission should toggle to MANUAL")
+        onNodeWithText("Manual").performClick()
+        assertEquals(SessionMode.MANUAL, selectedMode, "Clicking Manual should select SessionMode.MANUAL")
+
+        onNodeWithText("Study").performClick()
+        assertEquals(SessionMode.STUDY, selectedMode, "Clicking Study should select SessionMode.STUDY")
+    }
+
+    @Test
+    fun disablesProgressTrackingInStudyMode() = runComposeUiTest {
+        var toggledLogging: Boolean? = null
+
+        setContent {
+            FilterScreen(
+                databaseName = "Internal Medicine",
+                subjectCount = 0,
+                systemCount = 0,
+                statusFilter = StatusFilter.DEFAULT,
+                statusLabel = "All Questions",
+                previewCount = 50,
+                isLoggingEnabled = true,
+                onLoggingToggle = { toggledLogging = it },
+                sessionMode = SessionMode.STUDY,
+                onSessionModeChange = {},
+                onSelectSubjects = {},
+                onSelectSystems = {},
+                onSelectStatus = {},
+                onStart = {},
+                onClearFilters = {},
+            )
+        }
+
+        onNodeWithText("Pre-answered with explanations shown; not logged").assertIsDisplayed()
+        onNodeWithText("Track Session Progress").assertIsDisplayed().assertIsNotEnabled()
+        onNodeWithText("Disabled in Study mode (answers are not submitted)").assertIsDisplayed()
+        onNodeWithText("Track Session Progress").performClick()
+        assertEquals(null, toggledLogging)
     }
 
     @Test
@@ -135,8 +169,8 @@ class FilterScreenUiTest {
                 previewCount = 10,
                 isLoggingEnabled = true,
                 onLoggingToggle = {},
-                submissionMode = SubmissionMode.INSTANT,
-                onSubmissionModeToggle = {},
+                sessionMode = SessionMode.INSTANT,
+                onSessionModeChange = {},
                 onSelectSubjects = {},
                 onSelectSystems = {},
                 onSelectStatus = {},
@@ -169,8 +203,8 @@ class FilterScreenUiTest {
                 previewCount = 10,
                 isLoggingEnabled = true,
                 onLoggingToggle = {},
-                submissionMode = SubmissionMode.INSTANT,
-                onSubmissionModeToggle = {},
+                sessionMode = SessionMode.INSTANT,
+                onSessionModeChange = {},
                 onSelectSubjects = {},
                 onSelectSystems = {},
                 onSelectStatus = {},
@@ -208,8 +242,8 @@ class FilterScreenUiTest {
                 previewCount = 25,
                 isLoggingEnabled = false,
                 onLoggingToggle = {},
-                submissionMode = SubmissionMode.MANUAL,
-                onSubmissionModeToggle = {},
+                sessionMode = SessionMode.MANUAL,
+                onSessionModeChange = {},
                 onSelectSubjects = {},
                 onSelectSystems = {},
                 onSelectStatus = {},
@@ -241,8 +275,8 @@ class FilterScreenUiTest {
                 previewCount = 25,
                 isLoggingEnabled = true,
                 onLoggingToggle = {},
-                submissionMode = SubmissionMode.INSTANT,
-                onSubmissionModeToggle = {},
+                sessionMode = SessionMode.INSTANT,
+                onSessionModeChange = {},
                 onSelectSubjects = {},
                 onSelectSystems = {},
                 onSelectStatus = {},
@@ -271,8 +305,8 @@ class FilterScreenUiTest {
                 previewCount = 0,
                 isLoggingEnabled = true,
                 onLoggingToggle = {},
-                submissionMode = SubmissionMode.INSTANT,
-                onSubmissionModeToggle = {},
+                sessionMode = SessionMode.INSTANT,
+                onSessionModeChange = {},
                 onSelectSubjects = {},
                 onSelectSystems = {},
                 onSelectStatus = {},
@@ -306,8 +340,8 @@ class FilterScreenUiTest {
                     previewCount = 120,
                     isLoggingEnabled = true,
                     onLoggingToggle = {},
-                    submissionMode = SubmissionMode.INSTANT,
-                    onSubmissionModeToggle = {},
+                    sessionMode = SessionMode.INSTANT,
+                    onSessionModeChange = {},
                     onSelectSubjects = {},
                     onSelectSystems = {},
                     onSelectStatus = {},

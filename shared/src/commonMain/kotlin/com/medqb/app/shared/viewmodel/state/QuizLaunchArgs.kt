@@ -1,6 +1,6 @@
 package com.medqb.app.shared.viewmodel.state
 
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 
 data class QuizLaunchArgs(
     val sessionId: String = "",
@@ -9,5 +9,5 @@ data class QuizLaunchArgs(
     val initialQuestionIndex: Int = 0,
     val initialQuestionId: Long? = null,
     val isLoggingEnabled: Boolean? = null,
-    val submissionMode: SubmissionMode? = null,
+    val sessionMode: SessionMode? = null,
 )

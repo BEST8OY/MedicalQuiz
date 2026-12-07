@@ -60,7 +60,7 @@ fun FilterEntry(
                         initialQuestionIndex = entry.currentQuestionIndex,
                         initialQuestionId = entry.currentQuestionId,
                         isLoggingEnabled = entry.isLoggingEnabled,
-                        submissionMode = entry.submissionMode,
+                        sessionMode = entry.sessionMode,
                     )
                 )
             },
@@ -79,7 +79,7 @@ fun FilterEntry(
         onStartQuiz = onStartQuiz,
         onHistorySelected = onHistorySelected,
         onLoggingToggle = filterVM::setLoggingEnabled,
-        onSubmissionModeToggle = filterVM::setSubmissionMode,
+        onSessionModeChange = filterVM::setSessionMode,
         onPaneSelected = { pane ->
             if (pane != filterVM.state.value.activePane) {
                 currentOnDismissSnackbar()

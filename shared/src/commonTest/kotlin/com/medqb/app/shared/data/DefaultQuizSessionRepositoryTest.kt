@@ -7,8 +7,8 @@ import com.medqb.app.shared.data.local.UserDatabase
 import com.medqb.app.shared.data.local.UserDatabaseConstructor
 import com.medqb.app.shared.model.DifficultyTier
 import com.medqb.app.shared.model.QuizSession
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
-import com.medqb.app.shared.model.SubmissionMode
 import com.medqb.app.shared.viewmodel.FakeUserDataManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,7 +58,7 @@ class DefaultQuizSessionRepositoryTest {
                 statusFilter = StatusFilter.ALL,
                 currentQuestionIndex = 3,
                 isLoggingEnabled = true,
-                submissionMode = SubmissionMode.INSTANT,
+                sessionMode = SessionMode.INSTANT,
                 currentSessionId = "sess-123",
                 entryName = "Cardio Quiz 1",
                 selectedDifficultyTiers = setOf(DifficultyTier.EASY, DifficultyTier.DIFFICULT),
@@ -78,7 +78,7 @@ class DefaultQuizSessionRepositoryTest {
             assertEquals(listOf(20L), session.excludedSystemIds)
             assertEquals(3, session.currentQuestionIndex)
             assertEquals(StatusFilter.ALL, session.statusFilter)
-            assertEquals(SubmissionMode.INSTANT, session.submissionMode)
+            assertEquals(SessionMode.INSTANT, session.sessionMode)
             assertEquals(setOf(DifficultyTier.DIFFICULT, DifficultyTier.EASY), session.selectedDifficultyTiers)
         } finally {
             db.close()
@@ -101,7 +101,7 @@ class DefaultQuizSessionRepositoryTest {
                 statusFilter = StatusFilter.ALL,
                 currentQuestionIndex = 0,
                 isLoggingEnabled = true,
-                submissionMode = SubmissionMode.INSTANT,
+                sessionMode = SessionMode.INSTANT,
                 currentSessionId = "",
                 entryName = "",
                 selectedDifficultyTiers = emptySet(),
@@ -130,7 +130,7 @@ class DefaultQuizSessionRepositoryTest {
                 statusFilter = StatusFilter.ALL,
                 currentQuestionIndex = 0,
                 isLoggingEnabled = true,
-                submissionMode = SubmissionMode.INSTANT,
+                sessionMode = SessionMode.INSTANT,
                 currentSessionId = "sess-1",
                 entryName = "Old Name",
                 selectedDifficultyTiers = emptySet(),
@@ -162,7 +162,7 @@ class DefaultQuizSessionRepositoryTest {
                 statusFilter = StatusFilter.ALL,
                 currentQuestionIndex = 0,
                 isLoggingEnabled = true,
-                submissionMode = SubmissionMode.INSTANT,
+                sessionMode = SessionMode.INSTANT,
                 currentSessionId = "s1",
                 entryName = "Quiz 1",
                 selectedDifficultyTiers = emptySet(),
@@ -176,7 +176,7 @@ class DefaultQuizSessionRepositoryTest {
                 statusFilter = StatusFilter.ALL,
                 currentQuestionIndex = 0,
                 isLoggingEnabled = true,
-                submissionMode = SubmissionMode.INSTANT,
+                sessionMode = SessionMode.INSTANT,
                 currentSessionId = "s2",
                 entryName = "Quiz 2",
                 selectedDifficultyTiers = emptySet(),

@@ -4,7 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
-import com.medqb.app.shared.model.SubmissionMode
+import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.platform.StoragePaths
 import java.io.File
 import java.nio.file.Files
@@ -83,10 +83,12 @@ class SettingsRepositoryImplTest {
                 cancelAndIgnoreRemainingEvents()
             }
 
-            repo1.submissionMode.test {
-                assertEquals(SubmissionMode.INSTANT, awaitItem())
-                repo1.setSubmissionMode(SubmissionMode.MANUAL)
-                assertEquals(SubmissionMode.MANUAL, awaitItem())
+            repo1.sessionMode.test {
+                assertEquals(SessionMode.INSTANT, awaitItem())
+                repo1.setSessionMode(SessionMode.MANUAL)
+                assertEquals(SessionMode.MANUAL, awaitItem())
+                repo1.setSessionMode(SessionMode.STUDY)
+                assertEquals(SessionMode.STUDY, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
             advanceUntilIdle()
@@ -106,7 +108,7 @@ class SettingsRepositoryImplTest {
             assertEquals(false, repo2.showMetadata.value)
             assertEquals(1.25f, repo2.fontScalePreference.value)
             assertEquals(true, repo2.isLoggingEnabled.value)
-            assertEquals(SubmissionMode.MANUAL, repo2.submissionMode.value)
+            assertEquals(SessionMode.STUDY, repo2.sessionMode.value)
 
             repo2.fontScalePreference.test {
                 assertEquals(1.25f, awaitItem())
@@ -121,7 +123,7 @@ class SettingsRepositoryImplTest {
     }
 
     @Test
-    fun invalidSubmissionModeStringFallsBackToInstant() = runTest {
+    fun invalidSessionModeStringFallsBackToInstant() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val seedScope = CoroutineScope(SupervisorJob() + dispatcher)
         val rawStore = PreferenceDataStoreFactory.createWithPath(
@@ -130,7 +132,7 @@ class SettingsRepositoryImplTest {
         )
         try {
             rawStore.edit { prefs ->
-                prefs[stringPreferencesKey("submission_mode")] = "UNKNOWN_MODE"
+                prefs[stringPreferencesKey("session_mode")] = "UNKNOWN_MODE"
             }
         } finally {
             seedScope.coroutineContext[Job]?.cancelAndJoin()
@@ -144,7 +146,7 @@ class SettingsRepositoryImplTest {
         )
         try {
             advanceUntilIdle()
-            assertEquals(SubmissionMode.INSTANT, repo.submissionMode.value)
+            assertEquals(SessionMode.INSTANT, repo.sessionMode.value)
         } finally {
             repoScope.coroutineContext[Job]?.cancelAndJoin()
         }
@@ -168,7 +170,7 @@ class SettingsRepositoryImplTest {
             assertEquals(true, repo.showMetadata.value)
             assertNull(repo.fontScalePreference.value)
             assertEquals(false, repo.isLoggingEnabled.value)
-            assertEquals(SubmissionMode.INSTANT, repo.submissionMode.value)
+            assertEquals(SessionMode.INSTANT, repo.sessionMode.value)
         } finally {
             repoScope.coroutineContext[Job]?.cancelAndJoin()
         }

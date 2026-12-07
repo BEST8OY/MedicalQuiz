@@ -4,5 +4,5 @@ data class AppSettings(
     val showMetadata: Boolean,
     val fontScalePreference: Float?,
     val isLoggingEnabled: Boolean,
-    val submissionMode: SubmissionMode,
+    val sessionMode: SessionMode,
 )
