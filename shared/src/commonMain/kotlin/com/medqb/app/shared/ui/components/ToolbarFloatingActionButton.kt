@@ -38,8 +38,16 @@ import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import kotlin.math.roundToInt
 
-/** Padding around the padded offscreen graphics layer so the 6dp FAB shadow never clips while fading. */
-private val ShadowLayerPadding = 16.dp
+/**
+ * Padding around the offscreen graphics layer so Android's downward-cast
+ * 6dp spot shadow (strongest near the bottom of the screen) never clips while fading.
+ *
+ * Simplification note: if you ever want to remove this custom `GraphicsLayer` / `drawWithContent`
+ * block in favor of plain `AnimatedVisibility(fadeIn + scaleIn + expandHorizontally(clip = false))`,
+ * gate `shadowElevation` on `visible && enabled` (ramping 0.dp -> 6.dp as it appears) or drop the
+ * FAB shadow to 0.dp so no elevation shadow extends beyond 56.dp while `alpha < 1f`.
+ */
+private val ShadowLayerPadding = 32.dp
 private const val FabTargetScale = 0.8f
 
 /**

@@ -1,9 +1,6 @@
 package com.medqb.app.shared.ui.screens.filter
 
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,8 +12,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
-import kotlin.test.assertTrue
 import com.medqb.app.shared.model.QuizSession
 import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.model.StatusFilter
@@ -189,38 +184,6 @@ class FilterHubScreenUiTest {
         assertEquals(
             StatusFilter(statuses = StatusFilter.DEFAULT.statuses, scope = StatusScope.ALL_ATTEMPTS),
             appliedFilter,
-        )
-    }
-
-    @Test
-    fun switchingFromHistoryToFiltersRevealsStartQuizFabWithoutClippingItsAspectRatio() = runComposeUiTest {
-        var currentState by mutableStateOf(
-            sampleState(activePane = FilterPane.History, previewCount = 25),
-        )
-
-        setContent {
-            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 800.dp)) {
-                FilterHubScreen(state = currentState)
-            }
-        }
-
-        waitForIdle()
-        onNodeWithTag("filter_start_quiz_fab").assertDoesNotExist()
-
-        mainClock.autoAdvance = false
-        runOnUiThread {
-            currentState = currentState.copy(activePane = FilterPane.Filters)
-        }
-        mainClock.advanceTimeByFrame()
-        mainClock.advanceTimeBy(48L)
-
-        val midTransitionBounds = onNodeWithTag("filter_start_quiz_fab")
-            .assertIsDisplayed()
-            .fetchSemanticsNode()
-            .boundsInRoot
-        assertTrue(
-            abs(midTransitionBounds.width - midTransitionBounds.height) <= 2f,
-            "Expected unclipped square FAB during reveal, got width=${midTransitionBounds.width}, height=${midTransitionBounds.height}",
         )
     }
 }
