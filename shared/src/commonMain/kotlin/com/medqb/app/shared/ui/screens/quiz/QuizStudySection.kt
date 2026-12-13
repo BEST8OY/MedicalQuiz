@@ -134,17 +134,17 @@ internal val DoctorAvatars = listOf(
 )
 
 /**
- * Maps a [questionId] and per-session [sessionSeed] to a deterministic, well-mixed index in
+ * Maps a [questionId] and per-session [doctorAvatarSeed] to a deterministic, well-mixed index in
  * `0 until poolSize` using SplitMix64 bit-mixing so sequential/strided IDs distribute evenly
  * within a session while shuffling across different quiz sessions.
  */
 internal fun doctorAvatarIndex(
     questionId: Long,
-    sessionSeed: Long = 0L,
+    doctorAvatarSeed: Long = 0L,
     poolSize: Int = DoctorAvatars.size,
 ): Int {
     if (questionId == 0L || poolSize <= 1) return 0
-    var z = (questionId xor sessionSeed) + 0x9E3779B97F4A7C15uL.toLong()
+    var z = (questionId xor doctorAvatarSeed) + 0x9E3779B97F4A7C15uL.toLong()
     z = (z xor (z ushr 30)) * 0xBF58476D1CE4E5B9uL.toLong()
     z = (z xor (z ushr 27)) * 0x94D049BB133111EBuL.toLong()
     z = z xor (z ushr 31)
@@ -159,14 +159,14 @@ internal fun doctorAvatarIndex(
  *    - Key Info (toggleable item)
  *    - Attending Tip (toggleable item)
  *    - Labs (toggleable item)
- * 2. An Attending's Tip [Card] showing a randomly assigned doctor avatar on the upper left
+ * 2. An Attending's Tip [Card] showing a per-session doctor avatar on the upper left
  *    and the formatted rich-text clinical pearl next to it.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun QuizStudySection(
     questionId: Long = 0L,
-    sessionSeed: Long = 0L,
+    doctorAvatarSeed: Long = 0L,
     hasKeyInfo: Boolean = true,
     isKeyInfoActive: Boolean,
     onToggleKeyInfo: () -> Unit,
@@ -187,8 +187,8 @@ fun QuizStudySection(
     val defaultEffectsSpec = motionScheme.defaultEffectsSpec<Float>()
     val defaultSpatialSpec = motionScheme.defaultSpatialSpec<IntSize>()
 
-    val avatar = remember(questionId, sessionSeed) {
-        DoctorAvatars[doctorAvatarIndex(questionId, sessionSeed)]
+    val avatar = remember(questionId, doctorAvatarSeed) {
+        DoctorAvatars[doctorAvatarIndex(questionId, doctorAvatarSeed)]
     }
 
     Column(

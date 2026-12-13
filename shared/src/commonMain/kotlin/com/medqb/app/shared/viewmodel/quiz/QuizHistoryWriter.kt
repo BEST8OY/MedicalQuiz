@@ -156,7 +156,7 @@ internal class QuizHistoryWriter(
             isLoggingEnabled = savedIsLoggingEnabled,
             sessionMode = savedSessionMode,
             isLoading = expectedDatabaseName != null,
-            sessionSeed = sessionSeedFromId(sessionId),
+            doctorAvatarSeed = doctorAvatarSeedForSession(sessionId),
         )
     }
 
@@ -229,11 +229,11 @@ internal class QuizHistoryWriter(
 }
 
 /**
- * Derives a deterministic 64-bit seed from a quiz [sessionId] (FNV-1a 64-bit)
- * so decorative per-session visuals stay stable within/across resumes of a session
- * and shuffle across distinct sessions.
+ * Derives a deterministic 64-bit attending doctor avatar seed from [sessionId] (FNV-1a 64-bit)
+ * so avatar assignments stay stable within/across resumes of a session and shuffle across
+ * distinct sessions.
  */
-internal fun sessionSeedFromId(sessionId: String): Long {
+internal fun doctorAvatarSeedForSession(sessionId: String): Long {
     if (sessionId.isBlank()) return 0L
     var hash = 0xCBF29CE484222325uL.toLong()
     for (ch in sessionId) {

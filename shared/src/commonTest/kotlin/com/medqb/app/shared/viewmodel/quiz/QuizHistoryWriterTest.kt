@@ -151,9 +151,9 @@ class QuizHistoryWriterTest {
     }
 
     @Test
-    fun sessionSeedRestoresDeterministicallyFromSessionIdAndDiffersAcrossSessions() {
-        assertEquals(0L, sessionSeedFromId(""))
-        assertEquals(0L, sessionSeedFromId("   "))
+    fun doctorAvatarSeedRestoresDeterministicallyFromSessionIdAndDiffersAcrossSessions() {
+        assertEquals(0L, doctorAvatarSeedForSession(""))
+        assertEquals(0L, doctorAvatarSeedForSession("   "))
 
         val writerA = QuizHistoryWriter(
             launchArgs = QuizLaunchArgs(sessionId = "cardio-1000-a1b2", databaseName = "cardio"),
@@ -177,8 +177,8 @@ class QuizHistoryWriterTest {
         val stateA = writerA.restoreInitialState(settings)
         val stateB = writerB.restoreInitialState(settings)
 
-        assertNotEquals(0L, stateA.sessionSeed)
-        assertEquals(stateA.sessionSeed, sessionSeedFromId("cardio-1000-a1b2"))
-        assertNotEquals(stateA.sessionSeed, stateB.sessionSeed)
+        assertNotEquals(0L, stateA.doctorAvatarSeed)
+        assertEquals(stateA.doctorAvatarSeed, doctorAvatarSeedForSession("cardio-1000-a1b2"))
+        assertNotEquals(stateA.doctorAvatarSeed, stateB.doctorAvatarSeed)
     }
 }

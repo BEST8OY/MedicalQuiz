@@ -133,7 +133,7 @@ internal class QuizSessionController(
                 questionIds = emptyList(),
                 isCurrentQuestionMarked = false,
                 markedQuestionIds = emptySet(),
-                sessionSeed = if (isDifferentDatabase) 0L else it.sessionSeed,
+                doctorAvatarSeed = if (isDifferentDatabase) 0L else it.doctorAvatarSeed,
             )
         }
 
@@ -282,7 +282,7 @@ internal class QuizSessionController(
                         currentQuestionIndex = index,
                         markedQuestionIds = updatedMarkedIds,
                         isLoading = false,
-                        sessionSeed = sessionSeedFromId(historyWriter.sessionId),
+                        doctorAvatarSeed = doctorAvatarSeedForSession(historyWriter.sessionId),
                     )
                         .copyWithQuestion(
                             question = result.question,

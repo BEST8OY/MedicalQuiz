@@ -321,7 +321,7 @@ private fun QuizQuestionCard(
             key(displayQuestion.id) {
                 QuizStudySection(
                     questionId = displayQuestion.id,
-                    sessionSeed = displayState.sessionSeed,
+                    doctorAvatarSeed = displayState.doctorAvatarSeed,
                     hasKeyInfo = activeContent.hasKeyInfo,
                     isKeyInfoActive = isKeyInfoActive,
                     onToggleKeyInfo = {

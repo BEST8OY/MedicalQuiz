@@ -159,9 +159,9 @@ class QuizStudySectionUiTest {
         assertTrue(stridedIndices.size > 20, "Expected strided IDs to spread, got ${stridedIndices.size} unique buckets")
 
         // Different session seeds shuffle avatar assignments across sessions while staying stable within a session
-        val sessionA = (1L..30L).map { doctorAvatarIndex(it, sessionSeed = 0x1111_2222_3333_4444L) }
-        val sessionB = (1L..30L).map { doctorAvatarIndex(it, sessionSeed = 0x5555_6666_7777_8888L) }
-        assertEquals(sessionA, (1L..30L).map { doctorAvatarIndex(it, sessionSeed = 0x1111_2222_3333_4444L) })
+        val sessionA = (1L..30L).map { doctorAvatarIndex(it, doctorAvatarSeed = 0x1111_2222_3333_4444L) }
+        val sessionB = (1L..30L).map { doctorAvatarIndex(it, doctorAvatarSeed = 0x5555_6666_7777_8888L) }
+        assertEquals(sessionA, (1L..30L).map { doctorAvatarIndex(it, doctorAvatarSeed = 0x1111_2222_3333_4444L) })
         assertNotEquals(sessionA, sessionB)
     }
 }

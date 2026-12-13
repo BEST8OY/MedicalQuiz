@@ -35,7 +35,7 @@ data class QuizUiState(
     val fontScalePreference: Float? = null,
     val isCurrentQuestionMarked: Boolean = false,
     val markedQuestionIds: Set<Long> = emptySet(),
-    val sessionSeed: Long = 0L,
+    val doctorAvatarSeed: Long = 0L,
 ) {
     val totalQuestions: Int
         get() = questionIds.size
