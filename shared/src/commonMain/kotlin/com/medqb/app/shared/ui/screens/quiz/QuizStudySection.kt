@@ -45,12 +45,47 @@ import com.medqb.app.shared.generated.resources.ic_avatar_07
 import com.medqb.app.shared.generated.resources.ic_avatar_08
 import com.medqb.app.shared.generated.resources.ic_avatar_09
 import com.medqb.app.shared.generated.resources.ic_avatar_10
+import com.medqb.app.shared.generated.resources.ic_avatar_11
+import com.medqb.app.shared.generated.resources.ic_avatar_12
+import com.medqb.app.shared.generated.resources.ic_avatar_13
+import com.medqb.app.shared.generated.resources.ic_avatar_14
+import com.medqb.app.shared.generated.resources.ic_avatar_15
+import com.medqb.app.shared.generated.resources.ic_avatar_16
+import com.medqb.app.shared.generated.resources.ic_avatar_17
+import com.medqb.app.shared.generated.resources.ic_avatar_18
+import com.medqb.app.shared.generated.resources.ic_avatar_19
+import com.medqb.app.shared.generated.resources.ic_avatar_20
+import com.medqb.app.shared.generated.resources.ic_avatar_21
+import com.medqb.app.shared.generated.resources.ic_avatar_22
+import com.medqb.app.shared.generated.resources.ic_avatar_23
+import com.medqb.app.shared.generated.resources.ic_avatar_24
+import com.medqb.app.shared.generated.resources.ic_avatar_25
+import com.medqb.app.shared.generated.resources.ic_avatar_26
+import com.medqb.app.shared.generated.resources.ic_avatar_27
+import com.medqb.app.shared.generated.resources.ic_avatar_28
+import com.medqb.app.shared.generated.resources.ic_avatar_29
+import com.medqb.app.shared.generated.resources.ic_avatar_30
+import com.medqb.app.shared.generated.resources.ic_avatar_31
+import com.medqb.app.shared.generated.resources.ic_avatar_32
+import com.medqb.app.shared.generated.resources.ic_avatar_33
+import com.medqb.app.shared.generated.resources.ic_avatar_34
+import com.medqb.app.shared.generated.resources.ic_avatar_35
+import com.medqb.app.shared.generated.resources.ic_avatar_36
+import com.medqb.app.shared.generated.resources.ic_avatar_37
+import com.medqb.app.shared.generated.resources.ic_avatar_38
+import com.medqb.app.shared.generated.resources.ic_avatar_39
+import com.medqb.app.shared.generated.resources.ic_avatar_40
+import com.medqb.app.shared.generated.resources.ic_avatar_41
+import com.medqb.app.shared.generated.resources.ic_avatar_42
+import com.medqb.app.shared.generated.resources.ic_avatar_43
+import com.medqb.app.shared.generated.resources.ic_avatar_44
+import com.medqb.app.shared.generated.resources.ic_avatar_45
 import com.medqb.app.shared.ui.richtext.RichText
 import com.medqb.app.shared.ui.richtext.rememberRichTextPalette
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import org.jetbrains.compose.resources.painterResource
 
-private val DoctorAvatars = listOf(
+internal val DoctorAvatars = listOf(
     Res.drawable.ic_avatar_01,
     Res.drawable.ic_avatar_02,
     Res.drawable.ic_avatar_03,
@@ -61,7 +96,60 @@ private val DoctorAvatars = listOf(
     Res.drawable.ic_avatar_08,
     Res.drawable.ic_avatar_09,
     Res.drawable.ic_avatar_10,
+    Res.drawable.ic_avatar_11,
+    Res.drawable.ic_avatar_12,
+    Res.drawable.ic_avatar_13,
+    Res.drawable.ic_avatar_14,
+    Res.drawable.ic_avatar_15,
+    Res.drawable.ic_avatar_16,
+    Res.drawable.ic_avatar_17,
+    Res.drawable.ic_avatar_18,
+    Res.drawable.ic_avatar_19,
+    Res.drawable.ic_avatar_20,
+    Res.drawable.ic_avatar_21,
+    Res.drawable.ic_avatar_22,
+    Res.drawable.ic_avatar_23,
+    Res.drawable.ic_avatar_24,
+    Res.drawable.ic_avatar_25,
+    Res.drawable.ic_avatar_26,
+    Res.drawable.ic_avatar_27,
+    Res.drawable.ic_avatar_28,
+    Res.drawable.ic_avatar_29,
+    Res.drawable.ic_avatar_30,
+    Res.drawable.ic_avatar_31,
+    Res.drawable.ic_avatar_32,
+    Res.drawable.ic_avatar_33,
+    Res.drawable.ic_avatar_34,
+    Res.drawable.ic_avatar_35,
+    Res.drawable.ic_avatar_36,
+    Res.drawable.ic_avatar_37,
+    Res.drawable.ic_avatar_38,
+    Res.drawable.ic_avatar_39,
+    Res.drawable.ic_avatar_40,
+    Res.drawable.ic_avatar_41,
+    Res.drawable.ic_avatar_42,
+    Res.drawable.ic_avatar_43,
+    Res.drawable.ic_avatar_44,
+    Res.drawable.ic_avatar_45,
 )
+
+/**
+ * Maps a [questionId] and per-session [sessionSeed] to a deterministic, well-mixed index in
+ * `0 until poolSize` using SplitMix64 bit-mixing so sequential/strided IDs distribute evenly
+ * within a session while shuffling across different quiz sessions.
+ */
+internal fun doctorAvatarIndex(
+    questionId: Long,
+    sessionSeed: Long = 0L,
+    poolSize: Int = DoctorAvatars.size,
+): Int {
+    if (questionId == 0L || poolSize <= 1) return 0
+    var z = (questionId xor sessionSeed) + 0x9E3779B97F4A7C15uL.toLong()
+    z = (z xor (z ushr 30)) * 0xBF58476D1CE4E5B9uL.toLong()
+    z = (z xor (z ushr 27)) * 0x94D049BB133111EBuL.toLong()
+    z = z xor (z ushr 31)
+    return ((z ushr 1) % poolSize).toInt()
+}
 
 /**
  * Connected M3 Expressive study tools section positioned between the Question and Answer options.
@@ -78,6 +166,7 @@ private val DoctorAvatars = listOf(
 @Composable
 fun QuizStudySection(
     questionId: Long = 0L,
+    sessionSeed: Long = 0L,
     hasKeyInfo: Boolean = true,
     isKeyInfoActive: Boolean,
     onToggleKeyInfo: () -> Unit,
@@ -98,13 +187,8 @@ fun QuizStudySection(
     val defaultEffectsSpec = motionScheme.defaultEffectsSpec<Float>()
     val defaultSpatialSpec = motionScheme.defaultSpatialSpec<IntSize>()
 
-    val avatar = remember(questionId) {
-        if (questionId != 0L) {
-            val index = ((questionId and 0x7FFFFFFF) % DoctorAvatars.size).toInt()
-            DoctorAvatars[index]
-        } else {
-            DoctorAvatars.first()
-        }
+    val avatar = remember(questionId, sessionSeed) {
+        DoctorAvatars[doctorAvatarIndex(questionId, sessionSeed)]
     }
 
     Column(

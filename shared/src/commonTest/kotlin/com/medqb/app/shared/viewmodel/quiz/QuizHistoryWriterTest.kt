@@ -15,6 +15,7 @@ import com.medqb.app.shared.viewmodel.state.QuizUiState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -147,5 +148,37 @@ class QuizHistoryWriterTest {
         assertEquals(42L, sessionRepo.lastAppendedQuestionId)
         assertEquals(2, sessionRepo.lastAppendedQuestionIndex)
         assertEquals(setOf(7L), sessionRepo.lastAppendedSubjectIds)
+    }
+
+    @Test
+    fun sessionSeedRestoresDeterministicallyFromSessionIdAndDiffersAcrossSessions() {
+        assertEquals(0L, sessionSeedFromId(""))
+        assertEquals(0L, sessionSeedFromId("   "))
+
+        val writerA = QuizHistoryWriter(
+            launchArgs = QuizLaunchArgs(sessionId = "cardio-1000-a1b2", databaseName = "cardio"),
+            savedStateHandle = SavedStateHandle(),
+            filterStateRepository = FilterStateHolder(),
+            sessionRepository = FakeQuizSessionRepository(),
+        )
+        val writerB = QuizHistoryWriter(
+            launchArgs = QuizLaunchArgs(sessionId = "cardio-1000-c3d4", databaseName = "cardio"),
+            savedStateHandle = SavedStateHandle(),
+            filterStateRepository = FilterStateHolder(),
+            sessionRepository = FakeQuizSessionRepository(),
+        )
+
+        val settings = AppSettings(
+            showMetadata = true,
+            fontScalePreference = null,
+            isLoggingEnabled = false,
+            sessionMode = SessionMode.INSTANT,
+        )
+        val stateA = writerA.restoreInitialState(settings)
+        val stateB = writerB.restoreInitialState(settings)
+
+        assertNotEquals(0L, stateA.sessionSeed)
+        assertEquals(stateA.sessionSeed, sessionSeedFromId("cardio-1000-a1b2"))
+        assertNotEquals(stateA.sessionSeed, stateB.sessionSeed)
     }
 }

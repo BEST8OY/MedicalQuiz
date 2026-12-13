@@ -133,6 +133,7 @@ internal class QuizSessionController(
                 questionIds = emptyList(),
                 isCurrentQuestionMarked = false,
                 markedQuestionIds = emptySet(),
+                sessionSeed = if (isDifferentDatabase) 0L else it.sessionSeed,
             )
         }
 
@@ -281,6 +282,7 @@ internal class QuizSessionController(
                         currentQuestionIndex = index,
                         markedQuestionIds = updatedMarkedIds,
                         isLoading = false,
+                        sessionSeed = sessionSeedFromId(historyWriter.sessionId),
                     )
                         .copyWithQuestion(
                             question = result.question,

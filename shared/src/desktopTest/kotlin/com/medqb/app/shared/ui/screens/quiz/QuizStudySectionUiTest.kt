@@ -1,5 +1,8 @@
 package com.medqb.app.shared.ui.screens.quiz
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
@@ -7,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -100,5 +105,63 @@ class QuizStudySectionUiTest {
         onNodeWithText("Look closely at serum sodium and glucose.").assertIsDisplayed()
         onNodeWithText("Attending's Tip").assertDoesNotExist()
         onNodeWithTag("attending_tip_close").assertDoesNotExist()
+    }
+
+    @Test
+    fun allDoctorAvatarsRenderWithoutError() = runComposeUiTest {
+        val representativeIds = (0 until DoctorAvatars.size).map { targetBucket ->
+            generateSequence(1L) { it + 1L }
+                .first { doctorAvatarIndex(it) == targetBucket }
+        }
+        var currentQuestionId by mutableStateOf(representativeIds.first())
+
+        setContent {
+            QuizStudySection(
+                questionId = currentQuestionId,
+                hasKeyInfo = true,
+                isKeyInfoActive = false,
+                onToggleKeyInfo = {},
+                hasAttendingTip = true,
+                isAttendingTipActive = true,
+                onToggleAttendingTip = {},
+                onOpenLabs = {},
+                hintHtml = "<p>Check vitals.</p>",
+                linkHandler = {},
+                mediaClick = { _, _ -> },
+            )
+        }
+
+        for (id in representativeIds) {
+            currentQuestionId = id
+            waitForIdle()
+            onNodeWithTag("attending_doctor_avatar").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun doctorAvatarIndexIsDeterministicAndWellDistributed() {
+        assertEquals(0, doctorAvatarIndex(0L))
+
+        // Deterministic across repeated calls, negative IDs, and high-bit differences
+        val sampleIds = listOf(-42L, 1L, 15L, 1L shl 40, (1L shl 40) + (1L shl 32))
+        for (id in sampleIds) {
+            val idx = doctorAvatarIndex(id)
+            assertTrue(idx in DoctorAvatars.indices, "Index $idx out of bounds for $id")
+            assertEquals(idx, doctorAvatarIndex(id))
+        }
+
+        // Upper-bit differences should not collapse to the same bucket
+        val highBitIndices = (0L until 45L).map { doctorAvatarIndex(it shl 32) }.toSet()
+        assertTrue(highBitIndices.size > 15, "Expected upper-bit mixing, got ${highBitIndices.size} unique buckets")
+
+        // Strided IDs (multiples of 15) should still spread across many avatars
+        val stridedIndices = (1L..90L).map { doctorAvatarIndex(it * 15L) }.toSet()
+        assertTrue(stridedIndices.size > 20, "Expected strided IDs to spread, got ${stridedIndices.size} unique buckets")
+
+        // Different session seeds shuffle avatar assignments across sessions while staying stable within a session
+        val sessionA = (1L..30L).map { doctorAvatarIndex(it, sessionSeed = 0x1111_2222_3333_4444L) }
+        val sessionB = (1L..30L).map { doctorAvatarIndex(it, sessionSeed = 0x5555_6666_7777_8888L) }
+        assertEquals(sessionA, (1L..30L).map { doctorAvatarIndex(it, sessionSeed = 0x1111_2222_3333_4444L) })
+        assertNotEquals(sessionA, sessionB)
     }
 }

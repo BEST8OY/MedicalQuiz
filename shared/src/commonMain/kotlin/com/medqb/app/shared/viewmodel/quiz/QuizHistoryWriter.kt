@@ -156,6 +156,7 @@ internal class QuizHistoryWriter(
             isLoggingEnabled = savedIsLoggingEnabled,
             sessionMode = savedSessionMode,
             isLoading = expectedDatabaseName != null,
+            sessionSeed = sessionSeedFromId(sessionId),
         )
     }
 
@@ -225,4 +226,18 @@ internal class QuizHistoryWriter(
         savedStateHandle[KEY_IS_LOGGING_ENABLED] = settingsSnapshot.isLoggingEnabled
         savedStateHandle[KEY_SESSION_MODE] = settingsSnapshot.sessionMode.name
     }
+}
+
+/**
+ * Derives a deterministic 64-bit seed from a quiz [sessionId] (FNV-1a 64-bit)
+ * so decorative per-session visuals stay stable within/across resumes of a session
+ * and shuffle across distinct sessions.
+ */
+internal fun sessionSeedFromId(sessionId: String): Long {
+    if (sessionId.isBlank()) return 0L
+    var hash = 0xCBF29CE484222325uL.toLong()
+    for (ch in sessionId) {
+        hash = (hash xor ch.code.toLong()) * 0x100000001B3L
+    }
+    return hash
 }
