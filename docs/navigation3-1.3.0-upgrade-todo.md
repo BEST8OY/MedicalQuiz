@@ -28,7 +28,7 @@ Once **JetBrains Compose Multiplatform** publishes **`org.jetbrains.androidx.nav
   - Unless you intentionally want custom non-linear scrub easing, delete `PredictivePopFloatSpec` and `PredictivePopIntOffsetSpec` and update their call sites in [`App.kt`](../shared/src/commonMain/kotlin/App.kt), [`MedQBNavEntries.kt`](../shared/src/commonMain/kotlin/com/medqb/app/shared/ui/entry/MedQBNavEntries.kt), and [`MediaSharedElementTransitionUiTest.kt`](../shared/src/desktopTest/kotlin/com/medqb/app/shared/ui/screens/media/MediaSharedElementTransitionUiTest.kt) to `motionScheme` / default specs.
 - [ ] **Review [`MediaContentItem.kt`](../shared/src/commonMain/kotlin/com/medqb/app/shared/ui/screens/media/MediaContentItem.kt)**:
   - `isOverlayTransitionActive` currently uses `sharedTransitionScope?.isTransitionActive == true` alongside `PreEnter` / `targetState != Visible` specifically because `1.2.0`'s `SeekableTransitionState` could leave `transition.currentState` stuck at `PostExit` after cancelled predictive back. Under `1.3.0` `DeferredTransitionState`, check whether `isOverlayTransitionActive` can be simplified or kept as-is alongside the `isOverlayLoaded` decode-readiness gate.
-  - Verify `showOverlay` / baked JPG overlay fade-in and `PlatformBackHandler` zoom reset behave smoothly across cancelled predictive back under Compose `1.14`.
+  - Verify `showOverlay` / annotated view JPG fade-in and `PlatformBackHandler` zoom reset behave smoothly across cancelled predictive back under Compose `1.14`.
 - [ ] **Run full verification**:
   - `./gradlew :shared:desktopTest --stacktrace`
   - `./gradlew :desktopApp:compileKotlin --console=plain`

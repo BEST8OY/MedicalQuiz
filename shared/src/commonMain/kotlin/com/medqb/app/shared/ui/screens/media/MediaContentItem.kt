@@ -296,9 +296,9 @@ private fun ImageContent(
         label = "overlayAlpha",
     )
 
-    // The fitted box tracks the active image's own aspect ratio: the baked overlay JPG when
+    // The fitted box tracks the active image's own aspect ratio: the annotated view JPG when
     // visible, otherwise the base media image. Animating between them avoids distortion or base
-    // edges peeking around a fully opaque overlay when their aspect ratios differ slightly.
+    // edges peeking around the fully opaque annotated image when their aspect ratios differ slightly.
     val targetAspectRatio = if (showOverlayContent) {
         overlayAspectRatio ?: imageAspectRatio
     } else {
@@ -380,7 +380,7 @@ private fun ImageContent(
                 },
             )
 
-            // Keep the baked overlay JPG mounted while overlayPath is present so toggles and
+            // Keep the annotated view JPG mounted while overlayPath is present so toggles and
             // cancelled predictive-back gestures fade via alpha without tearing down or
             // reloading the overlay.
             if (overlayRequest != null) {
