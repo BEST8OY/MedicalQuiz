@@ -132,29 +132,80 @@ class LocalContentRepositoryTest {
     }
 
     @Test
-    fun resolveOverlayPathsMapsMatchingSvgAndSkipsSelfOrMissingOrNonBig() = runTest {
-        File(mediaDir, "big_overlay_match.png").writeText("png")
-        val matchSvg = File(mediaDir, "big_overlay_match.svg").apply { writeText("<svg/>") }
-        File(mediaDir, "big_no_overlay.png").writeText("png")
-        File(mediaDir, "normal_photo.png").writeText("png")
-        File(mediaDir, "normal_photo.svg").writeText("<svg/>")
+    fun resolveOverlayPathsMapsMatchingJpgAndJpegBasesByFlatBasename() = runTest {
+        val overlaysDir = File(mediaDir, "overlays").apply { mkdirs() }
+        File(mediaDir, "big_overlay_match.jpg").writeText("jpg")
+        val bigOverlay = File(overlaysDir, "big_overlay_match.jpg").apply { writeText("overlay") }
+        File(mediaDir, "normal_photo.jpeg").writeText("jpg")
+        val normalOverlay = File(overlaysDir, "normal_photo.jpg").apply { writeText("overlay") }
+        File(mediaDir, "big_no_overlay.jpg").writeText("jpg")
 
         val repository = createRepository()
         val overlays = repository.resolveOverlayPaths(
             listOf(
-                "big_overlay_match.svg",
-                "big_overlay_match.png",
-                "big_no_overlay.png",
-                "normal_photo.png",
+                "big_overlay_match.jpg",
+                "normal_photo.jpeg",
+                "big_no_overlay.jpg",
             ),
         )
 
-        assertEquals(4, overlays.size)
-        assertNull(overlays["big_overlay_match.svg"])
-        assertEquals("${mediaDir.absolutePath}/big_overlay_match.svg", overlays["big_overlay_match.png"])
-        assertEquals(matchSvg.length() > 0, true)
-        assertNull(overlays["big_no_overlay.png"])
-        assertNull(overlays["normal_photo.png"])
+        assertEquals(3, overlays.size)
+        assertEquals(bigOverlay.absolutePath, overlays["big_overlay_match.jpg"])
+        assertEquals(normalOverlay.absolutePath, overlays["normal_photo.jpeg"])
+        assertNull(overlays["big_no_overlay.jpg"])
+    }
+
+    @Test
+    fun resolveOverlayPathsUsesFlatBasenameForNestedMediaPaths() = runTest {
+        val overlaysDir = File(mediaDir, "overlays").apply { mkdirs() }
+        val overlay = File(overlaysDir, "nested_photo.jpg").apply { writeText("overlay") }
+
+        val repository = createRepository()
+        val overlays = repository.resolveOverlayPaths(listOf("images/nested_photo.png"))
+
+        assertEquals(1, overlays.size)
+        assertEquals(overlay.absolutePath, overlays["images/nested_photo.png"])
+    }
+
+    @Test
+    fun resolveOverlayPathsRejectsSvgNonImageAndTraversalNames() = runTest {
+        val overlaysDir = File(mediaDir, "overlays").apply { mkdirs() }
+        File(mediaDir, "big_old.svg").writeText("<svg/>")
+        File(overlaysDir, "big_old.jpg").writeText("overlay")
+        File(mediaDir, "clip.mp4").writeText("video")
+        File(overlaysDir, "clip.jpg").writeText("overlay")
+        File(overlaysDir, "escape.jpg").writeText("overlay")
+
+        val repository = createRepository()
+        val overlays = repository.resolveOverlayPaths(
+            listOf(
+                "big_old.svg",
+                "clip.mp4",
+                "../escape.jpg",
+                "",
+                "   ",
+                "..",
+            ),
+        )
+
+        assertEquals(6, overlays.size)
+        assertNull(overlays["big_old.svg"])
+        assertNull(overlays["clip.mp4"])
+        assertNull(overlays["../escape.jpg"])
+        assertNull(overlays[""])
+        assertNull(overlays["   "])
+        assertNull(overlays[".."])
+    }
+
+    @Test
+    fun resolveOverlayPathsReturnsNullWhenOverlaysDirectoryIsMissing() = runTest {
+        File(mediaDir, "photo.jpg").writeText("jpg")
+
+        val repository = createRepository()
+        val overlays = repository.resolveOverlayPaths(listOf("photo.jpg"))
+
+        assertEquals(1, overlays.size)
+        assertNull(overlays["photo.jpg"])
     }
 
     @Test

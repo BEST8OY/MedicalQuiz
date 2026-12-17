@@ -77,7 +77,6 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network.ktor)
-    implementation(libs.coil.svg)
     implementation(libs.coil.android)
 
     implementation(project(":shared"))

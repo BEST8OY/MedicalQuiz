@@ -3,6 +3,8 @@ package com.medqb.app.shared.data
 import com.medqb.app.shared.domain.repository.LocalContentRepository
 import com.medqb.app.shared.model.HtmlSanitizer
 import com.medqb.app.shared.platform.FileSystemClient
+import com.medqb.app.shared.platform.MediaType
+import com.medqb.app.shared.platform.MediaTypeUtils
 import com.medqb.app.shared.platform.StoragePaths
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
@@ -51,13 +53,26 @@ internal class LocalContentRepositoryImpl(
     }
 
     override suspend fun resolveOverlayPaths(mediaFiles: List<String>): Map<String, String?> = withContext(ioDispatcher) {
-        mediaFiles.associateWith { fileName ->
-            if (!fileName.startsWith("big_", ignoreCase = true) || fileName.endsWith(".svg", ignoreCase = true)) {
+        val overlayDir = "${storagePaths.getMediaDirectory()}/overlays"
+        mediaFiles.associateWith { rawName ->
+            val trimmed = rawName.trim()
+            if (trimmed.isBlank() || safeMediaFilePath(trimmed) == null) {
                 return@associateWith null
             }
-            val overlayFile = fileName.substringBeforeLast('.') + ".svg"
-            val overlayPath = safeMediaFilePath(overlayFile) ?: return@associateWith null
-            if (fileSystemClient.exists(overlayPath)) overlayPath else null
+            if (MediaTypeUtils.fromFileName(trimmed) != MediaType.IMAGE) {
+                return@associateWith null
+            }
+            val baseName = trimmed.substringAfterLast('/').substringAfterLast('\\')
+            val stem = baseName.substringBeforeLast('.', baseName)
+            if (stem.isBlank()) {
+                return@associateWith null
+            }
+            val overlayPath = "$overlayDir/$stem.jpg"
+            if (fileSystemClient.isSafePath(overlayDir, overlayPath) && fileSystemClient.exists(overlayPath)) {
+                overlayPath
+            } else {
+                null
+            }
         }
     }
 

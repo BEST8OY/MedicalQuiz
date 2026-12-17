@@ -19,6 +19,19 @@ interface LocalContentRepository {
 
     suspend fun mediaFileExists(fileName: String): Boolean
 
+    /**
+     * Resolves baked annotated overlay images for the given media file names.
+     *
+     * Returns a map from each input media file name to the resolved path of its
+     * baked annotated JPG in `<mediaDir>/overlays/<stem>.jpg`, where `<stem>` is
+     * the flat basename (directories stripped) with its extension removed. For
+     * example, `.jpg` and `.jpeg` bases both look up `<stem>.jpg` in the overlays
+     * folder.
+     *
+     * Values are null when no overlay file exists, or when the input name is
+     * invalid, is not a recognized image (e.g. SVG or video), or escapes the
+     * media directory.
+     */
     suspend fun resolveOverlayPaths(mediaFiles: List<String>): Map<String, String?>
 
     suspend fun saveMediaFile(fileName: String): SaveMediaResult

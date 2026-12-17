@@ -7,7 +7,7 @@ package com.medqb.app.shared.platform
 object MediaTypeUtils {
 
     private val IMAGE_EXTENSIONS = setOf(
-        "jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "heif", "tiff", "tif", "svg"
+        "jpg", "jpeg", "png", "gif", "bmp", "webp", "heic", "heif", "tiff", "tif"
     )
 
     private val VIDEO_EXTENSIONS = setOf(

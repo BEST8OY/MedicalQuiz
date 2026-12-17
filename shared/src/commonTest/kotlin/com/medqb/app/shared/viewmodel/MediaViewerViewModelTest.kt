@@ -48,7 +48,7 @@ class MediaViewerViewModelTest {
         val localContent = FakeLocalContentRepository(
             pathPrefix = "/cache/",
             existingMediaFiles = setOf("img1.png"),
-            overlayPaths = mapOf("img1.png" to "/cache/overlay1.png"),
+            overlayPaths = mapOf("img1.png" to "/cache/overlay1.jpg"),
         )
         val descRepo = FakeMediaDescriptionRepository(
             descriptions = mapOf(
@@ -80,7 +80,7 @@ class MediaViewerViewModelTest {
         assertTrue(viewModel.mediaFileExists("img1.png"))
         assertFalse(viewModel.mediaFileExists("missing.png"))
         assertEquals(
-            mapOf("img1.png" to "/cache/overlay1.png"),
+            mapOf("img1.png" to "/cache/overlay1.jpg"),
             viewModel.resolveOverlayPaths(listOf("img1.png")),
         )
 

@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -260,10 +262,6 @@ private fun ImageContent(
         }
     }
 
-    var imageAspectRatio by remember(mediaFilePath) {
-        mutableStateOf(MediaAspectRatioCache.get(mediaFilePath))
-    }
-    val fittedImageModifier = imageAspectRatio?.let { Modifier.aspectRatio(it) } ?: Modifier.fillMaxSize()
     val platformContext = LocalPlatformContext.current
     val imageRequest = remember(mediaFilePath, platformContext) {
         buildNoCrossfadeImageRequest(
@@ -276,6 +274,64 @@ private fun ImageContent(
         overlayPath?.let { path ->
             buildNoCrossfadeImageRequest(context = platformContext, data = path)
         }
+    }
+
+    var imageAspectRatio by remember(mediaFilePath) {
+        mutableStateOf(MediaAspectRatioCache.get(mediaFilePath))
+    }
+    var baseContentSize by remember(mediaFilePath) { mutableStateOf<Size?>(null) }
+    var isOverlayLoaded by remember(overlayRequest) { mutableStateOf(false) }
+    var overlayContentSize by remember(overlayRequest) { mutableStateOf<Size?>(null) }
+    var overlayAspectRatio by remember(overlayRequest) { mutableStateOf<Float?>(null) }
+
+    val showOverlayContent = overlayRequest != null &&
+        showOverlay && !isOverlayTransitionActive && isOverlayLoaded
+    val overlayAlpha = animateFloatAsState(
+        targetValue = if (showOverlayContent) 1f else 0f,
+        animationSpec = if (showOverlayContent) {
+            motionScheme.defaultEffectsSpec()
+        } else {
+            motionScheme.fastEffectsSpec()
+        },
+        label = "overlayAlpha",
+    )
+
+    // The fitted box tracks the active image's own aspect ratio: the baked overlay JPG when
+    // visible, otherwise the base media image. Animating between them avoids distortion or base
+    // edges peeking around a fully opaque overlay when their aspect ratios differ slightly.
+    val targetAspectRatio = if (showOverlayContent) {
+        overlayAspectRatio ?: imageAspectRatio
+    } else {
+        imageAspectRatio
+    }
+    val animatedAspectRatio = remember(mediaFilePath) { Animatable(0f) }
+    var hasAnimatedAspectRatio by remember(mediaFilePath) { mutableStateOf(false) }
+    LaunchedEffect(targetAspectRatio, mediaFilePath) {
+        val target = targetAspectRatio ?: return@LaunchedEffect
+        if (!hasAnimatedAspectRatio) {
+            animatedAspectRatio.snapTo(target)
+            hasAnimatedAspectRatio = true
+        } else if (animatedAspectRatio.value != target) {
+            animatedAspectRatio.animateTo(
+                targetValue = target,
+                animationSpec = motionScheme.defaultSpatialSpec(),
+            )
+        }
+    }
+    val activeAspectRatio = if (hasAnimatedAspectRatio) {
+        animatedAspectRatio.value
+    } else {
+        targetAspectRatio
+    }
+    val fittedImageModifier = activeAspectRatio?.let { Modifier.aspectRatio(it) } ?: Modifier.fillMaxSize()
+
+    val activeContentSize = if (showOverlayContent) {
+        overlayContentSize ?: baseContentSize
+    } else {
+        baseContentSize
+    }
+    LaunchedEffect(activeContentSize) {
+        activeContentSize?.let { zoomState.setContentSize(it) }
     }
 
     Box(
@@ -309,7 +365,10 @@ private fun ImageContent(
                 onState = { state ->
                     if (state is AsyncImagePainter.State.Success) {
                         val size = state.painter.intrinsicSize
-                        zoomState.setContentSize(size)
+                        baseContentSize = size
+                        if (!showOverlayContent) {
+                            zoomState.setContentSize(size)
+                        }
                         MediaAspectRatioCache.record(mediaFilePath, size)
                         state.result.memoryCacheKey?.let { key ->
                             MediaMemoryCacheKeys.record(mediaFilePath, key)
@@ -321,29 +380,26 @@ private fun ImageContent(
                 },
             )
 
-            // Keep the overlay mounted while overlayPath is present so toggles and cancelled
-            // predictive-back gestures fade via alpha without tearing down or reloading the SVG.
+            // Keep the baked overlay JPG mounted while overlayPath is present so toggles and
+            // cancelled predictive-back gestures fade via alpha without tearing down or
+            // reloading the overlay.
             if (overlayRequest != null) {
-                var isOverlayLoaded by remember(overlayRequest) { mutableStateOf(false) }
-                val isOverlayVisible = showOverlay && !isOverlayTransitionActive && isOverlayLoaded
-                val overlayAlpha = animateFloatAsState(
-                    targetValue = if (isOverlayVisible) 1f else 0f,
-                    animationSpec = if (isOverlayVisible) {
-                        motionScheme.defaultEffectsSpec()
-                    } else {
-                        motionScheme.fastEffectsSpec()
-                    },
-                    label = "svgOverlayAlpha",
-                )
                 AsyncImage(
                     model = overlayRequest,
-                    contentDescription = if (isOverlayVisible) "Overlay" else null,
+                    contentDescription = if (showOverlayContent) "Overlay" else null,
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer { alpha = overlayAlpha.value },
                     contentScale = ContentScale.Fit,
                     onState = { state ->
                         isOverlayLoaded = state is AsyncImagePainter.State.Success
+                        if (state is AsyncImagePainter.State.Success) {
+                            val size = state.painter.intrinsicSize
+                            if (size.isSpecified && size.width > 0f && size.height > 0f) {
+                                overlayContentSize = size
+                                overlayAspectRatio = size.width / size.height
+                            }
+                        }
                     },
                 )
             }

@@ -5,15 +5,11 @@ import coil3.PlatformContext
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.request.crossfade
-import coil3.svg.SvgDecoder
 import com.medqb.app.shared.platform.StorageProvider
 import okio.Path.Companion.toPath
 
 fun generateImageLoader(context: PlatformContext): ImageLoader {
     return ImageLoader.Builder(context)
-        .components {
-            add(SvgDecoder.Factory())
-        }
         .memoryCache {
             MemoryCache.Builder()
                 // Lower cache percent to reduce cold-start heap pressure

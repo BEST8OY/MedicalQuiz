@@ -80,6 +80,7 @@ import com.medqb.app.shared.ui.richtext.RichTextBlock
 import com.medqb.app.shared.ui.screens.quiz.PreparedQuestionContentCache
 import com.medqb.app.shared.ui.screens.quiz.QuizRoot
 import com.medqb.app.shared.viewmodel.state.QuizUiState
+import kotlin.math.abs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.Serializable
 import kotlin.test.AfterTest
@@ -674,11 +675,11 @@ class MediaSharedElementTransitionUiTest {
     }
 
     @Test
-    fun cancelledPredictiveBackRestoresSvgOverlayOnMediaViewer() = runComposeUiTest {
+    fun cancelledPredictiveBackRestoresOverlayOnMediaViewer() = runComposeUiTest {
         var overlayFetchCount = 0
         withFakeColorImageLoader(
             onFetch = { data ->
-                if (data.toString() == "overlay.svg") {
+                if (data.toString() == "overlay.jpg") {
                     overlayFetchCount++
                 }
             },
@@ -732,7 +733,7 @@ class MediaSharedElementTransitionUiTest {
                                                     mediaFiles = listOf(key.file),
                                                     resolveMediaFilePath = { it },
                                                     mediaFileExists = { true },
-                                                    resolveOverlayPaths = { files -> files.associateWith { "overlay.svg" } },
+                                                    resolveOverlayPaths = { files -> files.associateWith { "overlay.jpg" } },
                                                     onBack = { if (backStack.size > 1) backStack.removeLast() },
                                                 )
                                             }
@@ -761,7 +762,7 @@ class MediaSharedElementTransitionUiTest {
                     break
                 }
             }
-            assertTrue(initialOverlayVisible, "Expected the SVG overlay to be displayed once the entrance settles")
+            assertTrue(initialOverlayVisible, "Expected the overlay JPG to be displayed once the entrance settles")
             onNodeWithContentDescription("Overlay").assertIsDisplayed()
             assertEquals(1, overlayFetchCount)
 
@@ -781,7 +782,7 @@ class MediaSharedElementTransitionUiTest {
             }
             waitForIdle()
             // Wait for the reversed shared-element bounds animation to settle and for the
-            // in-place SVG overlay to be restored.
+            // in-place overlay JPG to be restored.
             var overlayRestored = false
             for (frame in 0 until 240) {
                 mainClock.advanceTimeByFrame()
@@ -794,10 +795,10 @@ class MediaSharedElementTransitionUiTest {
                     break
                 }
             }
-            assertTrue(overlayRestored, "Expected the SVG overlay to be restored after cancelled predictive back")
+            assertTrue(overlayRestored, "Expected the overlay JPG to be restored after cancelled predictive back")
 
             onNodeWithContentDescription("Overlay").assertIsDisplayed()
-            assertEquals(1, overlayFetchCount, "Expected SVG overlay not to reload after cancelled predictive back")
+            assertEquals(1, overlayFetchCount, "Expected overlay JPG not to reload after cancelled predictive back")
 
             // A subsequent back navigation after cancelling predictive back still runs the
             // shared-element shrink transition cleanly.
@@ -819,11 +820,11 @@ class MediaSharedElementTransitionUiTest {
     }
 
     @Test
-    fun cancelledPredictiveBackMidEntranceRestoresSvgOverlayOnMediaViewer() = runComposeUiTest {
+    fun cancelledPredictiveBackMidEntranceRestoresOverlayOnMediaViewer() = runComposeUiTest {
         var overlayFetchCount = 0
         withFakeColorImageLoader(
             onFetch = { data ->
-                if (data.toString() == "overlay.svg") {
+                if (data.toString() == "overlay.jpg") {
                     overlayFetchCount++
                 }
             },
@@ -877,7 +878,7 @@ class MediaSharedElementTransitionUiTest {
                                                     mediaFiles = listOf(key.file),
                                                     resolveMediaFilePath = { it },
                                                     mediaFileExists = { true },
-                                                    resolveOverlayPaths = { files -> files.associateWith { "overlay.svg" } },
+                                                    resolveOverlayPaths = { files -> files.associateWith { "overlay.jpg" } },
                                                     onBack = { if (backStack.size > 1) backStack.removeLast() },
                                                 )
                                             }
@@ -908,7 +909,7 @@ class MediaSharedElementTransitionUiTest {
             assertTrue(entranceHeroActive, "Expected the entrance hero transition to be running")
 
             // Cancel a predictive-back gesture while the entrance (and its hero) is still running.
-            // The in-place SVG overlay stays hidden while the shared element is drawn in the
+            // The in-place overlay JPG stays hidden while the shared element is drawn in the
             // transition overlay, and must fade back in once the hero settles.
             runOnUiThread {
                 input.backStarted(NavigationEvent(NavigationEvent.EDGE_LEFT, 0f))
@@ -932,11 +933,11 @@ class MediaSharedElementTransitionUiTest {
                     break
                 }
             }
-            assertTrue(overlayRestored, "Expected the SVG overlay to be restored after cancelled predictive back")
+            assertTrue(overlayRestored, "Expected the overlay JPG to be restored after cancelled predictive back")
 
             onNodeWithContentDescription("Overlay").assertIsDisplayed()
             onNodeWithContentDescription("Back").assertIsDisplayed()
-            assertEquals(1, overlayFetchCount, "Expected SVG overlay not to reload after cancelled predictive back")
+            assertEquals(1, overlayFetchCount, "Expected overlay JPG not to reload after cancelled predictive back")
 
             // A subsequent pop after the cancelled mid-entrance gesture must still run the
             // shared-element shrink transition cleanly.
@@ -1063,7 +1064,7 @@ class MediaSharedElementTransitionUiTest {
                                                     mediaFiles = listOf(key.file),
                                                     resolveMediaFilePath = { it },
                                                     mediaFileExists = { true },
-                                                    resolveOverlayPaths = { files -> files.associateWith { "overlay_${it}.svg" } },
+                                                    resolveOverlayPaths = { files -> files.associateWith { "overlay_${it}.jpg" } },
                                                     onBack = { if (backStack.size > 1) backStack.removeLast() },
                                                 )
                                             }
@@ -1120,7 +1121,7 @@ class MediaSharedElementTransitionUiTest {
             val settledCenter = onRoot().captureToImage().toPixelMap()[200, 300]
             assertTrue(
                 settledCenter.green > 0.9f && settledCenter.red < 0.1f && settledCenter.blue < 0.1f,
-                "Expected SVG overlay pixels to be visible once settled, got $settledCenter",
+                "Expected overlay JPG pixels to be visible once settled, got $settledCenter",
             )
 
             // 3. Reopen mid-pop after another mid-entrance cancel must also keep Viewer above Source and exiting Viewer1.
@@ -1143,7 +1144,7 @@ class MediaSharedElementTransitionUiTest {
                 if (frame == 1) {
                     assertTrue(
                         onAllNodesWithContentDescription("Overlay").fetchSemanticsNodes().isEmpty(),
-                        "Expected no frame-1 SVG overlay flash while reopening mid-pop",
+                        "Expected no frame-1 overlay JPG flash while reopening mid-pop",
                     )
                 }
             }
@@ -1151,7 +1152,7 @@ class MediaSharedElementTransitionUiTest {
             val midPopSettledCenter = onRoot().captureToImage().toPixelMap()[200, 300]
             assertTrue(
                 midPopSettledCenter.green > 0.9f && midPopSettledCenter.red < 0.1f && midPopSettledCenter.blue < 0.1f,
-                "Expected SVG overlay after mid-pop reopen, got $midPopSettledCenter",
+                "Expected overlay JPG after mid-pop reopen, got $midPopSettledCenter",
             )
 
             // 4. Predictive back cancel challenge cases: zero-progress cancel and double rapid cancel.
@@ -1181,9 +1182,9 @@ class MediaSharedElementTransitionUiTest {
             val challengeSettledCenter = onRoot().captureToImage().toPixelMap()[200, 300]
             assertTrue(
                 challengeSettledCenter.green > 0.9f && challengeSettledCenter.red < 0.1f && challengeSettledCenter.blue < 0.1f,
-                "Expected SVG overlay restored after rapid double cancel, got $challengeSettledCenter",
+                "Expected overlay JPG restored after rapid double cancel, got $challengeSettledCenter",
             )
-            assertEquals(fetchCountBeforeChallenges, overlayFetchCount, "Expected SVG overlay not to reload across cancel challenges")
+            assertEquals(fetchCountBeforeChallenges, overlayFetchCount, "Expected overlay JPG not to reload across cancel challenges")
         } finally {
             @OptIn(DelicateCoilApi::class)
             SingletonImageLoader.reset()
@@ -1191,7 +1192,7 @@ class MediaSharedElementTransitionUiTest {
     }
 
     @Test
-    fun lateSvgOverlayDecodeFadesInSmoothlyAfterEntranceSettles() = runComposeUiTest {
+    fun lateOverlayDecodeFadesInSmoothlyAfterEntranceSettles() = runComposeUiTest {
         val overlayFetchStarted = CompletableDeferred<Unit>()
         val overlayGate = CompletableDeferred<Unit>()
         val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
@@ -1264,7 +1265,7 @@ class MediaSharedElementTransitionUiTest {
                                                 mediaFiles = listOf(key.file),
                                                 resolveMediaFilePath = { it },
                                                 mediaFileExists = { true },
-                                                resolveOverlayPaths = { files -> files.associateWith { "overlay_${it}.svg" } },
+                                                resolveOverlayPaths = { files -> files.associateWith { "overlay_${it}.jpg" } },
                                                 onBack = { if (backStack.size > 1) backStack.removeLast() },
                                             )
                                         }
@@ -1290,18 +1291,18 @@ class MediaSharedElementTransitionUiTest {
             assertTrue(scopeRef?.isTransitionActive != true, "Expected hero entrance to be settled")
             waitUntil(timeoutMillis = 5_000) { overlayFetchStarted.isCompleted }
 
-            // Hero has settled, but SVG is still decoding: overlay must remain hidden (base blue visible).
+            // Hero has settled, but the overlay JPG is still decoding: overlay must remain hidden (base blue visible).
             assertTrue(
                 onAllNodesWithContentDescription("Overlay").fetchSemanticsNodes().isEmpty(),
-                "Expected overlay semantics to stay hidden before SVG decode completes",
+                "Expected overlay semantics to stay hidden before overlay JPG decode completes",
             )
             val beforeDecodeCenter = onRoot().captureToImage().toPixelMap()[200, 300]
             assertTrue(
                 beforeDecodeCenter.blue > 0.9f && beforeDecodeCenter.green < 0.1f,
-                "Expected base blue image while SVG is still decoding, got $beforeDecodeCenter",
+                "Expected base blue image while overlay JPG is still decoding, got $beforeDecodeCenter",
             )
 
-            // Finish SVG decoding after entrance settled: alpha must start low and fade in smoothly.
+            // Finish overlay JPG decoding after entrance settled: alpha must start low and fade in smoothly.
             overlayGate.complete(Unit)
             var appeared = false
             for (frame in 0 until 240) {
@@ -1317,7 +1318,7 @@ class MediaSharedElementTransitionUiTest {
                     break
                 }
             }
-            assertTrue(appeared, "Expected SVG overlay to appear after decode completes")
+            assertTrue(appeared, "Expected overlay JPG to appear after decode completes")
 
             repeat(90) {
                 mainClock.advanceTimeByFrame()
@@ -1327,7 +1328,88 @@ class MediaSharedElementTransitionUiTest {
             val settledCenter = onRoot().captureToImage().toPixelMap()[200, 300]
             assertTrue(
                 settledCenter.green > 0.9f && settledCenter.blue < 0.1f,
-                "Expected SVG overlay to reach full opacity after fade-in settles, got $settledCenter",
+                "Expected overlay JPG to reach full opacity after fade-in settles, got $settledCenter",
+            )
+        } finally {
+            @OptIn(DelicateCoilApi::class)
+            SingletonImageLoader.reset()
+        }
+    }
+
+    @Test
+    fun overlayRendersWithOwnAspectRatio() = runComposeUiTest {
+        val loader = ImageLoader.Builder(PlatformContext.INSTANCE)
+            .components {
+                add(
+                    Fetcher.Factory<Any> { data, _, _ ->
+                        Fetcher {
+                            val isOverlay = data.toString().contains("overlay")
+                            ImageFetchResult(
+                                image = ColorImage(
+                                    color = if (isOverlay) 0xFF00FF00.toInt() else 0xFF0000FF.toInt(),
+                                    width = if (isOverlay) 300 else 400,
+                                    height = 225,
+                                ),
+                                isSampled = false,
+                                dataSource = DataSource.MEMORY,
+                            )
+                        }
+                    },
+                )
+            }
+            .build()
+        @OptIn(DelicateCoilApi::class)
+        SingletonImageLoader.setUnsafe(loader)
+        try {
+            setContent {
+                MaterialExpressiveTheme {
+                    ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(400.dp, 600.dp)) {
+                        MediaViewerScreen(
+                            mediaFiles = listOf("base.jpg"),
+                            resolveMediaFilePath = { it },
+                            mediaFileExists = { true },
+                            resolveOverlayPaths = { mapOf("base.jpg" to "overlay.jpg") },
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+
+            waitForIdle()
+            waitUntil(timeoutMillis = 5_000) {
+                onAllNodesWithContentDescription("Overlay").fetchSemanticsNodes().isNotEmpty()
+            }
+            mainClock.autoAdvance = false
+            repeat(120) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+            }
+
+            // Overlay JPG is 300x225 (4:3), base image is 400x225 (16:9); the fitted box must
+            // settle on the overlay's own aspect ratio rather than the base image's.
+            val overlayBounds = onNodeWithContentDescription("Overlay").getUnclippedBoundsInRoot()
+            val overlayRatio = (overlayBounds.right - overlayBounds.left).value /
+                (overlayBounds.bottom - overlayBounds.top).value
+            assertTrue(
+                abs(overlayRatio - 300f / 225f) < 0.05f,
+                "Expected overlay JPG to render at its own 300x225 aspect ratio (~1.333), " +
+                    "got $overlayRatio with bounds $overlayBounds",
+            )
+
+            // Hiding the overlay should animate the fitted box back to the base image's aspect.
+            onNodeWithText("Overlay").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+            repeat(120) {
+                mainClock.advanceTimeByFrame()
+                waitForIdle()
+            }
+            onNodeWithContentDescription("Overlay").assertDoesNotExist()
+            val baseBounds = onNodeWithContentDescription("base.jpg").getUnclippedBoundsInRoot()
+            val baseRatio = (baseBounds.right - baseBounds.left).value /
+                (baseBounds.bottom - baseBounds.top).value
+            assertTrue(
+                abs(baseRatio - 400f / 225f) < 0.05f,
+                "Expected fitted box to return to base 400x225 aspect ratio (~1.778) after hiding " +
+                    "overlay, got $baseRatio with bounds $baseBounds",
             )
         } finally {
             @OptIn(DelicateCoilApi::class)
