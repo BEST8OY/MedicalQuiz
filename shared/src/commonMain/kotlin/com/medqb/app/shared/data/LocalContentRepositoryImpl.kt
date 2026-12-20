@@ -20,13 +20,15 @@ internal class LocalContentRepositoryImpl(
         fileSystemClient.listDatabases()
     }
 
-    override fun safeMediaFilePath(fileName: String): String? {
+    private fun safeMediaFilePath(mediaDir: String, fileName: String): String? {
         val trimmed = fileName.trim()
         if (trimmed.isBlank() || trimmed == "." || trimmed == "..") return null
-        val mediaDir = storagePaths.getMediaDirectory()
         val path = "$mediaDir/$trimmed"
         return path.takeIf { fileSystemClient.isSafePath(mediaDir, it) }
     }
+
+    override fun safeMediaFilePath(fileName: String): String? =
+        safeMediaFilePath(storagePaths.getMediaDirectory(), fileName)
 
     override fun mediaFilePath(fileName: String): String =
         safeMediaFilePath(fileName).orEmpty()
@@ -53,10 +55,11 @@ internal class LocalContentRepositoryImpl(
     }
 
     override suspend fun resolveOverlayPaths(mediaFiles: List<String>): Map<String, String?> = withContext(ioDispatcher) {
-        val overlayDir = "${storagePaths.getMediaDirectory()}/overlays"
+        val mediaDir = storagePaths.getMediaDirectory()
+        val overlayDir = "$mediaDir/overlays"
         mediaFiles.associateWith { rawName ->
             val trimmed = rawName.trim()
-            if (trimmed.isBlank() || safeMediaFilePath(trimmed) == null) {
+            if (trimmed.isBlank() || safeMediaFilePath(mediaDir, trimmed) == null) {
                 return@associateWith null
             }
             if (MediaTypeUtils.fromFileName(trimmed) != MediaType.IMAGE) {

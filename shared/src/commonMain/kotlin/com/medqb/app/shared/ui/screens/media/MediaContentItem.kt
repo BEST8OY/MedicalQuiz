@@ -5,7 +5,9 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -307,22 +309,27 @@ private fun ImageContent(
     val animatedAspectRatio = remember(mediaFilePath) { Animatable(0f) }
     var hasAnimatedAspectRatio by remember(mediaFilePath) { mutableStateOf(false) }
     LaunchedEffect(targetAspectRatio, mediaFilePath) {
-        val target = targetAspectRatio ?: return@LaunchedEffect
+        val target = targetAspectRatio?.takeIf { it.isFinite() && it > 0f } ?: return@LaunchedEffect
         if (!hasAnimatedAspectRatio) {
             animatedAspectRatio.snapTo(target)
             hasAnimatedAspectRatio = true
         } else if (animatedAspectRatio.value != target) {
+            // Critically damped so toggling between base and annotated aspect ratios stays
+            // monotonic without rebounding or overshooting <= 0f.
             animatedAspectRatio.animateTo(
                 targetValue = target,
-                animationSpec = motionScheme.defaultSpatialSpec(),
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
             )
         }
     }
-    val activeAspectRatio = if (hasAnimatedAspectRatio) {
+    val activeAspectRatio = (if (hasAnimatedAspectRatio) {
         animatedAspectRatio.value
     } else {
         targetAspectRatio
-    }
+    })?.takeIf { it.isFinite() && it > 0f }
     val fittedImageModifier = activeAspectRatio?.let { Modifier.aspectRatio(it) } ?: Modifier.fillMaxSize()
 
     val activeContentSize = if (showOverlayContent) {
@@ -365,16 +372,13 @@ private fun ImageContent(
                 onState = { state ->
                     if (state is AsyncImagePainter.State.Success) {
                         val size = state.painter.intrinsicSize
-                        baseContentSize = size
-                        if (!showOverlayContent) {
-                            zoomState.setContentSize(size)
+                        if (size.isSpecified && size.width > 0f && size.height > 0f) {
+                            baseContentSize = size
+                            imageAspectRatio = size.width / size.height
+                            MediaAspectRatioCache.record(mediaFilePath, size)
                         }
-                        MediaAspectRatioCache.record(mediaFilePath, size)
                         state.result.memoryCacheKey?.let { key ->
                             MediaMemoryCacheKeys.record(mediaFilePath, key)
-                        }
-                        if (size.isSpecified && size.width > 0f && size.height > 0f) {
-                            imageAspectRatio = size.width / size.height
                         }
                     }
                 },
