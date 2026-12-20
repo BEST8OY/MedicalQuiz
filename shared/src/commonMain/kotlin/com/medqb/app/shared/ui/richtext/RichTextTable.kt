@@ -163,27 +163,32 @@ private fun RichTextTableShell(
             modifier = Modifier.drawWithContent {
                 drawContent()
                 val fadeWidth = 20.dp.toPx().coerceAtMost(size.width * 0.15f)
-                if (fadeWidth > 0f && scrollState.canScrollBackward) {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(surfaceColor.copy(alpha = 0.85f), Color.Transparent),
-                            startX = 0f,
-                            endX = fadeWidth,
-                        ),
-                        topLeft = Offset.Zero,
-                        size = Size(fadeWidth, size.height),
-                    )
-                }
-                if (fadeWidth > 0f && scrollState.canScrollForward) {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(Color.Transparent, surfaceColor.copy(alpha = 0.85f)),
-                            startX = size.width - fadeWidth,
-                            endX = size.width,
-                        ),
-                        topLeft = Offset(size.width - fadeWidth, 0f),
-                        size = Size(fadeWidth, size.height),
-                    )
+                val maxScroll = scrollState.maxValue
+                if (fadeWidth > 0f && maxScroll in 1 until Int.MAX_VALUE) {
+                    val leftAlpha = 0.85f * (scrollState.value / fadeWidth).coerceIn(0f, 1f)
+                    if (leftAlpha > 0f) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(surfaceColor.copy(alpha = leftAlpha), Color.Transparent),
+                                startX = 0f,
+                                endX = fadeWidth,
+                            ),
+                            topLeft = Offset.Zero,
+                            size = Size(fadeWidth, size.height),
+                        )
+                    }
+                    val rightAlpha = 0.85f * ((maxScroll - scrollState.value) / fadeWidth).coerceIn(0f, 1f)
+                    if (rightAlpha > 0f) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(Color.Transparent, surfaceColor.copy(alpha = rightAlpha)),
+                                startX = size.width - fadeWidth,
+                                endX = size.width,
+                            ),
+                            topLeft = Offset(size.width - fadeWidth, 0f),
+                            size = Size(fadeWidth, size.height),
+                        )
+                    }
                 }
             }
         ) {
