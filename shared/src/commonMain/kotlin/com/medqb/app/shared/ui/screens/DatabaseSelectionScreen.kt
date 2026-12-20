@@ -20,10 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Storage
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -89,7 +86,7 @@ fun DatabaseSelectionScreen(
                 actions = {
                     SettingsActionButton(
                         onClick = onOpenSettings,
-                        icon = Icons.Filled.Settings,
+                        icon = AppIcons.Outlined.Settings,
                     )
                 },
             )
@@ -224,7 +221,7 @@ private fun DatabaseListItem(
         ),
         leadingContent = {
             Icon(
-                imageVector = Icons.Filled.Storage,
+                imageVector = AppIcons.Outlined.Storage,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
             )
@@ -237,7 +234,7 @@ private fun DatabaseListItem(
         },
         trailingContent = {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = AppIcons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )

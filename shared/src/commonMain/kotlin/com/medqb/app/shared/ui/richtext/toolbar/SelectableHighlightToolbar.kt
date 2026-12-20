@@ -18,12 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.HighlightColor
 import com.medqb.app.shared.model.TextHighlight
+import com.medqb.app.shared.ui.icons.AppIcons
 import com.medqb.app.shared.ui.richtext.RichTextTooltipContent
 import com.medqb.app.shared.ui.richtext.styling.toSwatchColor
 
@@ -136,14 +131,14 @@ internal fun HighlightFloatingToolbar(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 ToolbarActionChip(
-                    icon = Icons.Rounded.ContentCopy,
+                    icon = AppIcons.Outlined.ContentCopy,
                     label = "Copy",
                     enabled = hasText,
                     onClick = onCopy
                 )
 
                 ToolbarActionChip(
-                    icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                    icon = AppIcons.AutoMirrored.Outlined.OpenInNew,
                     label = "Look up",
                     enabled = hasText,
                     onClick = onLookup
@@ -162,7 +157,7 @@ internal fun HighlightFloatingToolbar(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Delete,
+                            imageVector = AppIcons.Outlined.Delete,
                             contentDescription = "Delete highlight",
                             modifier = Modifier.size(18.dp)
                         )
@@ -171,7 +166,7 @@ internal fun HighlightFloatingToolbar(
 
                 if (mode is HighlightToolbarMode.Edit && mode.overlappingTooltip != null && onOpenTooltip != null) {
                     ToolbarActionChip(
-                        icon = Icons.AutoMirrored.Rounded.MenuBook,
+                        icon = AppIcons.AutoMirrored.Outlined.MenuBook,
                         label = "Definition",
                         enabled = true,
                         onClick = onOpenTooltip
@@ -180,7 +175,7 @@ internal fun HighlightFloatingToolbar(
 
                 if (mode is HighlightToolbarMode.Edit && mode.overlappingUrl != null && onOpenLink != null) {
                     ToolbarActionChip(
-                        icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                        icon = AppIcons.AutoMirrored.Outlined.OpenInNew,
                         label = "Open link",
                         enabled = true,
                         onClick = onOpenLink
@@ -279,7 +274,7 @@ private fun HighlightColorDot(
         ) {
             if (isSelected) {
                 Icon(
-                    imageVector = Icons.Rounded.Check,
+                    imageVector = AppIcons.Outlined.Check,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = if (swatchColor.luminance() > 0.5f) Color.Black else Color.White

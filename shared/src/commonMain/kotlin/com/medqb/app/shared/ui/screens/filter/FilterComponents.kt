@@ -16,12 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FilterAltOff
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -48,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.ui.components.ToggleSegmentedListItem
+import com.medqb.app.shared.ui.icons.AppIcons
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -136,7 +131,7 @@ internal fun DatabaseHeaderCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Filled.Storage,
+                        imageVector = AppIcons.Outlined.Storage,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondary
                     )
@@ -251,7 +246,7 @@ internal fun FilterPreviewCard(
                     contentPadding = ButtonDefaults.SmallContentPadding,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.FilterAltOff,
+                        imageVector = AppIcons.Outlined.FilterAltOff,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -393,7 +388,7 @@ internal fun FilterSelectionSegmentedItem(
         },
         trailingContent = {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = AppIcons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = supportingColor,
                 modifier = Modifier.size(20.dp)
@@ -435,7 +430,7 @@ internal fun SessionModeCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Filled.Edit,
+                            imageVector = AppIcons.Outlined.Edit,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
@@ -520,7 +515,7 @@ internal fun StartQuizButton(
                 .heightIn(min = ButtonDefaults.MediumContainerHeight),
         ) {
             Icon(
-                imageVector = Icons.Filled.PlayArrow,
+                imageVector = AppIcons.Filled.PlayArrow,
                 contentDescription = null,
                 modifier = Modifier.size(ButtonDefaults.MediumIconSize),
             )

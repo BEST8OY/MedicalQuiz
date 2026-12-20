@@ -12,12 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Layers
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -159,7 +154,7 @@ internal fun FilterScreen(
 
                     val isStudyMode = sessionMode == SessionMode.STUDY
                     FilterToggleSegmentedItem(
-                        icon = Icons.Filled.History,
+                        icon = AppIcons.Outlined.History,
                         title = "Track Session Progress",
                         description = if (isStudyMode) {
                             "Disabled in Study mode"
@@ -204,7 +199,7 @@ private fun SubjectSystemFilterGroup(
         FilterSelectionSegmentedItem(
             title = "Subjects",
             subtitle = formatSelectionSubtitle(subjectCount, excludedSubjectCount, "subject", "subjects"),
-            icon = Icons.Filled.Category,
+            icon = AppIcons.Outlined.Category,
             index = 0,
             count = 2,
             isActive = subjectCount > 0 || excludedSubjectCount > 0,
@@ -214,7 +209,7 @@ private fun SubjectSystemFilterGroup(
         FilterSelectionSegmentedItem(
             title = "Systems",
             subtitle = formatSelectionSubtitle(systemCount, excludedSystemCount, "system", "systems"),
-            icon = Icons.Filled.Layers,
+            icon = AppIcons.Outlined.Layers,
             index = 1,
             count = 2,
             isActive = systemCount > 0 || excludedSystemCount > 0,
@@ -241,7 +236,7 @@ private fun StatusDifficultyFilterGroup(
         FilterSelectionSegmentedItem(
             title = "Status",
             subtitle = statusLabel,
-            icon = Icons.AutoMirrored.Filled.TrendingUp,
+            icon = AppIcons.AutoMirrored.Outlined.TrendingUp,
             index = 0,
             count = 2,
             isActive = !statusFilter.isAll,
@@ -251,7 +246,7 @@ private fun StatusDifficultyFilterGroup(
         FilterSelectionSegmentedItem(
             title = "Difficulty",
             subtitle = if (isDifficultyAvailable == false) "Not available for this bank" else difficultyLabel,
-            icon = Icons.Filled.FitnessCenter,
+            icon = AppIcons.Outlined.FitnessCenter,
             index = 1,
             count = 2,
             isActive = isDifficultyActive,

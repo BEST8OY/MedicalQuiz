@@ -24,10 +24,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -430,7 +427,7 @@ private fun SelectionSearchBar(
         },
         leadingIcon = {
             Icon(
-                imageVector = Icons.Rounded.Search,
+                imageVector = AppIcons.Outlined.Search,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )
@@ -443,7 +440,7 @@ private fun SelectionSearchBar(
             ) {
                 IconButton(onClick = { state.clearText() }) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = AppIcons.Outlined.Close,
                         contentDescription = "Clear search",
                         modifier = Modifier.size(18.dp),
                     )
@@ -537,7 +534,7 @@ private fun SelectionSearchEmptyState(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.Rounded.SearchOff,
+                    imageVector = AppIcons.Outlined.SearchOff,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(26.dp),

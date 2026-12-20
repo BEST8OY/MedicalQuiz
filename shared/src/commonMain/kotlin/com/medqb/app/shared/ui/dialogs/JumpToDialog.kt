@@ -16,9 +16,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -168,7 +166,7 @@ fun JumpToDialog(
                     enabled = (inputValue.toIntOrNull() ?: clampedCurrent) > 1,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Rounded.Remove, "Decrease")
+                    Icon(AppIcons.Outlined.Remove, "Decrease")
                 }
 
                 OutlinedTextField(
@@ -201,7 +199,7 @@ fun JumpToDialog(
                     enabled = (inputValue.toIntOrNull() ?: clampedCurrent) < totalQuestions,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Rounded.Add, "Increase")
+                    Icon(AppIcons.Outlined.Add, "Increase")
                 }
             }
 

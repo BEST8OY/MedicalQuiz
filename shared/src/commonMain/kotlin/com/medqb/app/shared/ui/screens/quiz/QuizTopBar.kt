@@ -1,9 +1,6 @@
 package com.medqb.app.shared.ui.screens.quiz
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Refresh
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -54,7 +51,7 @@ internal fun TopBar(
         navigationIcon = {
             IconButton(onClick = onNavigateBack) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    imageVector = AppIcons.AutoMirrored.Outlined.ArrowBack,
                     contentDescription = "Navigate back",
                 )
             }
@@ -74,7 +71,7 @@ internal fun TopBar(
                 modifier = Modifier.testTag("quiz_reset_button"),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Refresh,
+                    imageVector = AppIcons.Outlined.Refresh,
                     contentDescription = "Reset current question log",
                 )
             }
@@ -105,7 +102,7 @@ private fun ResetQuestionLogDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Rounded.DeleteSweep,
+                imageVector = AppIcons.Outlined.DeleteSweep,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
             )

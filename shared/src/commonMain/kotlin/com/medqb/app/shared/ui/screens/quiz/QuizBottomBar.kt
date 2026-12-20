@@ -10,12 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.OutlinedFlag
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -41,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.components.ToolbarFloatingActionButton
+import com.medqb.app.shared.ui.icons.AppIcons
 
 data class QuizBottomToolbarUiState(
     val currentQuestionIndex: Int,
@@ -90,7 +85,7 @@ fun QuizFloatingToolbar(
                 QuizToolbarDirectionalButton(
                     isExpanded = isExpanded,
                     label = "Prev",
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    icon = AppIcons.AutoMirrored.Outlined.ArrowBack,
                     contentDescription = "Previous question",
                     iconLeading = true,
                     enabled = uiState.hasPreviousQuestion,
@@ -101,7 +96,7 @@ fun QuizFloatingToolbar(
                 QuizToolbarDirectionalButton(
                     isExpanded = isExpanded,
                     label = "Next",
-                    icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                    icon = AppIcons.AutoMirrored.Outlined.ArrowForward,
                     contentDescription = "Next question",
                     iconLeading = false,
                     enabled = uiState.hasNextQuestion,
@@ -164,7 +159,7 @@ fun QuizFloatingToolbar(
                             label = "QuizMarkAnimation",
                         ) { marked ->
                             Icon(
-                                imageVector = if (marked) Icons.Rounded.Flag else Icons.Rounded.OutlinedFlag,
+                                imageVector = if (marked) AppIcons.Filled.Flag else AppIcons.Outlined.Flag,
                                 contentDescription = if (marked) "Unmark question" else "Mark question",
                             )
                         }
@@ -175,7 +170,7 @@ fun QuizFloatingToolbar(
 
         ToolbarFloatingActionButton(
             visible = uiState.showSubmitButton,
-            icon = Icons.Rounded.Check,
+            icon = AppIcons.Outlined.Check,
             contentDescription = "Submit",
             enabled = uiState.canSubmit,
             toolbarColors = toolbarColors,

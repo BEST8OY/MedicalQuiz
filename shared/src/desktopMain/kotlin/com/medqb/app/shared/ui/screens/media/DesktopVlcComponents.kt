@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.outlined.Warning
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -42,7 +40,7 @@ internal fun VlcErrorState(
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = Icons.Outlined.Warning,
+            imageVector = AppIcons.Outlined.Warning,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(48.dp),
@@ -83,7 +81,7 @@ internal fun DesktopVolumeControl(
         modifier = modifier,
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+            imageVector = AppIcons.AutoMirrored.Outlined.VolumeUp,
             contentDescription = "Volume control",
             modifier = Modifier.size(iconSize),
         )

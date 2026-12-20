@@ -1,9 +1,7 @@
 package com.medqb.app.shared.ui.screens.media
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PauseCircle
-import androidx.compose.material.icons.filled.PlayCircle
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -207,7 +205,7 @@ actual fun AudioPlayer(
                             }
                         ) {
                             Icon(
-                                imageVector = if (isPlaying) Icons.Default.PauseCircle else Icons.Default.PlayCircle,
+                                imageVector = if (isPlaying) AppIcons.Filled.PauseCircle else AppIcons.Filled.PlayCircle,
                                 contentDescription = if (isPlaying) "Pause audio" else "Play audio",
                                 modifier = Modifier.size(48.dp)
                             )

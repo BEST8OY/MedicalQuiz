@@ -16,10 +16,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -38,104 +34,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.generated.resources.Res
-import com.medqb.app.shared.generated.resources.ic_avatar_01
-import com.medqb.app.shared.generated.resources.ic_avatar_02
-import com.medqb.app.shared.generated.resources.ic_avatar_03
-import com.medqb.app.shared.generated.resources.ic_avatar_04
-import com.medqb.app.shared.generated.resources.ic_avatar_05
-import com.medqb.app.shared.generated.resources.ic_avatar_06
-import com.medqb.app.shared.generated.resources.ic_avatar_07
-import com.medqb.app.shared.generated.resources.ic_avatar_08
-import com.medqb.app.shared.generated.resources.ic_avatar_09
-import com.medqb.app.shared.generated.resources.ic_avatar_10
-import com.medqb.app.shared.generated.resources.ic_avatar_11
-import com.medqb.app.shared.generated.resources.ic_avatar_12
-import com.medqb.app.shared.generated.resources.ic_avatar_13
-import com.medqb.app.shared.generated.resources.ic_avatar_14
-import com.medqb.app.shared.generated.resources.ic_avatar_15
-import com.medqb.app.shared.generated.resources.ic_avatar_16
-import com.medqb.app.shared.generated.resources.ic_avatar_17
-import com.medqb.app.shared.generated.resources.ic_avatar_18
-import com.medqb.app.shared.generated.resources.ic_avatar_19
-import com.medqb.app.shared.generated.resources.ic_avatar_20
-import com.medqb.app.shared.generated.resources.ic_avatar_21
-import com.medqb.app.shared.generated.resources.ic_avatar_22
-import com.medqb.app.shared.generated.resources.ic_avatar_23
-import com.medqb.app.shared.generated.resources.ic_avatar_24
-import com.medqb.app.shared.generated.resources.ic_avatar_25
-import com.medqb.app.shared.generated.resources.ic_avatar_26
-import com.medqb.app.shared.generated.resources.ic_avatar_27
-import com.medqb.app.shared.generated.resources.ic_avatar_28
-import com.medqb.app.shared.generated.resources.ic_avatar_29
-import com.medqb.app.shared.generated.resources.ic_avatar_30
-import com.medqb.app.shared.generated.resources.ic_avatar_31
-import com.medqb.app.shared.generated.resources.ic_avatar_32
-import com.medqb.app.shared.generated.resources.ic_avatar_33
-import com.medqb.app.shared.generated.resources.ic_avatar_34
-import com.medqb.app.shared.generated.resources.ic_avatar_35
-import com.medqb.app.shared.generated.resources.ic_avatar_36
-import com.medqb.app.shared.generated.resources.ic_avatar_37
-import com.medqb.app.shared.generated.resources.ic_avatar_38
-import com.medqb.app.shared.generated.resources.ic_avatar_39
-import com.medqb.app.shared.generated.resources.ic_avatar_40
-import com.medqb.app.shared.generated.resources.ic_avatar_41
-import com.medqb.app.shared.generated.resources.ic_avatar_42
-import com.medqb.app.shared.generated.resources.ic_avatar_43
-import com.medqb.app.shared.generated.resources.ic_avatar_44
-import com.medqb.app.shared.generated.resources.ic_avatar_45
+import com.medqb.app.shared.ui.icons.AppIcons
+import com.medqb.app.shared.ui.icons.DoctorAvatarVectors
 import com.medqb.app.shared.ui.richtext.RichText
 import com.medqb.app.shared.ui.richtext.rememberRichTextPalette
 import com.medqb.app.shared.ui.theme.exitSpatialSpec
-import org.jetbrains.compose.resources.painterResource
 
-internal val DoctorAvatars = listOf(
-    Res.drawable.ic_avatar_01,
-    Res.drawable.ic_avatar_02,
-    Res.drawable.ic_avatar_03,
-    Res.drawable.ic_avatar_04,
-    Res.drawable.ic_avatar_05,
-    Res.drawable.ic_avatar_06,
-    Res.drawable.ic_avatar_07,
-    Res.drawable.ic_avatar_08,
-    Res.drawable.ic_avatar_09,
-    Res.drawable.ic_avatar_10,
-    Res.drawable.ic_avatar_11,
-    Res.drawable.ic_avatar_12,
-    Res.drawable.ic_avatar_13,
-    Res.drawable.ic_avatar_14,
-    Res.drawable.ic_avatar_15,
-    Res.drawable.ic_avatar_16,
-    Res.drawable.ic_avatar_17,
-    Res.drawable.ic_avatar_18,
-    Res.drawable.ic_avatar_19,
-    Res.drawable.ic_avatar_20,
-    Res.drawable.ic_avatar_21,
-    Res.drawable.ic_avatar_22,
-    Res.drawable.ic_avatar_23,
-    Res.drawable.ic_avatar_24,
-    Res.drawable.ic_avatar_25,
-    Res.drawable.ic_avatar_26,
-    Res.drawable.ic_avatar_27,
-    Res.drawable.ic_avatar_28,
-    Res.drawable.ic_avatar_29,
-    Res.drawable.ic_avatar_30,
-    Res.drawable.ic_avatar_31,
-    Res.drawable.ic_avatar_32,
-    Res.drawable.ic_avatar_33,
-    Res.drawable.ic_avatar_34,
-    Res.drawable.ic_avatar_35,
-    Res.drawable.ic_avatar_36,
-    Res.drawable.ic_avatar_37,
-    Res.drawable.ic_avatar_38,
-    Res.drawable.ic_avatar_39,
-    Res.drawable.ic_avatar_40,
-    Res.drawable.ic_avatar_41,
-    Res.drawable.ic_avatar_42,
-    Res.drawable.ic_avatar_43,
-    Res.drawable.ic_avatar_44,
-    Res.drawable.ic_avatar_45,
-)
+internal val DoctorAvatars = DoctorAvatarVectors.all
 
 /**
  * Maps a [questionId] and per-session [doctorAvatarSeed] to a deterministic, well-mixed index in
@@ -191,7 +96,7 @@ fun QuizStudySection(
     val defaultSpatialSpec = motionScheme.defaultSpatialSpec<IntSize>()
 
     val avatar = remember(questionId, doctorAvatarSeed) {
-        DoctorAvatars[doctorAvatarIndex(questionId, doctorAvatarSeed)]
+        DoctorAvatars[doctorAvatarIndex(questionId, doctorAvatarSeed)]()
     }
 
     Column(
@@ -219,7 +124,7 @@ fun QuizStudySection(
                             weight = 1f,
                             icon = {
                                 Icon(
-                                    imageVector = Icons.Rounded.VpnKey,
+                                    imageVector = if (isKeyInfoActive) AppIcons.Filled.VpnKey else AppIcons.Outlined.VpnKey,
                                     contentDescription = null,
                                     modifier = Modifier
                                         .size(18.dp)
@@ -237,7 +142,7 @@ fun QuizStudySection(
                             weight = 1.25f,
                             icon = {
                                 Icon(
-                                    imageVector = Icons.Rounded.Lightbulb,
+                                    imageVector = if (isAttendingTipActive) AppIcons.Filled.Lightbulb else AppIcons.Outlined.Lightbulb,
                                     contentDescription = null,
                                     modifier = Modifier
                                         .size(18.dp)
@@ -250,13 +155,16 @@ fun QuizStudySection(
             }
 
             if (hasLabs) {
+                val isOnlyButton = !hasKeyInfo && !hasAttendingTip
                 FilledTonalButton(
                     onClick = onOpenLabs,
                     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                    modifier = Modifier.testTag("quiz_action_labs"),
+                    modifier = Modifier
+                        .then(if (isOnlyButton) Modifier.weight(1f) else Modifier)
+                        .testTag("quiz_action_labs"),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Science,
+                        imageVector = AppIcons.Outlined.Science,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -306,7 +214,7 @@ fun QuizStudySection(
                     verticalAlignment = Alignment.Top
                 ) {
                     Image(
-                        painter = painterResource(avatar),
+                        imageVector = avatar,
                         contentDescription = "Attending doctor avatar",
                         modifier = Modifier
                             .size(width = 48.dp, height = 53.dp)

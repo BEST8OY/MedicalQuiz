@@ -19,12 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,7 +103,7 @@ internal fun MediaViewerTopBar(
                     colors = transparentButtonColors,
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = AppIcons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = "Back",
                     )
                 }
@@ -136,7 +131,7 @@ internal fun MediaViewerTopBar(
                         colors = transparentButtonColors,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Save,
+                            imageVector = AppIcons.Outlined.Save,
                             contentDescription = "Save media",
                         )
                     }
@@ -213,7 +208,7 @@ private fun MediaViewerFloatingToolbar(
                     ),
                 ) {
                     Icon(
-                        imageVector = if (showOverlay) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                        imageVector = if (showOverlay) AppIcons.Filled.Visibility else AppIcons.Outlined.VisibilityOff,
                         contentDescription = if (showOverlay) "Hide overlay" else "Show overlay",
                     )
                     Spacer(modifier = Modifier.size(ToggleButtonDefaults.IconSpacing))
@@ -232,7 +227,7 @@ private fun MediaViewerFloatingToolbar(
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Info,
+                        imageVector = AppIcons.Outlined.Info,
                         contentDescription = "Show info",
                     )
                     Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))

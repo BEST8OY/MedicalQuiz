@@ -9,7 +9,7 @@ import kotlin.test.fail
  * Pure-Kotlin structural boundary guardrails across `commonMain`, `androidMain`, and `desktopMain`
  * (`App.kt` lives at `shared/src/commonMain/kotlin/App.kt` as the composition root).
  *
- * Enforces 8 pragmatic invariants in ~50ms with zero third-party AST dependencies:
+ * Enforces 9 pragmatic invariants in ~50ms with zero third-party AST dependencies:
  * 1. Every top-level package under `com.medqb.app.shared` is registered in [ALLOWED_DEPENDENCIES].
  * 2. Cross-layer imports and inline FQNs obey the acyclic layer DAG.
  * 3. Headless layers (`model`, `data`, `viewmodel`, `domain`) never reference Compose / Resources.
@@ -18,6 +18,7 @@ import kotlin.test.fail
  * 6. HTML parsing (`com.mohamedrejeb.ksoup.*`) is confined to `ui/richtext/parser/`.
  * 7. Image loading (`coil3.*`) is confined to `ui/` and `ImageLoaderFactory.kt`.
  * 8. Filesystem / storage platform helpers are forbidden in `ui/`.
+ * 9. Legacy Material Icons (`androidx.compose.material.icons.*`) are forbidden in favor of Material Symbols.
  */
 class ArchitectureRulesTest {
 
@@ -114,6 +115,15 @@ class ArchitectureRulesTest {
             actual = collectPrefixViolations(prefixes) { it.layer == "ui" },
             allowlist = emptySet(),
             ruleName = "ui/ must not reference platform filesystem/storage helpers (${UI_FORBIDDEN_PLATFORM_IO.joinToString()})",
+        )
+    }
+
+    @Test
+    fun `legacy Material Icons are forbidden in favor of Material Symbols`() {
+        assertStrictRatchet(
+            actual = collectPrefixViolations(listOf("androidx.compose.material.icons.")) { true },
+            allowlist = emptySet(),
+            ruleName = "Legacy Material Icons (`androidx.compose.material.icons.*`) are forbidden — use `AppIcons.*`",
         )
     }
 

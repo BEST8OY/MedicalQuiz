@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.History
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -144,7 +141,7 @@ internal fun HistoryListItem(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.Edit,
+                            imageVector = AppIcons.Outlined.Edit,
                             contentDescription = null,
                             tint = onRenameContainerColor,
                             modifier = Modifier.size(20.dp),
@@ -174,7 +171,7 @@ internal fun HistoryListItem(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.Delete,
+                            imageVector = AppIcons.Outlined.Delete,
                             contentDescription = null,
                             tint = onDeleteContainerColor,
                             modifier = Modifier.size(20.dp),
@@ -232,7 +229,7 @@ internal fun HistoryListItem(
                         )
                     } else {
                         Icon(
-                            imageVector = Icons.Filled.History,
+                            imageVector = AppIcons.Outlined.History,
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
                         )

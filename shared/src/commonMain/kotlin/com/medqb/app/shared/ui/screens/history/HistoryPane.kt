@@ -18,13 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MoreVert
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
@@ -244,7 +238,7 @@ internal fun HistoryPane(
                             animationSpec = motionScheme.fastSpatialSpec(),
                         )
                         Icon(
-                            imageVector = if (isFabMenuExpanded) Icons.Filled.Close else Icons.Filled.MoreVert,
+                            imageVector = if (isFabMenuExpanded) AppIcons.Outlined.Close else AppIcons.Outlined.MoreVert,
                             contentDescription = if (isFabMenuExpanded) "Close actions" else "More actions",
                             modifier = Modifier.graphicsLayer { rotationZ = rotation },
                         )
@@ -262,7 +256,7 @@ internal fun HistoryPane(
                             isFabMenuExpanded = false
                         },
                         text = { Text("Rename") },
-                        icon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                        icon = { Icon(AppIcons.Outlined.Edit, contentDescription = null) },
                     )
                 }
 
@@ -272,7 +266,7 @@ internal fun HistoryPane(
                         isFabMenuExpanded = false
                     },
                     text = { Text("Select all") },
-                    icon = { Icon(Icons.Filled.History, contentDescription = null) },
+                    icon = { Icon(AppIcons.Outlined.History, contentDescription = null) },
                 )
 
                 FloatingActionButtonMenuItem(
@@ -290,7 +284,7 @@ internal fun HistoryPane(
                         isFabMenuExpanded = false
                     },
                     text = { Text("Copy QIDs (${selectedHistoryEntryIds.size})") },
-                    icon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                    icon = { Icon(AppIcons.Outlined.ContentCopy, contentDescription = null) },
                 )
 
                 FloatingActionButtonMenuItem(
@@ -300,7 +294,7 @@ internal fun HistoryPane(
                         deleteHistoryEntries(entriesToDelete)
                     },
                     text = { Text("Delete (${selectedHistoryEntryIds.size})") },
-                    icon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                    icon = { Icon(AppIcons.Outlined.Delete, contentDescription = null) },
                 )
             }
         }

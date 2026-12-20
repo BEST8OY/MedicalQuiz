@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
+import com.medqb.app.shared.ui.icons.AppIcons
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -157,13 +155,13 @@ internal fun FilterStateIndicatorBox(
     ) {
         when (state) {
             ItemFilterState.INCLUDED -> Icon(
-                imageVector = Icons.Rounded.Check,
+                imageVector = AppIcons.Outlined.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(iconSize),
             )
             ItemFilterState.EXCLUDED -> Icon(
-                imageVector = Icons.Rounded.Close,
+                imageVector = AppIcons.Outlined.Close,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onError,
                 modifier = Modifier.size(iconSize),

@@ -18,10 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterAlt
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -43,12 +39,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.medqb.app.shared.ui.icons.AppIcons
 import com.medqb.app.shared.viewmodel.state.FilterPane
 
 private val FilterPane.icon: ImageVector
     get() = when (this) {
-        FilterPane.Filters -> Icons.Filled.FilterAlt
-        FilterPane.History -> Icons.Filled.History
+        FilterPane.Filters -> AppIcons.Filled.FilterAlt
+        FilterPane.History -> AppIcons.Outlined.History
     }
 
 private val FilterPane.label: String
@@ -145,7 +142,7 @@ private fun FilterPaneFloatingToolbar(
 
         ToolbarFloatingActionButton(
             visible = showStartAction,
-            icon = Icons.Filled.PlayArrow,
+            icon = AppIcons.Filled.PlayArrow,
             contentDescription = "Start Quiz",
             enabled = canStartQuiz,
             toolbarColors = toolbarColors,
