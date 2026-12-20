@@ -13,6 +13,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -516,6 +518,60 @@ class QuizRootUiTest {
 
         onNodeWithText("Second question stem.").assertIsDisplayed()
         onNodeWithTag("attending_tip_card").assertDoesNotExist()
+    }
+
+    @Test
+    fun keyInfoAutoTriggersOnRevealEvenAfterManualToggleOff() = runComposeUiTest {
+        val q1 = sampleQuestion(101L).copy(
+            question = "<p>Patient presents with <span class=\"selected\">chest pain</span>.</p>",
+        )
+        var currentState by mutableStateOf(
+            QuizUiState(
+                databaseName = "USMLE Step 1",
+                entryName = "Cardiology Block",
+                questionIds = listOf(101L),
+                currentQuestionIndex = 0,
+                currentQuestion = q1,
+                currentAnswers = sampleAnswers(101L),
+                correctAnswerId = 1,
+                selectedAnswerId = null,
+                answerSubmitted = false,
+                sessionMode = SessionMode.MANUAL,
+            ),
+        )
+
+        setContent {
+            ProvideAdaptiveLayoutInfo(modifier = Modifier.requiredSize(1000.dp, 800.dp)) {
+                QuizRoot(
+                    state = currentState,
+                    mediaHandler = testMediaHandler(),
+                )
+            }
+        }
+
+        val keyInfoButton = onNodeWithText("Key info").assertIsDisplayed()
+        keyInfoButton.assertIsOff()
+
+        // Toggle ON then OFF before answering
+        keyInfoButton.performClick()
+        waitForIdle()
+        keyInfoButton.assertIsOn()
+
+        keyInfoButton.performClick()
+        waitForIdle()
+        keyInfoButton.assertIsOff()
+
+        // Reveal answer: Key info should auto-trigger back ON
+        runOnUiThread {
+            currentState = currentState.copy(selectedAnswerId = 1, answerSubmitted = true)
+        }
+        waitForIdle()
+        keyInfoButton.assertIsOn()
+
+        // Manual toggle OFF still works after reveal
+        keyInfoButton.performClick()
+        waitForIdle()
+        keyInfoButton.assertIsOff()
     }
 
     private fun assertColorClose(expected: Color, actual: Color, tolerance: Float = 0.02f) {
