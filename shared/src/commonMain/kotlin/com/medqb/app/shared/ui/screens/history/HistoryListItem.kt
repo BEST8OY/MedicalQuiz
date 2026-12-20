@@ -58,7 +58,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -408,7 +408,7 @@ internal fun relativeTimestamp(epochMillis: Long, now: Instant = Clock.System.no
         diffHr < 24 -> "${diffHr}h ago"
         diffDay < 7 -> "${diffDay}d ago"
         else -> {
-            val ldt = then.toLocalDateTime(TimeZone.currentSystemDefault())
+            val ldt = then.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
             val mon = ldt.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
             val hourStr = ldt.hour.toString().padStart(2, '0')
             val minStr = ldt.minute.toString().padStart(2, '0')
