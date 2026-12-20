@@ -116,24 +116,50 @@ private fun resolveTableColumnWeights(
 ): List<Float> {
     if (columnCount <= 0) return emptyList()
     val discoveredWidths = FloatArray(columnCount)
+    val maxWordLengths = IntArray(columnCount)
+    val maxTextLengths = IntArray(columnCount)
+
     for (row in renderedRows) {
         var col = 0
         for (cell in row.cells) {
             val span = cell.columnSpan.coerceAtLeast(1)
-            val width = cell.cell.width
-            if (cell.isVisible && span == 1 && width != null && width > 0f && col < columnCount && discoveredWidths[col] == 0f) {
-                discoveredWidths[col] = width
+            if (cell.isVisible && span == 1 && col < columnCount) {
+                val width = cell.cell.width
+                if (width != null && width > 0f && discoveredWidths[col] == 0f) {
+                    discoveredWidths[col] = width
+                }
+                val rawText = cell.cell.text.text.trim()
+                if (rawText.isNotEmpty()) {
+                    if (rawText.length > maxTextLengths[col]) {
+                        maxTextLengths[col] = rawText.length
+                    }
+                    val longestWord = rawText
+                        .split(WhitespaceRegex)
+                        .maxOfOrNull { it.length } ?: 0
+                    if (longestWord > maxWordLengths[col]) {
+                        maxWordLengths[col] = longestWord
+                    }
+                }
             }
             col += span
         }
     }
-    val allColumnsHaveExplicitWidth = discoveredWidths.all { it > 0f }
-    return if (allColumnsHaveExplicitWidth) {
-        discoveredWidths.toList()
-    } else {
-        List(columnCount) { 1f }
+
+    if (discoveredWidths.all { it > 0f }) {
+        return discoveredWidths.toList()
     }
+
+    val rawScores = FloatArray(columnCount) { col ->
+        maxOf(
+            maxWordLengths[col] * 1.15f,
+            maxTextLengths[col] * 0.45f,
+        ).coerceAtLeast(4f)
+    }
+    val minScore = rawScores.minOrNull()?.coerceAtLeast(1f) ?: 1f
+    return rawScores.map { (it / minScore).coerceIn(1f, 2.8f) }
 }
+
+private val WhitespaceRegex = Regex("\\s+")
 
 private class TableGridBuilder {
     private val spanSlots = mutableListOf<ColumnSpan?>()

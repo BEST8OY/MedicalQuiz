@@ -334,7 +334,6 @@ private fun QuizQuestionCard(
                         highlightHostState.dismiss()
                         attendingTipVisible = !attendingTipVisible
                     },
-                    isLabsActive = showLabsSheet,
                     onOpenLabs = {
                         highlightHostState.dismiss()
                         showLabsSheet = true

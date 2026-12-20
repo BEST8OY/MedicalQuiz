@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 
 /**
  * Returns the appropriate text style for a table cell based on whether it's a header cell.
@@ -20,7 +22,11 @@ internal fun tableCellTextStyle(
         MaterialTheme.typography.bodySmall.scaledBy(LocalRichTextScale.current.tableScale)
     }
     val isEmphasized = cellClassNames.containsInsensitive("wichtig") || cellClassNames.containsInsensitive("important")
-    return if (isEmphasized) base.copy(fontWeight = FontWeight.SemiBold) else base
+    return base.copy(
+        fontWeight = if (isEmphasized) FontWeight.SemiBold else base.fontWeight,
+        hyphens = Hyphens.Auto,
+        lineBreak = LineBreak.Paragraph,
+    )
 }
 
 /**

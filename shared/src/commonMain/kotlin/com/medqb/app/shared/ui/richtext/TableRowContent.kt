@@ -56,7 +56,7 @@ internal fun TableRowContent(
         modifier = Modifier
             .fillMaxWidth()
             .background(baseBackground)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         row.cells.forEachIndexed { cellIndex, cell ->
@@ -79,7 +79,7 @@ internal fun TableRowContent(
                 Surface(
                     modifier = Modifier
                         .weight(weight)
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = 2.dp),
                     color = cellBackground,
                     shape = MaterialTheme.shapes.extraSmall
                 ) {

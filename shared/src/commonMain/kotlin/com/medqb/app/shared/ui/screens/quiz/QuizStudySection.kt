@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,13 +20,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.VpnKey
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -174,7 +178,6 @@ fun QuizStudySection(
     isAttendingTipActive: Boolean,
     onToggleAttendingTip: () -> Unit,
     hasLabs: Boolean = true,
-    isLabsActive: Boolean = false,
     onOpenLabs: () -> Unit,
     hintHtml: String? = null,
     linkHandler: (String) -> Unit = {},
@@ -194,66 +197,75 @@ fun QuizStudySection(
     Column(
         modifier = modifier.fillMaxWidth()
     ) {
-        ButtonGroup(
-            overflowIndicator = {
-                ButtonGroupDefaults.OverflowIndicator(menuState = it)
-            },
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            expandedRatio = ButtonGroupDefaults.ExpandedRatio,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (hasKeyInfo) {
-                toggleableItem(
-                    checked = isKeyInfoActive,
-                    label = "Key info",
-                    onCheckedChange = { onToggleKeyInfo() },
-                    weight = 1f,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.VpnKey,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .testTag("quiz_action_key_info")
+            if (hasKeyInfo || hasAttendingTip) {
+                ButtonGroup(
+                    overflowIndicator = {
+                        ButtonGroupDefaults.OverflowIndicator(menuState = it)
+                    },
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    expandedRatio = ButtonGroupDefaults.ExpandedRatio,
+                ) {
+                    if (hasKeyInfo) {
+                        toggleableItem(
+                            checked = isKeyInfoActive,
+                            label = "Key info",
+                            onCheckedChange = { onToggleKeyInfo() },
+                            weight = 1f,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.VpnKey,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .testTag("quiz_action_key_info")
+                                )
+                            }
                         )
                     }
-                )
-            }
 
-            if (hasAttendingTip) {
-                toggleableItem(
-                    checked = isAttendingTipActive,
-                    label = "Attending tip",
-                    onCheckedChange = { onToggleAttendingTip() },
-                    weight = 1.25f,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Lightbulb,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .testTag("quiz_action_attending_tip")
+                    if (hasAttendingTip) {
+                        toggleableItem(
+                            checked = isAttendingTipActive,
+                            label = "Attending tip",
+                            onCheckedChange = { onToggleAttendingTip() },
+                            weight = 1.25f,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Lightbulb,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .testTag("quiz_action_attending_tip")
+                                )
+                            }
                         )
                     }
-                )
+                }
             }
 
             if (hasLabs) {
-                toggleableItem(
-                    checked = isLabsActive,
-                    label = "Labs",
-                    onCheckedChange = { onOpenLabs() },
-                    weight = 1f,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Science,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .testTag("quiz_action_labs")
-                        )
-                    }
-                )
+                FilledTonalButton(
+                    onClick = onOpenLabs,
+                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                    modifier = Modifier.testTag("quiz_action_labs"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Science,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+                    Text(
+                        text = "Labs",
+                        maxLines = 1,
+                    )
+                }
             }
         }
 

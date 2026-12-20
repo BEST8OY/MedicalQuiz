@@ -126,8 +126,12 @@ private fun RichTextTableShell(
             highlightHostState?.dismiss()
         }
     }
-    val columnMinWidth = if (renderModel.columnCount >= 5) 96.dp else 120.dp
-    val minTableWidth = columnMinWidth * renderModel.columnCount
+    val tableScale = LocalRichTextScale.current.tableScale.coerceIn(0.85f, 1.35f)
+    val baseUnitWidth = (if (renderModel.columnCount >= 5) 72.dp else 80.dp) * tableScale
+    val minWeight = renderModel.columnWeights.minOrNull()?.coerceAtLeast(1f) ?: 1f
+    val totalWeight = renderModel.columnWeights.sum().coerceAtLeast(renderModel.columnCount.toFloat())
+    val minTableWidth = (baseUnitWidth * (totalWeight / minWeight))
+        .coerceAtMost(220.dp * renderModel.columnCount)
     val surfaceColor = MaterialTheme.colorScheme.surface
 
     val anchors = remember(renderModel) {
@@ -235,7 +239,7 @@ private fun RichTextTableShell(
                     }
 
                     val tableWidthPx = tableWidth.toPx()
-                    val insetSmPx = 12.dp.toPx()
+                    val insetSmPx = 8.dp.toPx()
                     val anchorBoundsList = anchors.map { anchor ->
                         computeAnchorHorizontalBounds(
                             row = renderModel.rows[anchor.startRow],
@@ -251,8 +255,8 @@ private fun RichTextTableShell(
                     val anchorMeasurables = subcompose("anchors") {
                         anchors.forEachIndexed { i, anchor ->
                             val bounds = anchorBoundsList[i]
-                            val paddingStart = if (bounds.isLeftEdge) 20.dp else 8.dp
-                            val paddingEnd = if (bounds.isRightEdge) 20.dp else 8.dp
+                            val paddingStart = if (bounds.isLeftEdge) 14.dp else 6.dp
+                            val paddingEnd = if (bounds.isRightEdge) 14.dp else 6.dp
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -356,8 +360,8 @@ private fun RichTextTableShell(
                                         modifier = Modifier
                                             .matchParentSize()
                                             .padding(
-                                                start = if (bounds.isLeftEdge) 16.dp else 4.dp,
-                                                end = if (bounds.isRightEdge) 16.dp else 4.dp,
+                                                start = if (bounds.isLeftEdge) 10.dp else 2.dp,
+                                                end = if (bounds.isRightEdge) 10.dp else 2.dp,
                                                 top = 8.dp,
                                                 bottom = 8.dp
                                             ),

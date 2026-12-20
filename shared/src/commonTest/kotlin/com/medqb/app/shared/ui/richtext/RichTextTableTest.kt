@@ -423,6 +423,35 @@ class RichTextTableTest {
     }
 
     @Test
+    fun tableColumnWeightsFavorLongWordColumnsAndIgnoreColspan() {
+        val html = """
+            <table>
+                <thead>
+                    <tr><th colspan="4">Comparison of myopathies with long spanning title text</th></tr>
+                    <tr><th>Condition</th><th>Weakness</th><th>Pain</th><th>CK</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Polymyositis &amp; dermatomyositis</td><td>Yes</td><td>Uncommon</td><td>Normal or ↑</td></tr>
+                    <tr><td>Statin-induced myopathy</td><td>Variable</td><td>Yes</td><td>Normal</td></tr>
+                    <tr><td>Hypothyroid myopathy</td><td>Yes</td><td>Yes</td><td>Normal</td></tr>
+                </tbody>
+            </table>
+        """.trimIndent()
+        val table = RichTextParser.parse(html, dummyPalette, false).single() as RichTextBlock.Table
+        val model = table.toRenderModel()
+
+        assertEquals(4, model.columnWeights.size)
+        assertTrue(
+            model.columnWeights[0] > model.columnWeights[1] * 1.5f,
+            "Expected label column to get significantly more weight than short columns, got ${model.columnWeights}",
+        )
+        assertTrue(
+            model.columnWeights.all { it in 1f..2.8f },
+            "Expected normalized weights clamped to [1.0, 2.8], got ${model.columnWeights}",
+        )
+    }
+
+    @Test
     fun midTableSubheaderStaysInPlaceAndSpacerRowPreservesRowspan() {
         val html = """
             <table>
