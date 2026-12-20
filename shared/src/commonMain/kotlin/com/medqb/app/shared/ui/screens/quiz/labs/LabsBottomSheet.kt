@@ -306,13 +306,15 @@ private fun LabEntryRow(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(ANALYTE_WEIGHT)
-                    .padding(start = if (entry.isIndented) 12.dp else 0.dp),
+                    .padding(start = if (entry.isIndented && !entry.isContinuation) 12.dp else 0.dp),
             )
             Text(
                 text = entry.referenceRange,
                 style = cellTextStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(REFERENCE_WEIGHT),
+                modifier = Modifier
+                    .weight(REFERENCE_WEIGHT)
+                    .padding(start = if (entry.isIndented && entry.isContinuation) 12.dp else 0.dp),
             )
             Text(
                 text = entry.siReference,
