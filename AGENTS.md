@@ -36,24 +36,24 @@ Kotlin Multiplatform (Android + Desktop) medical quiz app using Compose Multipla
 # Full Android release build (CI only)
 ./gradlew assembleRelease --stacktrace
 
-# Desktop release package (slow ~7m: performs full whole-program ProGuard release optimization)
+# Desktop release package (slow, several minutes: performs whole-program ProGuard release optimization)
 ./gradlew :desktopApp:packageReleaseDistributionForCurrentOS --stacktrace
 ```
 
 No separate typecheck or formatter commands — compilation is the typecheck. No ktlint/detekt configured.
 
-**Important**: Android builds cannot be run locally — there is no Android SDK on this system. Android APKs are built exclusively via GitHub Actions CI. Only desktop targets can be run locally: use `:shared:desktopTest` for verification and test passes; `packageReleaseDistributionForCurrentOS` runs whole-program ProGuard optimization (~7m) and should only be used when validating final distribution packaging.
+**Important**: In this environment there is no Android SDK, so Android builds cannot be run locally and Android APKs are built via GitHub Actions CI. Only desktop targets can be run locally: use `:shared:desktopTest` for verification and test passes; `packageReleaseDistributionForCurrentOS` runs whole-program ProGuard optimization (several minutes) and should only be used when validating final distribution packaging.
 
 ## Architecture
 
-- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/` (enforced as a strict 8-layer DAG with inline-FQN checks plus Compose/Resources, Metro DI, Persistence [Room 3 / SQLite / DataStore], Ksoup, Coil 3, and `ui/` platform-I/O boundary rules across `commonMain`, `androidMain`, and `desktopMain` by pure-Kotlin [`ArchitectureRulesTest`](shared/src/desktopTest/kotlin/com/medqb/app/shared/ArchitectureRulesTest.kt))
-  - `ui/` — Compose screens, Navigation 3 entries & app workflow (`ui/entry`), media helpers (`ui/media`), components, dialogs, rich text subsystem, theme (`-> viewmodel, model, navigation, platform`)
+- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/` (enforced with 9 invariants in pure-Kotlin [`ArchitectureRulesTest`](shared/src/desktopTest/kotlin/com/medqb/app/shared/ArchitectureRulesTest.kt): registered top-level packages, acyclic layer DAG with inline-FQN checks, headless Compose/Resources isolation, Metro DI, Persistence [Room 3 / SQLite / DataStore], Ksoup, Coil 3, `ui/` platform-I/O boundaries, and no legacy `androidx.compose.material.icons.*`)
+  - `ui/` — Compose screens, Navigation 3 entries & app workflow (`ui/entry`), media helpers (`ui/media`), components, dialogs, rich text subsystem, icons (`ui/icons`), theme (`-> viewmodel, model, navigation, platform`; `ui/entry/` may also reference `domain.repository.*`)
   - `viewmodel/` — ViewModels, state types (`viewmodel/state`), and feature controllers (`viewmodel/quiz`, `viewmodel/filter`) (`-> domain, model, platform`; zero Compose/Metro)
   - `domain/` — use cases, `SnackbarDispatcher`/`SnackbarSink`, and repository/gateway interfaces (`-> model, platform`; zero Compose/Metro)
   - `data/` — repository implementations, Room 3 database/DAOs, DataStore settings, active DB/filter state holders (`-> model, platform, domain.repository.*`)
   - `model/` — pure Kotlin domain models, `SnackbarMessage`, and `HtmlSanitizer` (leaf layer: zero internal or Compose/Ksoup/Metro/Room deps)
   - `platform/` — expect/actual platform boundaries and I/O helpers (`Logger`, `StorageProvider`, `StoragePaths`, `FileSystemHelper`, `FileSystemClient`, `MediaPathResolver`, `MediaTypeUtils`, `PlatformBackHandler`) (leaf layer: zero internal deps)
-  - `navigation/` — pure `@Serializable` Navigation 3 routes (`MedQBRoutes`), transitions, and `AppNavigator` (`-> model`)
+  - `navigation/` — `@Serializable` Navigation 3 routes (`MedQBRoutes`), transitions, `AppNavigator`, and Compose `MedQBNavDisplay` wrapper (`-> model`)
   - `di/` — Metro DI common graph interface (`AppGraph`), binding container (`AppBindings`), `IoDispatcher`, `LocalAppGraph`, and platform `@DependencyGraph(AppScope::class)` implementations (`AndroidAppGraph`, `DesktopAppGraph`)
 - **Launcher modules**:
   - `androidApp/` — Android application launcher shell with runtime storage permissions
@@ -66,21 +66,21 @@ No separate typecheck or formatter commands — compilation is the typecheck. No
 ## Conventions
 
 - Version catalog at `gradle/libs.versions.toml` — all dependencies versioned there
-- Material 3 dynamic colors on Android 12+; fallback `expressiveLightColorScheme()` on older/desktop, using `MotionScheme.expressive()`
-- Desktop release uses ProGuard (`desktopApp/proguard-desktop.pro`) with `com.guardsquare:proguard-gradle:7.10.0` in root `buildscript` and `version.set("7.10.0")` in `desktopApp/build.gradle.kts`; release builds enable obfuscation=false. (Version 7.10.0 is required to support Kotlin 2.4+ metadata).
+- Material 3 dynamic colors on Android 12+; fallback `expressiveLightColorScheme()` / `darkColorScheme()` on older/desktop, using `MotionScheme.expressive()`
+- Desktop release uses ProGuard (`desktopApp/proguard-desktop.pro`) with `com.guardsquare:proguard-gradle:7.10.0` in root `buildscript` and `version.set("7.10.0")` in `desktopApp/build.gradle.kts`; release builds disable obfuscation (`obfuscate.set(false)`) to keep readable stack traces. (Version 7.10.0 is required to support Kotlin 2.4+ metadata).
 - ABI splits enabled for Android release — only `arm64-v8a` by default
 - KMP Android target uses `com.android.kotlin.multiplatform.library` with `withHostTest {}` enabled
 - **Navigation 3 Transitions**:
-  - `NavDisplay` automates scene z-ordering internally (+1f on forward push, -1f on pop); manual `targetContentZIndex` overrides on `ContentTransform` are redundant and should not be set.
+  - `MedQBNavDisplay` manages scene z-ordering internally (+1f on forward push, -1f on pop) and overwrites `targetContentZIndex` with its own value, so manual `targetContentZIndex` overrides on `ContentTransform` are ignored and should not be set.
 - **`AnimatedVisibility` Enter/Exit Pairing**:
   - **In-place state toggles** (checkboxes, accordions, settings cards): Always match dimensions—if using `expandVertically()`, pair with `shrinkVertically()`.
-  - **Spatial Exit Non-Bouncing Guarantee**: While entering spatial animations (`slideIn`, `scaleIn`, `expandVertically`, `expandHorizontally`) use `MaterialTheme.motionScheme` underdamped springs (`0.6f` / `0.8f`) for tactile overshoot, all spatial dismissals (`slideOut`, `scaleOut`, `shrinkVertically`, `shrinkHorizontally`) must be strictly non-bouncing (monotonic) to prevent disappearing elements from rebounding back into view before unmounting. You may use critically damped springs (`spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)`), fade-only collapse, or `ExitTransition.None`. Never use underdamped springs on exit. Alpha/effects fades (`fadeIn`, `fadeOut`) remain on `motionScheme` (`fastEffectsSpec`/`defaultEffectsSpec`) as they are already critically damped (`1.0f`).
+  - **Spatial Exit Non-Bouncing Convention**: While entering spatial animations (`slideIn`, `scaleIn`, `expandVertically`, `expandHorizontally`) use `MaterialTheme.motionScheme` spatial springs for tactile overshoot, spatial dismissals (`slideOut`, `scaleOut`, `shrinkVertically`, `shrinkHorizontally`) should be non-bouncing (monotonic) to prevent disappearing elements from rebounding back into view before unmounting. Use `exitSpatialSpec()` (`Spring.DampingRatioNoBouncy`, `Spring.StiffnessMediumLow`), fade-only collapse, or `ExitTransition.None` — avoid underdamped springs on exit. Alpha/effects fades (`fadeIn`, `fadeOut`) stay on `motionScheme` (`fastEffectsSpec`/`defaultEffectsSpec`).
   - **Context-swapping / Entity navigation** (switching questions in Quiz): Use `exit = ExitTransition.None` on revealed answer/explanation cards to prevent previous question data from lingering, causing layout height jitter or scroll jumping.
   - **Conditional unmounts** (Popups/Dialogs): Do not define exit transitions on inner visibility if the parent conditional unmounts instantly.
 - **Hero & Shared Elements**:
   - Hero container transforms are bidirectional. With `MotionScheme.expressive()`, expanding transitions may use `MaterialTheme.motionScheme.defaultSpatialSpec()`, while return/pop shrinking must use a critically damped spec (`exitSpatialSpec` with `Spring.DampingRatioNoBouncy`) for zero bounce or oscillation.
 - **Annotated Media Views (No SVG)**:
-  - Annotated image overlays are flattened JPGs resolved from `<mediaDir>/overlays/<stem>.jpg` (never `.svg`). `coil-svg` decoding is intentionally removed; keep static UI artwork/avatars as Compose Vector XML drawables loaded via `painterResource`.
+  - Annotated image overlays are flattened JPGs resolved from `<mediaDir>/overlays/<stem>.jpg` (never `.svg`). `coil-svg` decoding is intentionally removed; UI icons and doctor avatars are self-contained Kotlin `ImageVector` objects (`AppIcons`, `DoctorAvatarVectors` in `ui/icons/`), and the desktop window icon stays a Compose Vector XML (`app_icon.xml`) loaded via `painterResource`.
 - **Material 3 Expressive Button Semantics**:
   - Use connected `ButtonGroup` (`toggleableItem`) only for related persistent or in-place toggles (e.g., `Key info` + `Attending tip`). Keep one-shot modal sheet launchers (e.g., `Labs`) as standalone `FilledTonalButton` or `OutlinedButton` actions.
 - **Compact Table Readability**:
