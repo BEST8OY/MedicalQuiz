@@ -45,7 +45,7 @@ import com.medqb.app.shared.viewmodel.state.FilterPane
 private val FilterPane.icon: ImageVector
     get() = when (this) {
         FilterPane.Filters -> AppIcons.Filled.FilterAlt
-        FilterPane.History -> AppIcons.Outlined.History
+        FilterPane.History -> AppIcons.Outlined.HistorySelected
     }
 
 private val FilterPane.label: String

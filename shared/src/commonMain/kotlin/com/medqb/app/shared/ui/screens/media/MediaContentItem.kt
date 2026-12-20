@@ -440,7 +440,7 @@ internal fun UnsupportedContent(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = AppIcons.Outlined.Warning,
+                        imageVector = AppIcons.Outlined.Warning40,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(40.dp),

@@ -46,8 +46,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -160,20 +160,20 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(33.38f, 32.56f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.33f, 32.56f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(33.25f, 6.75f)
-                arcToRelative(6.75f, 6.75f, 0f, isMoreThanHalf = true, isPositiveArc = false, 13.5f, 0f)
-                arcToRelative(6.75f, 6.75f, 0f, isMoreThanHalf = true, isPositiveArc = false, -13.5f, 0f)
+                arcToRelative(6.75f, 6.75f, 0f, isMoreThanHalf = false, isPositiveArc = true, 13.5f, 0f)
+                arcToRelative(6.75f, 6.75f, 0f, isMoreThanHalf = false, isPositiveArc = true, -13.5f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
@@ -245,8 +245,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -356,14 +356,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(34.15f, 26.31f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(42.74f, 26.31f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -448,8 +448,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.55f, 63.65f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -570,14 +570,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(33f, 28.04f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.76f, 28.04f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -639,8 +639,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -753,20 +753,20 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(33.38f, 31.47f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.33f, 31.47f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
                 moveTo(33.25f, 6.75f)
-                arcToRelative(6.75f, 6.75f, 0f, isMoreThanHalf = true, isPositiveArc = false, 13.5f, 0f)
-                arcToRelative(6.75f, 6.75f, 0f, isMoreThanHalf = true, isPositiveArc = false, -13.5f, 0f)
+                arcToRelative(6.75f, 6.75f, 0f, isMoreThanHalf = false, isPositiveArc = true, 13.5f, 0f)
+                arcToRelative(6.75f, 6.75f, 0f, isMoreThanHalf = false, isPositiveArc = true, -13.5f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -861,14 +861,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(33.01f, 26f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.78f, 26f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(
@@ -889,8 +889,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.55f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -1005,8 +1005,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -1182,8 +1182,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -1313,14 +1313,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.86f, 32.56f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.58f, 32.56f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
         }.build()
@@ -1336,8 +1336,8 @@ object DoctorAvatarVectors {
         ).apply {
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(16.33f, 24.08f)
-                arcToRelative(23.67f, 23.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 47.34f, 0f)
-                arcToRelative(23.67f, 23.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -47.34f, 0f)
+                arcToRelative(23.67f, 23.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 47.34f, 0f)
+                arcToRelative(23.67f, 23.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -47.34f, 0f)
                 close()
             }
             path(fill = SolidColor(Color.White)) {
@@ -1365,8 +1365,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -1550,14 +1550,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.86f, 32.45f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.58f, 32.45f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -1567,8 +1567,8 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(20.46f, 13.32f)
-                arcToRelative(19.5f, 10.74f, 0f, isMoreThanHalf = true, isPositiveArc = false, 39f, 0f)
-                arcToRelative(19.5f, 10.74f, 0f, isMoreThanHalf = true, isPositiveArc = false, -39f, 0f)
+                arcToRelative(19.5f, 10.74f, 0f, isMoreThanHalf = false, isPositiveArc = true, 39f, 0f)
+                arcToRelative(19.5f, 10.74f, 0f, isMoreThanHalf = false, isPositiveArc = true, -39f, 0f)
                 close()
             }
         }.build()
@@ -1628,8 +1628,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.53f, 63.65f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -1784,8 +1784,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.26f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -1969,14 +1969,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.58f, 32.45f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.3f, 32.45f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
@@ -2049,8 +2049,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -2174,14 +2174,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(33.22f, 32.56f)
-                arcToRelative(1.68f, 2.24f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.36f, 0f)
-                arcToRelative(1.68f, 2.24f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.36f, 0f)
+                arcToRelative(1.68f, 2.24f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.36f, 0f)
+                arcToRelative(1.68f, 2.24f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.36f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.42f, 32.56f)
-                arcToRelative(1.68f, 2.24f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.36f, 0f)
-                arcToRelative(1.68f, 2.24f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.36f, 0f)
+                arcToRelative(1.68f, 2.24f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.36f, 0f)
+                arcToRelative(1.68f, 2.24f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.36f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -2238,8 +2238,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -2355,14 +2355,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.98f, 27.5f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.78f, 27.5f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -2418,8 +2418,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -2523,8 +2523,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(29f, 29.25f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -2534,8 +2534,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(42f, 29.25f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -2613,8 +2613,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -2750,8 +2750,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -2836,14 +2836,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.88f, 28f)
-                arcToRelative(1.72f, 2.24f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.44f, 0f)
-                arcToRelative(1.72f, 2.24f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.44f, 0f)
+                arcToRelative(1.72f, 2.24f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.44f, 0f)
+                arcToRelative(1.72f, 2.24f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.44f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.68f, 28f)
-                arcToRelative(1.72f, 2.24f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.44f, 0f)
-                arcToRelative(1.72f, 2.24f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.44f, 0f)
+                arcToRelative(1.72f, 2.24f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.44f, 0f)
+                arcToRelative(1.72f, 2.24f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.44f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -2896,8 +2896,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -3065,8 +3065,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -3229,8 +3229,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -3357,14 +3357,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(33.35f, 32.56f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.35f, 32.56f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.21f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -3420,8 +3420,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -3542,14 +3542,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(31.88f, 29.1f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(44.88f, 29.1f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -3604,8 +3604,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -3678,14 +3678,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.86f, 32.45f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.58f, 32.45f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -3706,74 +3706,74 @@ object DoctorAvatarVectors {
         ).apply {
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(21.5f, 30f)
-                arcToRelative(18.5f, 17f, 0f, isMoreThanHalf = true, isPositiveArc = false, 37f, 0f)
-                arcToRelative(18.5f, 17f, 0f, isMoreThanHalf = true, isPositiveArc = false, -37f, 0f)
+                arcToRelative(18.5f, 17f, 0f, isMoreThanHalf = false, isPositiveArc = true, 37f, 0f)
+                arcToRelative(18.5f, 17f, 0f, isMoreThanHalf = false, isPositiveArc = true, -37f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(30.5f, 14f)
-                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 19f, 0f)
-                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -19f, 0f)
+                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 19f, 0f)
+                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -19f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(20.5f, 16.5f)
-                arcToRelative(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = false, 16f, 0f)
-                arcToRelative(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = false, -16f, 0f)
+                arcToRelative(8f, 8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 16f, 0f)
+                arcToRelative(8f, 8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -16f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(43.5f, 16.5f)
-                arcToRelative(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = false, 16f, 0f)
-                arcToRelative(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = false, -16f, 0f)
+                arcToRelative(8f, 8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 16f, 0f)
+                arcToRelative(8f, 8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -16f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(14.5f, 25f)
-                arcToRelative(7.5f, 7.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 15f, 0f)
-                arcToRelative(7.5f, 7.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -15f, 0f)
+                arcToRelative(7.5f, 7.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 15f, 0f)
+                arcToRelative(7.5f, 7.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -15f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(50.5f, 25f)
-                arcToRelative(7.5f, 7.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 15f, 0f)
-                arcToRelative(7.5f, 7.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -15f, 0f)
+                arcToRelative(7.5f, 7.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 15f, 0f)
+                arcToRelative(7.5f, 7.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -15f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(14.5f, 35f)
-                arcToRelative(7f, 7f, 0f, isMoreThanHalf = true, isPositiveArc = false, 14f, 0f)
-                arcToRelative(7f, 7f, 0f, isMoreThanHalf = true, isPositiveArc = false, -14f, 0f)
+                arcToRelative(7f, 7f, 0f, isMoreThanHalf = false, isPositiveArc = true, 14f, 0f)
+                arcToRelative(7f, 7f, 0f, isMoreThanHalf = false, isPositiveArc = true, -14f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(51.5f, 35f)
-                arcToRelative(7f, 7f, 0f, isMoreThanHalf = true, isPositiveArc = false, 14f, 0f)
-                arcToRelative(7f, 7f, 0f, isMoreThanHalf = true, isPositiveArc = false, -14f, 0f)
+                arcToRelative(7f, 7f, 0f, isMoreThanHalf = false, isPositiveArc = true, 14f, 0f)
+                arcToRelative(7f, 7f, 0f, isMoreThanHalf = false, isPositiveArc = true, -14f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(18.5f, 43.5f)
-                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 13f, 0f)
-                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -13f, 0f)
+                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 13f, 0f)
+                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -13f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(48.5f, 43.5f)
-                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 13f, 0f)
-                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -13f, 0f)
+                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 13f, 0f)
+                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -13f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(25.5f, 46f)
-                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 11f, 0f)
-                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -11f, 0f)
+                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 11f, 0f)
+                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -11f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFF9AE7A))) {
                 moveTo(43.5f, 46f)
-                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 11f, 0f)
-                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -11f, 0f)
+                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 11f, 0f)
+                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -11f, 0f)
                 close()
             }
             path(fill = SolidColor(Color.White)) {
@@ -3802,8 +3802,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -3875,14 +3875,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.89f, 32.45f)
-                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.5f, 0f)
-                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.5f, 0f)
+                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.5f, 0f)
+                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.5f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.61f, 32.45f)
-                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.5f, 0f)
-                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.5f, 0f)
+                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.5f, 0f)
+                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.5f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -3947,8 +3947,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -3995,14 +3995,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.95f, 32.4f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.75f, 32.4f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(
@@ -4012,8 +4012,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(30.2f, 32.4f)
-                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.8f, 0f)
-                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.8f, 0f)
+                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.8f, 0f)
+                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.8f, 0f)
                 close()
             }
             path(
@@ -4023,8 +4023,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(41f, 32.4f)
-                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.8f, 0f)
-                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.8f, 0f)
+                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.8f, 0f)
+                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.8f, 0f)
                 close()
             }
             path(
@@ -4117,8 +4117,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -4185,14 +4185,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.99f, 28.8f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.71f, 28.8f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
@@ -4256,8 +4256,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -4342,14 +4342,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(33.12f, 27.4f)
-                arcToRelative(1.68f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.36f, 0f)
-                arcToRelative(1.68f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.36f, 0f)
+                arcToRelative(1.68f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.36f, 0f)
+                arcToRelative(1.68f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.36f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.52f, 27.4f)
-                arcToRelative(1.68f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.36f, 0f)
-                arcToRelative(1.68f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.36f, 0f)
+                arcToRelative(1.68f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.36f, 0f)
+                arcToRelative(1.68f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.36f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -4417,8 +4417,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -4610,8 +4610,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -4670,14 +4670,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.89f, 32.56f)
-                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.5f, 0f)
-                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.5f, 0f)
+                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.5f, 0f)
+                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.5f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.61f, 32.56f)
-                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.5f, 0f)
-                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.5f, 0f)
+                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.5f, 0f)
+                arcToRelative(1.75f, 2.32f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.5f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -4721,8 +4721,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -4802,14 +4802,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.01f, 29.2f)
-                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.1f, 0f)
-                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.1f, 0f)
+                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.1f, 0f)
+                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.1f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(44.93f, 29.2f)
-                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.1f, 0f)
-                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.1f, 0f)
+                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.1f, 0f)
+                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.1f, 0f)
                 close()
             }
             path(
@@ -4905,8 +4905,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -4986,14 +4986,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.6f, 32.2f)
-                arcToRelative(1.6f, 2.1f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.2f, 0f)
-                arcToRelative(1.6f, 2.1f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.2f, 0f)
+                arcToRelative(1.6f, 2.1f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.2f, 0f)
+                arcToRelative(1.6f, 2.1f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.2f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(44.2f, 32.2f)
-                arcToRelative(1.6f, 2.1f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.2f, 0f)
-                arcToRelative(1.6f, 2.1f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.2f, 0f)
+                arcToRelative(1.6f, 2.1f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.2f, 0f)
+                arcToRelative(1.6f, 2.1f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.2f, 0f)
                 close()
             }
             path(
@@ -5002,8 +5002,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(29.4f, 32.2f)
-                arcToRelative(4.8f, 4.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9.6f, 0f)
-                arcToRelative(4.8f, 4.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9.6f, 0f)
+                arcToRelative(4.8f, 4.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9.6f, 0f)
+                arcToRelative(4.8f, 4.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9.6f, 0f)
                 close()
             }
             path(
@@ -5012,8 +5012,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(41f, 32.2f)
-                arcToRelative(4.8f, 4.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9.6f, 0f)
-                arcToRelative(4.8f, 4.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9.6f, 0f)
+                arcToRelative(4.8f, 4.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9.6f, 0f)
+                arcToRelative(4.8f, 4.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9.6f, 0f)
                 close()
             }
             path(
@@ -5046,14 +5046,14 @@ object DoctorAvatarVectors {
         ).apply {
             path(fill = SolidColor(Color(0xFF4A423E))) {
                 moveTo(18f, 14f)
-                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 13f, 0f)
-                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -13f, 0f)
+                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 13f, 0f)
+                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -13f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
                 moveTo(49f, 14f)
-                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 13f, 0f)
-                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -13f, 0f)
+                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 13f, 0f)
+                arcToRelative(6.5f, 6.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -13f, 0f)
                 close()
             }
             path(fill = SolidColor(Color.White)) {
@@ -5117,8 +5117,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -5186,14 +5186,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.86f, 32.56f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.58f, 32.56f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -5278,8 +5278,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -5364,14 +5364,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.98f, 28f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.78f, 28f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color.White)) {
@@ -5427,8 +5427,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -5553,14 +5553,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.95f, 28.6f)
-                arcToRelative(1.65f, 2.15f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.15f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.15f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.15f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.75f, 28.6f)
-                arcToRelative(1.65f, 2.15f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.15f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.15f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.15f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -5604,8 +5604,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -5705,14 +5705,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.78f, 28.6f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.98f, 28.6f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(
@@ -5812,8 +5812,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -5983,8 +5983,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -6105,14 +6105,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.78f, 29f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.98f, 29f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(
@@ -6122,8 +6122,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(30f, 29f)
-                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.8f, 0f)
-                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.8f, 0f)
+                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.8f, 0f)
+                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.8f, 0f)
                 close()
             }
             path(
@@ -6133,8 +6133,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(41.2f, 29f)
-                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.8f, 0f)
-                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.8f, 0f)
+                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.8f, 0f)
+                arcToRelative(4.4f, 4.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.8f, 0f)
                 close()
             }
             path(
@@ -6226,8 +6226,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -6370,8 +6370,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(28.9f, 27.8f)
-                arcToRelative(4.9f, 4.9f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9.8f, 0f)
-                arcToRelative(4.9f, 4.9f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9.8f, 0f)
+                arcToRelative(4.9f, 4.9f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9.8f, 0f)
+                arcToRelative(4.9f, 4.9f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9.8f, 0f)
                 close()
             }
             path(
@@ -6380,8 +6380,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(41.3f, 27.8f)
-                arcToRelative(4.9f, 4.9f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9.8f, 0f)
-                arcToRelative(4.9f, 4.9f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9.8f, 0f)
+                arcToRelative(4.9f, 4.9f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9.8f, 0f)
+                arcToRelative(4.9f, 4.9f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9.8f, 0f)
                 close()
             }
             path(
@@ -6411,14 +6411,14 @@ object DoctorAvatarVectors {
         ).apply {
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(10f, 14f)
-                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 19f, 0f)
-                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -19f, 0f)
+                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 19f, 0f)
+                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -19f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(51f, 14f)
-                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 19f, 0f)
-                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -19f, 0f)
+                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 19f, 0f)
+                arcToRelative(9.5f, 9.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -19f, 0f)
                 close()
             }
             path(fill = SolidColor(Color.White)) {
@@ -6446,8 +6446,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -6538,14 +6538,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.82f, 32.4f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.62f, 32.4f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -6609,8 +6609,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -6692,8 +6692,8 @@ object DoctorAvatarVectors {
         ).apply {
             path(fill = SolidColor(Color(0xFF4A423E))) {
                 moveTo(21.8f, 25.5f)
-                arcToRelative(18.2f, 17.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, 36.4f, 0f)
-                arcToRelative(18.2f, 17.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, -36.4f, 0f)
+                arcToRelative(18.2f, 17.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 36.4f, 0f)
+                arcToRelative(18.2f, 17.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -36.4f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF00B291))) {
@@ -6721,8 +6721,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -6774,20 +6774,20 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
                 moveTo(19.4f, 39.2f)
-                arcToRelative(3.4f, 4f, 0f, isMoreThanHalf = true, isPositiveArc = false, 6.8f, 0f)
-                arcToRelative(3.4f, 4f, 0f, isMoreThanHalf = true, isPositiveArc = false, -6.8f, 0f)
+                arcToRelative(3.4f, 4f, 0f, isMoreThanHalf = false, isPositiveArc = true, 6.8f, 0f)
+                arcToRelative(3.4f, 4f, 0f, isMoreThanHalf = false, isPositiveArc = true, -6.8f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
                 moveTo(18.4f, 44.8f)
-                arcToRelative(3.1f, 3.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, 6.2f, 0f)
-                arcToRelative(3.1f, 3.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, -6.2f, 0f)
+                arcToRelative(3.1f, 3.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 6.2f, 0f)
+                arcToRelative(3.1f, 3.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -6.2f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
                 moveTo(17.4f, 50f)
-                arcToRelative(2.8f, 3.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 5.6f, 0f)
-                arcToRelative(2.8f, 3.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -5.6f, 0f)
+                arcToRelative(2.8f, 3.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 5.6f, 0f)
+                arcToRelative(2.8f, 3.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -5.6f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
@@ -6798,20 +6798,20 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
                 moveTo(53.8f, 39.2f)
-                arcToRelative(3.4f, 4f, 0f, isMoreThanHalf = true, isPositiveArc = false, 6.8f, 0f)
-                arcToRelative(3.4f, 4f, 0f, isMoreThanHalf = true, isPositiveArc = false, -6.8f, 0f)
+                arcToRelative(3.4f, 4f, 0f, isMoreThanHalf = false, isPositiveArc = true, 6.8f, 0f)
+                arcToRelative(3.4f, 4f, 0f, isMoreThanHalf = false, isPositiveArc = true, -6.8f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
                 moveTo(55.4f, 44.8f)
-                arcToRelative(3.1f, 3.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, 6.2f, 0f)
-                arcToRelative(3.1f, 3.8f, 0f, isMoreThanHalf = true, isPositiveArc = false, -6.2f, 0f)
+                arcToRelative(3.1f, 3.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 6.2f, 0f)
+                arcToRelative(3.1f, 3.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -6.2f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
                 moveTo(57f, 50f)
-                arcToRelative(2.8f, 3.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 5.6f, 0f)
-                arcToRelative(2.8f, 3.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -5.6f, 0f)
+                arcToRelative(2.8f, 3.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 5.6f, 0f)
+                arcToRelative(2.8f, 3.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -5.6f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF4A423E))) {
@@ -6861,14 +6861,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.1f, 32.4f)
-                arcToRelative(1.6f, 2.15f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.2f, 0f)
-                arcToRelative(1.6f, 2.15f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.2f, 0f)
+                arcToRelative(1.6f, 2.15f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.2f, 0f)
+                arcToRelative(1.6f, 2.15f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.2f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(44.7f, 32.4f)
-                arcToRelative(1.6f, 2.15f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.2f, 0f)
-                arcToRelative(1.6f, 2.15f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.2f, 0f)
+                arcToRelative(1.6f, 2.15f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.2f, 0f)
+                arcToRelative(1.6f, 2.15f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.2f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -6961,8 +6961,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -7187,8 +7187,8 @@ object DoctorAvatarVectors {
                 strokeLineCap = StrokeCap.Round
             ) {
                 moveTo(50.53f, 63.98f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -7358,8 +7358,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -7511,14 +7511,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.78f, 28.6f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.98f, 28.6f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(
@@ -7618,8 +7618,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -7701,14 +7701,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.85f, 31.8f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.85f, 31.8f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.3f, 0f)
-                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.3f, 0f)
+                arcToRelative(1.65f, 2.2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.3f, 0f)
                 close()
             }
             path(
@@ -7718,8 +7718,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(29.9f, 31.8f)
-                arcToRelative(4.6f, 4.6f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9.2f, 0f)
-                arcToRelative(4.6f, 4.6f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9.2f, 0f)
+                arcToRelative(4.6f, 4.6f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9.2f, 0f)
+                arcToRelative(4.6f, 4.6f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9.2f, 0f)
                 close()
             }
             path(
@@ -7729,8 +7729,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(40.9f, 31.8f)
-                arcToRelative(4.6f, 4.6f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9.2f, 0f)
-                arcToRelative(4.6f, 4.6f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9.2f, 0f)
+                arcToRelative(4.6f, 4.6f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9.2f, 0f)
+                arcToRelative(4.6f, 4.6f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9.2f, 0f)
                 close()
             }
             path(
@@ -7787,8 +7787,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -7868,14 +7868,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.78f, 28.4f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.98f, 28.4f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.24f, 0f)
-                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.24f, 0f)
+                arcToRelative(1.62f, 2.12f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.24f, 0f)
                 close()
             }
             path(
@@ -7885,8 +7885,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(29.9f, 28.4f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -7896,8 +7896,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(41.1f, 28.4f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 9f, 0f)
-                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 0f)
+                arcToRelative(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -9f, 0f)
                 close()
             }
             path(
@@ -7931,26 +7931,26 @@ object DoctorAvatarVectors {
         ).apply {
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(16.5f, 34f)
-                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 11f, 0f)
-                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -11f, 0f)
+                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 11f, 0f)
+                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -11f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(52.5f, 34f)
-                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 11f, 0f)
-                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -11f, 0f)
+                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 11f, 0f)
+                arcToRelative(5.5f, 5.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -11f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(19f, 40.5f)
-                arcToRelative(5f, 5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 10f, 0f)
-                arcToRelative(5f, 5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -10f, 0f)
+                arcToRelative(5f, 5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 10f, 0f)
+                arcToRelative(5f, 5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -10f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(51f, 40.5f)
-                arcToRelative(5f, 5f, 0f, isMoreThanHalf = true, isPositiveArc = false, 10f, 0f)
-                arcToRelative(5f, 5f, 0f, isMoreThanHalf = true, isPositiveArc = false, -10f, 0f)
+                arcToRelative(5f, 5f, 0f, isMoreThanHalf = false, isPositiveArc = true, 10f, 0f)
+                arcToRelative(5f, 5f, 0f, isMoreThanHalf = false, isPositiveArc = true, -10f, 0f)
                 close()
             }
             path(fill = SolidColor(Color.White)) {
@@ -7978,8 +7978,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -8110,14 +8110,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.86f, 32.56f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(43.58f, 32.56f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.56f, 0f)
-                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.56f, 0f)
+                arcToRelative(1.78f, 2.38f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.56f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFFE3ECF0))) {
@@ -8161,8 +8161,8 @@ object DoctorAvatarVectors {
                 strokeLineMiter = 10f
             ) {
                 moveTo(50.54f, 64.64f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, 8.74f, 0f)
-                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = true, isPositiveArc = false, -8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, 8.74f, 0f)
+                arcToRelative(4.37f, 4.37f, 0f, isMoreThanHalf = false, isPositiveArc = true, -8.74f, 0f)
                 close()
             }
             path(
@@ -8266,14 +8266,14 @@ object DoctorAvatarVectors {
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(32.01f, 29.2f)
-                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.1f, 0f)
-                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.1f, 0f)
+                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.1f, 0f)
+                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.1f, 0f)
                 close()
             }
             path(fill = SolidColor(Color(0xFF374751))) {
                 moveTo(44.93f, 29.2f)
-                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, 3.1f, 0f)
-                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = false, -3.1f, 0f)
+                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 3.1f, 0f)
+                arcToRelative(1.55f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, -3.1f, 0f)
                 close()
             }
             path(

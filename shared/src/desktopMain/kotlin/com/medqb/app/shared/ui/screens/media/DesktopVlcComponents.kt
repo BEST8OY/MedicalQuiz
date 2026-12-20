@@ -40,7 +40,7 @@ internal fun VlcErrorState(
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = AppIcons.Outlined.Warning,
+            imageVector = AppIcons.Outlined.Warning48,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(48.dp),
