@@ -46,7 +46,7 @@ No separate typecheck or formatter commands — compilation is the typecheck. No
 
 ## Architecture
 
-- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/` (enforced as a strict 8-layer DAG with inline-FQN checks plus Compose/Resources, Metro DI, and Room/SQLite boundary rules across `commonMain`, `androidMain`, and `desktopMain` by pure-Kotlin [`ArchitectureRulesTest`](shared/src/desktopTest/kotlin/com/medqb/app/shared/ArchitectureRulesTest.kt))
+- **Shared module**: `shared/src/commonMain/kotlin/com/medqb/app/shared/` (enforced as a strict 8-layer DAG with inline-FQN checks plus Compose/Resources, Metro DI, Persistence [Room 3 / SQLite / DataStore], Ksoup, Coil 3, and `ui/` platform-I/O boundary rules across `commonMain`, `androidMain`, and `desktopMain` by pure-Kotlin [`ArchitectureRulesTest`](shared/src/desktopTest/kotlin/com/medqb/app/shared/ArchitectureRulesTest.kt))
   - `ui/` — Compose screens, Navigation 3 entries & app workflow (`ui/entry`), media helpers (`ui/media`), components, dialogs, rich text subsystem, theme (`-> viewmodel, model, navigation, platform`)
   - `viewmodel/` — ViewModels, state types (`viewmodel/state`), and feature controllers (`viewmodel/quiz`, `viewmodel/filter`) (`-> domain, model, platform`; zero Compose/Metro)
   - `domain/` — use cases, `SnackbarDispatcher`/`SnackbarSink`, and repository/gateway interfaces (`-> model, platform`; zero Compose/Metro)
@@ -79,6 +79,12 @@ No separate typecheck or formatter commands — compilation is the typecheck. No
   - **Conditional unmounts** (Popups/Dialogs): Do not define exit transitions on inner visibility if the parent conditional unmounts instantly.
 - **Hero & Shared Elements**:
   - Hero container transforms are bidirectional. With `MotionScheme.expressive()`, expanding transitions may use `MaterialTheme.motionScheme.defaultSpatialSpec()`, while return/pop shrinking must use a critically damped spec (`exitSpatialSpec` with `Spring.DampingRatioNoBouncy`) for zero bounce or oscillation.
+- **Annotated Media Views (No SVG)**:
+  - Annotated image overlays are flattened JPGs resolved from `<mediaDir>/overlays/<stem>.jpg` (never `.svg`). `coil-svg` decoding is intentionally removed; keep static UI artwork/avatars as Compose Vector XML drawables loaded via `painterResource`.
+- **Material 3 Expressive Button Semantics**:
+  - Use connected `ButtonGroup` (`toggleableItem`) only for related persistent or in-place toggles (e.g., `Key info` + `Attending tip`). Keep one-shot modal sheet launchers (e.g., `Labs`) as standalone `FilledTonalButton` or `OutlinedButton` actions.
+- **Compact Table Readability**:
+  - Rich text tables use content-aware column weights (when explicit HTML widths aren't provided on every column) paired with `Hyphens.Auto` and `LineBreak.Paragraph` to minimize mid-word breaks on compact phones.
 
 ## Gotchas
 
