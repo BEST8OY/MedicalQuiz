@@ -34,7 +34,6 @@ import com.medqb.app.shared.ui.dialogs.StatusFilterBottomSheet
 import com.medqb.app.shared.ui.dialogs.SubjectFilterBottomSheet
 import com.medqb.app.shared.ui.dialogs.SystemFilterBottomSheet
 import com.medqb.app.shared.ui.screens.history.HistoryPane
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import com.medqb.app.shared.viewmodel.state.FilterPane
 import com.medqb.app.shared.viewmodel.state.FilterUiState
 import kotlin.math.roundToInt
@@ -154,7 +153,7 @@ internal fun FilterHubScreen(
                     (slideInHorizontally(animationSpec = motionScheme.defaultSpatialSpec()) { (it * 0.20f * direction).roundToInt() } +
                         fadeIn(animationSpec = motionScheme.defaultEffectsSpec())) togetherWith
                         (slideOutHorizontally(
-                            animationSpec = exitSpatialSpec()
+                            animationSpec = motionScheme.slowEffectsSpec()
                         ) { (-it * 0.20f * direction).roundToInt() } +
                             fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
                 },

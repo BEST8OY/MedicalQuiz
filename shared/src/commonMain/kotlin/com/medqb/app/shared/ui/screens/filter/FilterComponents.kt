@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import com.medqb.app.shared.model.SessionMode
 import com.medqb.app.shared.ui.components.ToggleSegmentedListItem
 import com.medqb.app.shared.ui.icons.AppIcons
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -234,7 +233,7 @@ internal fun FilterPreviewCard(
                 enter = fadeIn(motionScheme.defaultEffectsSpec()) +
                     expandHorizontally(motionScheme.defaultSpatialSpec(), expandFrom = Alignment.End),
                 exit = fadeOut(motionScheme.fastEffectsSpec()) +
-                    shrinkHorizontally(exitSpatialSpec(), shrinkTowards = Alignment.End),
+                    shrinkHorizontally(motionScheme.defaultEffectsSpec(), shrinkTowards = Alignment.End),
             ) {
                 FilledTonalButton(
                     onClick = onClearFilters,

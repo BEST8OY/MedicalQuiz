@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -52,7 +53,6 @@ import com.medqb.app.shared.ui.components.ContentMaxWidth
 import com.medqb.app.shared.ui.components.EmptyStateMessage
 import com.medqb.app.shared.ui.components.ResponsiveContentContainer
 import com.medqb.app.shared.ui.dialogs.RenameDialog
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -203,7 +203,9 @@ internal fun HistoryPane(
                         },
                         modifier = Modifier.animateItem(
                             fadeInSpec = motionScheme.defaultEffectsSpec(),
-                            placementSpec = exitSpatialSpec(
+                            placementSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
                                 visibilityThreshold = IntOffset.VisibilityThreshold,
                             ),
                             fadeOutSpec = motionScheme.fastEffectsSpec(),
@@ -218,7 +220,7 @@ internal fun HistoryPane(
             enter = scaleIn(animationSpec = motionScheme.defaultSpatialSpec(), initialScale = 0.8f) +
                 fadeIn(animationSpec = motionScheme.defaultEffectsSpec()),
             exit = scaleOut(
-                animationSpec = exitSpatialSpec(),
+                animationSpec = motionScheme.defaultEffectsSpec(),
                 targetScale = 0.8f
             ) + fadeOut(animationSpec = motionScheme.fastEffectsSpec()),
             modifier = Modifier

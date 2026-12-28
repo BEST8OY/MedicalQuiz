@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import kotlin.math.roundToInt
 
 /**
@@ -92,7 +91,7 @@ internal fun ToolbarFloatingActionButton(
             clip = false,
         ),
         exit = shrinkHorizontally(
-            animationSpec = exitSpatialSpec(),
+            animationSpec = motionScheme.defaultEffectsSpec(),
             shrinkTowards = Alignment.Start,
             clip = false,
         ),
@@ -116,7 +115,7 @@ internal fun ToolbarFloatingActionButton(
                     EnterExitState.PreEnter isTransitioningTo EnterExitState.Visible ->
                         motionScheme.defaultSpatialSpec()
                     else ->
-                        exitSpatialSpec()
+                        motionScheme.defaultEffectsSpec()
                 }
             },
             label = "toolbarFabScale",

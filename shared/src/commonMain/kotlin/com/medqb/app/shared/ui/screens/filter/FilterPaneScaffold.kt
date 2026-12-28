@@ -31,7 +31,6 @@ import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import com.medqb.app.shared.ui.components.SnackbarBottomClearanceEffect
 import com.medqb.app.shared.ui.components.ToolbarFloatingActionButton
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -179,7 +178,7 @@ private fun FilterPaneItem(
                 expandHorizontally(motionScheme.defaultSpatialSpec(), expandFrom = Alignment.Start),
             exit = fadeOut(motionScheme.fastEffectsSpec()) +
                 shrinkHorizontally(
-                    animationSpec = exitSpatialSpec(),
+                    animationSpec = motionScheme.defaultEffectsSpec(),
                     shrinkTowards = Alignment.Start
                 ),
         ) {

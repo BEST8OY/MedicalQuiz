@@ -65,7 +65,6 @@ import com.medqb.app.shared.ui.adaptive.LocalAdaptiveLayoutInfo
 import com.medqb.app.shared.ui.dialogs.components.BottomSheetActions
 import com.medqb.app.shared.ui.dialogs.components.BottomSheetHeader
 import com.medqb.app.shared.ui.state.LongSetSaver
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
 private data class SelectionEntry<T>(
     val item: T,
@@ -436,7 +435,7 @@ private fun SelectionSearchBar(
             AnimatedVisibility(
                 visible = state.text.isNotEmpty(),
                 enter = fadeIn(motionScheme.fastEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec()),
-                exit = fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(exitSpatialSpec()),
+                exit = fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultEffectsSpec()),
             ) {
                 IconButton(onClick = { state.clearText() }) {
                     Icon(

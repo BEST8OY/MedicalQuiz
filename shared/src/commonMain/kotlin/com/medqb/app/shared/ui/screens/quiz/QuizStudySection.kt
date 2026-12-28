@@ -1,7 +1,6 @@
 package com.medqb.app.shared.ui.screens.quiz
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -38,7 +37,6 @@ import com.medqb.app.shared.ui.icons.AppIcons
 import com.medqb.app.shared.ui.icons.DoctorAvatarVectors
 import com.medqb.app.shared.ui.richtext.RichText
 import com.medqb.app.shared.ui.richtext.rememberRichTextPalette
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
 internal val DoctorAvatars = DoctorAvatarVectors.all
 
@@ -187,7 +185,7 @@ fun QuizStudySection(
                 ),
             exit = fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
                 shrinkVertically(
-                    animationSpec = exitSpatialSpec(stiffness = Spring.StiffnessMedium),
+                    animationSpec = motionScheme.defaultEffectsSpec(),
                     shrinkTowards = Alignment.Top
                 ),
             modifier = Modifier.fillMaxWidth()

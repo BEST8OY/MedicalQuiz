@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -26,7 +25,6 @@ import com.medqb.app.shared.navigation.MedQBRoutes
 import com.medqb.app.shared.navigation.PredictivePopFloatSpec
 import com.medqb.app.shared.navigation.PredictivePopIntOffsetSpec
 import com.medqb.app.shared.navigation.modalNavMetadata
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
 /**
  * Builds the Navigation 3 [entryProvider] mapping [MedQBRoutes] to their composable entry slots.
@@ -61,7 +59,7 @@ fun rememberMedQBNavEntries(
                 initialScale = 0.94f
             ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec())) togetherWith
                 (scaleOut(
-                    animationSpec = exitSpatialSpec(),
+                    animationSpec = motionScheme.slowEffectsSpec(),
                     targetScale = 0.96f
                 ) + fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
         }
@@ -72,10 +70,10 @@ fun rememberMedQBNavEntries(
                 initialScale = 0.96f
             ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec())) togetherWith
                 (slideOutVertically(
-                    animationSpec = exitSpatialSpec(stiffness = Spring.StiffnessMedium),
+                    animationSpec = motionScheme.defaultEffectsSpec(),
                     targetOffsetY = { (it * 0.12f).toInt() }
                 ) + scaleOut(
-                    animationSpec = exitSpatialSpec(stiffness = Spring.StiffnessMedium),
+                    animationSpec = motionScheme.defaultEffectsSpec(),
                     targetScale = 0.94f
                 ) + fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
         }

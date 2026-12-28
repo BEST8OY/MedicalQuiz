@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -62,7 +61,6 @@ import com.medqb.app.shared.ui.entry.SettingsEntry
 import com.medqb.app.shared.ui.entry.rememberAppWorkflow
 import com.medqb.app.shared.ui.entry.rememberMedQBNavEntries
 import com.medqb.app.shared.ui.theme.AppTheme
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import com.medqb.app.shared.ui.LocalIoDispatcher
 import com.medqb.app.shared.ui.LocalSharedTransitionScope
 import com.medqb.app.shared.ui.LocalSnackbarBottomPadding
@@ -259,10 +257,10 @@ fun App() {
                                     initialOffsetX = { it * ltrSign }
                                 ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec())) togetherWith
                                     (slideOutHorizontally(
-                                        animationSpec = exitSpatialSpec(),
+                                        animationSpec = motionScheme.slowEffectsSpec(),
                                         targetOffsetX = { (-it / 4) * ltrSign }
                                     ) + scaleOut(
-                                        animationSpec = exitSpatialSpec(),
+                                        animationSpec = motionScheme.slowEffectsSpec(),
                                         targetScale = 0.96f
                                     ) + fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
                             }
@@ -278,10 +276,10 @@ fun App() {
                                     initialScale = 0.96f
                                 ) + fadeIn(animationSpec = motionScheme.defaultEffectsSpec())) togetherWith
                                     (slideOutHorizontally(
-                                        animationSpec = exitSpatialSpec(stiffness = Spring.StiffnessMedium),
+                                        animationSpec = motionScheme.defaultEffectsSpec(),
                                         targetOffsetX = { it * ltrSign }
                                     ) + scaleOut(
-                                        animationSpec = exitSpatialSpec(stiffness = Spring.StiffnessMedium),
+                                        animationSpec = motionScheme.defaultEffectsSpec(),
                                         targetScale = 0.96f
                                     ) + fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
                             }

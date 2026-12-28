@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
 internal enum class MediaControlsLayout {
     None,
@@ -83,7 +82,7 @@ internal fun MediaViewerTopBar(
         exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
             slideOutVertically(
                 targetOffsetY = { -it },
-                animationSpec = exitSpatialSpec(),
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
             ),
         modifier = modifier,
     ) {
@@ -165,7 +164,7 @@ internal fun MediaViewerBottomBar(
         exit = fadeOut(animationSpec = controlsExitEffects) +
             slideOutVertically(
                 targetOffsetY = { fullHeight -> fullHeight / 3 },
-                animationSpec = exitSpatialSpec(),
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
             ),
         modifier = modifier
             .windowInsetsPadding(WindowInsets.navigationBars)

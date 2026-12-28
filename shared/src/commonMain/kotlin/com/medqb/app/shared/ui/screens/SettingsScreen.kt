@@ -49,7 +49,6 @@ import com.medqb.app.shared.ui.components.ContentMaxWidth
 import com.medqb.app.shared.ui.components.ResponsiveContentContainer
 import com.medqb.app.shared.ui.components.ToggleSegmentedListItem
 import com.medqb.app.shared.ui.richtext.scaledBy
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -154,7 +153,7 @@ fun SettingsScreen(
                         enter = fadeIn(animationSpec = motionScheme.defaultEffectsSpec()) +
                             expandVertically(animationSpec = motionScheme.defaultSpatialSpec()),
                         exit = fadeOut(animationSpec = motionScheme.fastEffectsSpec()) +
-                            shrinkVertically(animationSpec = exitSpatialSpec())
+                            shrinkVertically(animationSpec = motionScheme.defaultEffectsSpec())
                     ) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),

@@ -3,7 +3,9 @@ package com.medqb.app.shared.ui.media
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -16,7 +18,6 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.RectangleShape
 import coil3.memory.MemoryCache
 import com.medqb.app.shared.model.HtmlSanitizer
-import com.medqb.app.shared.ui.theme.exitSpatialSpec
 
 /**
  * Thread-safe bounded LRU cache used for frame-0 media geometry and Coil cache-key lookups.
@@ -112,7 +113,11 @@ internal fun Modifier.mediaSharedElement(
 ): Modifier {
     val expandSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
     val returnSpec = remember {
-        exitSpatialSpec<Rect>(visibilityThreshold = Rect.VisibilityThreshold)
+        spring<Rect>(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+            visibilityThreshold = Rect.VisibilityThreshold,
+        )
     }
     return with(sharedTransitionScope) {
         this@mediaSharedElement.sharedElement(
