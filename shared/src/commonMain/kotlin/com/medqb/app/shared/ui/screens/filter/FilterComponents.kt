@@ -208,7 +208,6 @@ internal fun FilterPreviewCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -243,6 +242,7 @@ internal fun FilterPreviewCard(
                         contentColor = resetContentColor,
                     ),
                     contentPadding = ButtonDefaults.SmallContentPadding,
+                    modifier = Modifier.padding(start = 12.dp),
                 ) {
                     Icon(
                         imageVector = AppIcons.Outlined.FilterAltOff,
